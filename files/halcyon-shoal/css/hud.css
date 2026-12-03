@@ -176,6 +176,13 @@ button.disabled { opacity: .45; }
 #tour-bar .tour-track { flex: 1; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .12); overflow: hidden; }
 #tour-bar .tour-track i { display: block; height: 100%; width: 0; background: var(--accent); }
 #tour-bar button { pointer-events: auto; white-space: nowrap; }
+#tour-bar .tour-voice { pointer-events: auto; max-width: 150px; min-width: 0; height: 28px; padding: 0 6px; border-radius: 8px; font-size: 12px; background: rgba(255, 255, 255, .08); color: #eaf2f6; border: 1px solid var(--line); }
+#tour-bar .tour-voice option, #tour-bar .tour-voice optgroup { background: #0d1c28; color: #eaf2f6; }
+#tour-bar .tour-text:lang(hi), #tour-bar .tour-text:lang(ne) { font-family: 'Noto Sans Devanagari', 'Nirmala UI', 'Kohinoor Devanagari', 'Devanagari Sangam MN', sans-serif; line-height: 1.6; }
+#tour-bar .tour-text:lang(pa) { font-family: 'Noto Sans Gurmukhi', 'Nirmala UI', 'Gurmukhi MN', 'Gurmukhi Sangam MN', sans-serif; line-height: 1.6; }
+#tour-bar .tour-text:lang(ml) { font-family: 'Noto Sans Malayalam', 'Nirmala UI', 'Malayalam Sangam MN', sans-serif; line-height: 1.65; }
+#tour-bar .tour-text:lang(ar) { font-family: 'Noto Naskh Arabic', 'Geeza Pro', 'Segoe UI', 'Arial', sans-serif; line-height: 1.7; }
+#tour-bar .tour-text.rtl { direction: rtl; text-align: right; }
 body.cinema #tour-bar { bottom: max(20px, calc(12px + env(safe-area-inset-bottom))); left: 50%; width: min(680px, 92vw); }
 @media (max-width: 1360px) and (min-width: 761px) { #tour-bar { left: 12px; transform: none; width: min(680px, calc(100vw - 320px)); } body.cinema #tour-bar { left: 50%; transform: translateX(-50%); width: min(680px, 92vw); } }
 @media (max-width: 760px), (max-height: 520px) and (max-width: 1000px) {

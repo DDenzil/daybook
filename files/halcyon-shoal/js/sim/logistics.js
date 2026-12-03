@@ -360,6 +360,16 @@ export class Helicopter {
     return true;
   }
 
+  // Guided tour: have a crew-change flight on final approach `remain` m from the helideck (starts one if idle).
+  tourApproach(remain = 140) {
+    if (this.state === 'IDLE' && !this.trigger()) return false;
+    if (this.state !== 'INBOUND') return false;
+    this.s = Math.max(this.s, this.pathLen - remain); this.v = Math.min(this.v, 24);
+    const u = this.s / this.pathLen; tmp.copy(this.path.getTangentAt(u));
+    this.pos.copy(this.path.getPointAt(u)); this.yaw = this.prevYaw = headingOf(tmp.x, tmp.z);
+    return true;
+  }
+
   status() {
     return { IDLE: 'Standby ashore', INBOUND: 'Inbound', HOVER: 'Hover', LANDING: 'Landing', ONDECK: 'On deck · crew change', LIFTOFF: 'Lift-off', OUTBOUND: 'Outbound' }[this.state];
   }
