@@ -57,7 +57,10 @@ const SCENES = {
 export class GuidedTour {
   constructor(ctx) {
     this.ctx = ctx; this.active = false; this.segments = null; this.debugSpeed = 1;
-    this.clips = new Map(); this.noAudio = false; this.token = 0; this.station = V(8, 0, 91);
+    this.clips = new Map(); this.noAudio = false;
+    // narration has its own switch (on by default), independent of the ambient sound button
+    try { this.narrate = localStorage.getItem('hs.narration') !== 'off'; } catch (e) { this.narrate = true; }
+    this.token = 0; this.station = V(8, 0, 91);
     this.tmp = V(0, 0, 0); this.tmp2 = V(0, 0, 0);
     this.buildDom();
     this.onEsc = (e) => { if (e.key === 'Escape' && this.active) { e.preventDefault(); this.end('escape'); } };
@@ -83,11 +86,11 @@ export class GuidedTour {
     this.bar = bar; this.textEl = bar.querySelector('.tour-text'); this.progEl = bar.querySelector('.tour-prog');
     this.fillEl = bar.querySelector('.tour-track i'); this.soundBtn = bar.querySelector('.tour-sound');
     bar.querySelector('.tour-end').addEventListener('click', () => this.end('button'));
-    this.soundBtn.addEventListener('click', () => { const b = document.getElementById('btn-sound'); if (b) b.click(); this.syncSoundBtn(); });
+    this.soundBtn.addEventListener('click', () => { this.narrate = !this.narrate; try { localStorage.setItem('hs.narration', this.narrate ? 'on' : 'off'); } catch (e) { /* private mode */ } if (!this.narrate) this.stopVoice(); this.syncSoundBtn(); });
   }
 
   syncSoundBtn() {
-    const on = this.ctx.audio.enabled;
+    const on = this.narrate;
     this.soundBtn.textContent = on ? '🔊' : '🔇';
     this.soundBtn.title = on ? 'Narration on' : 'Turn the narration on';
     this.soundBtn.classList.toggle('hidden', this.noAudio);
@@ -104,6 +107,7 @@ export class GuidedTour {
     this.origTod = c.state.timeOfDay;
     try { c.audio.start(); } catch (e) { /* audio is optional */ }   // runs inside the user's tap: unlocks iOS audio
     this.unlockAudio();
+    this.tryVessel();   // bring the supply ship in early so it is alongside for its scene
     if (c.rig.scene !== 'field') c.rig.go('overview', 0.01);
     c.rig.stopFollow(); c.rig.flight = null;
     if (!this.segments) {
@@ -211,7 +215,7 @@ export class GuidedTour {
     return !!(m.sightings && m.sightings[kind]);
   }
   tryHeli() { const h = this.ctx.heli; if (h && h.state === 'IDLE' && this.ctx.sky.presetName !== 'night') h.trigger(); }
-  tryVessel() { const v = this.ctx.vessel; if (v && v.state === 'IDLE') v.trigger(); }
+  tryVessel() { const v = this.ctx.vessel; if (v && (v.state === 'IDLE' || v.state === 'INBOUND') && v.arriveNow) v.arriveNow(); }
   underAt() { /* the blend carries the camera through the surface */ }
   nearestWell() { const w = this.ctx.field.wellheads || []; return w.length ? w.slice().sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0] : null; }
   gullPos(g) { const v = g.pos.clone(); return g.host ? v.applyMatrix4(g.host.matrixWorld) : v; }
@@ -225,7 +229,9 @@ export class GuidedTour {
 
   // ------------------------------------------------------------ narration
   unlockAudio() {
-    const a = this.ctx.audio, ac = a.listener && a.listener.context;
+    const a = this.ctx.audio;
+    if (!a.started) a.start();   // creates the AudioContext synchronously inside this tap
+    const ac = a.listener && a.listener.context;
     if (!ac) return;
     this.ac = ac;
     try { ac.resume(); const b = ac.createBuffer(1, 1, 22050), s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); s.start(0); } catch (e) { /* ignore */ }
@@ -253,7 +259,7 @@ export class GuidedTour {
   }
 
   speak(buf) {
-    if (!this.ac || !this.ctx.audio.enabled) return;   // muted: captions only
+    if (!this.ac || !this.narrate) return;   // narration off: captions only
     try {
       this.ac.resume();
       const src = this.ac.createBufferSource(); src.buffer = buf;

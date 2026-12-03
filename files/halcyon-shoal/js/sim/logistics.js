@@ -70,6 +70,16 @@ export class Vessel {
     return true;
   }
 
+  // Skip the inbound transit (used by the guided tour): appear at standby and back in to the station.
+  arriveNow() {
+    if (this.state !== 'IDLE' && this.state !== 'INBOUND') return false;
+    if (this.state === 'IDLE') this.trigger();
+    this.pos.set(this.standby.x, 0, this.standby.z); this.root.visible = true; this.trail = [];
+    this.state = 'APPROACH'; this.timer = 20; this.apStart = this.pos.clone();
+    this.heading = headingOf(this.station.x - this.pos.x, this.station.z - this.pos.z); this.apHead = this.heading; this.speed = 1.5;
+    return true;
+  }
+
   status() {
     return { IDLE: 'In port', INBOUND: 'Inbound', APPROACH: 'Positioning (DP)', ALONGSIDE: 'Cargo ops', DEPART: 'Departing', OUTBOUND: 'Outbound' }[this.state];
   }
