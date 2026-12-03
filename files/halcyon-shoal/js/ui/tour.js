@@ -32,13 +32,16 @@ const SCENES = {
       lookFn: () => (h && h.root.visible && h.state !== 'OUTBOUND') ? o.copy(h.pos).add(V(0, 2.2, 0)) : null,
       until: () => !h || h.state === 'IDLE' || h.state === 'OUTBOUND' || (h.state === 'ONDECK' && h.rpm < 0.04) || h.state === 'LIFTOFF', cap: 30 };
   } },
-  // Close on the cabin door: door slides open, the incoming crew step out and the outgoing shift walk across to board.
+  // The cabin door seen from the side: the camera stands 14-18 m out on the door side, a little above deck level, so the stopped
+  // rotor, the sliding door and the crew walking between the door and the helideck stairs are all in frame. It is anchored to the
+  // helicopter (not the deck), so even if the scene begins while it is still settling the lens never ends up under the belly.
   crewchange: { min: 15, build: (T) => {
-    const c = T.ctx, h = c.heli, d = c.field.helideck;
+    const c = T.ctx, h = c.heli;
     T.vesselPrime();   // the supply ship starts its run in now, so it is alongside when its scene comes
     if (!h || (h.state !== 'ONDECK' && h.state !== 'LANDING')) return null;
-    const Y = V(0, 1, 0), toW = (x, z, y) => { const v = V(x, 0, z).applyAxisAngle(Y, h.landYaw !== undefined ? h.landYaw : h.yaw); v.y = y; return v; };
-    return { anchor: () => d, keys: [toW(15, -9, 5.2), toW(11, -6, 3.6), toW(9, -1, 3.0), toW(10.5, 5, 3.4)], looks: [toW(2, -1.7, 2.2), toW(3, -2, 1.8), toW(4, -2.5, 1.6), toW(6, 0, 1.4)],
+    const Y = V(0, 1, 0), yaw = h.landYaw !== undefined ? h.landYaw : h.yaw;
+    const toW = (x, y, z) => { const v = V(x, 0, z).applyAxisAngle(Y, yaw); v.y = y; return v; };   // helicopter frame: +x door side, -z nose
+    return { anchor: () => h.pos, keys: [toW(17, 4.2, -11), toW(16, 4.0, -5), toW(15, 4.0, 2), toW(14.5, 4.2, 9)], looks: [toW(1.8, 3.0, -3), toW(2.4, 2.4, 0), toW(3.4, 2.0, 3), toW(4.0, 1.8, 6)],
       until: () => h.state !== 'ONDECK' || (h.phase === 'pax' && h.pt > 7), cap: 30 };
   } },
   vessel: { min: 17, build: (T) => {
@@ -59,6 +62,9 @@ const SCENES = {
   } },
   flyingfish: { min: 15, build: (T) => {
     if (!T.spawn('flyingfish')) return null;
+    // the shoal launches within about a second of the cut, so fish are already in the air close to the lens
+    const m = T.ctx.marine;
+    for (const f of m.ff || []) if (f.age < 0) f.age = Math.max(f.age * 0.22, -1.1);
     // the HUD's own shot: low over the sea beside the shoal, riding along with it
     return { follow: true, keys: [ZERO], looks: [ZERO], onStart: () => T.ctx.hud.followMarine('flyingfish') };
   } },
@@ -89,20 +95,23 @@ const SCENES = {
     return { anchor: () => V(w.x, 0, w.z), keys: [k(120, 60, 60), k(62, 38, 34), k(10, 62, 24), k(-30, 42, 30)], looks: [V(0, 14, 0), V(0, 15, 0), V(0, 14, 0), V(0, 12, 0)] };
   } },
   golden: { min: 16, tod: 'golden', build: (T) => {
-    // wide sunset: camera on the far side of the complex from the sun, so the low sun sits behind it
+    // wide sunset: the camera looks across the complex with the low sun well off to one side (out of frame, 40-80 degrees
+    // from the view axis), so the platforms are warmly side-lit against a glowing sea instead of washed out by the disc
     const sd = T.ctx.sky && T.ctx.sky.sunDir, h = sd ? V(sd.x, 0, sd.z) : V(0.7, 0, -0.7);
     if (h.lengthSq() < 1e-4) h.set(0.7, 0, -0.7);
     h.normalize();
     const R = 300, pt = (deg, y) => { const a = THREE.MathUtils.degToRad(deg), c = Math.cos(a), sn = Math.sin(a); return V(-45 - (h.x * c - h.z * sn) * R, y, -(h.z * c + h.x * sn) * R); };
-    const ctr = V(-40, 36, 0);
-    return { keys: [pt(-55, 44), pt(-22, 38), pt(12, 46), pt(40, 58)], looks: [ctr.clone().add(V(0, 8, 0)), ctr.clone().add(V(0, 12, 0)), ctr.clone().add(V(0, 12, 0)), ctr.clone().add(V(0, 8, 0))] };
+    const ctr = V(-40, 34, 0);
+    return { keys: [pt(40, 42), pt(52, 40), pt(64, 44), pt(78, 50)], looks: [ctr.clone().add(V(0, 8, 0)), ctr.clone().add(V(0, 12, 0)), ctr.clone().add(V(0, 12, 0)), ctr.clone().add(V(0, 8, 0))] };
   } },
   // Night: a wide lens from the north looks up over the lit platforms at the Milky Way and the stars (the galactic core stands
   // high in the south), then tilts down to the lights.
   night: { min: 18, tod: 'night', build: () => ({ fov: 74,
     keys: [V(-70, 34, -165), V(-55, 38, -150), V(-30, 44, -130), V(-5, 50, -112)],
     looks: [V(-45, 175, 95), V(-42, 120, 40), V(-38, 62, 6), V(-35, 40, 0)] }) },
-  lights: { min: 14, tod: 'night', build: () => ({ fov: 58, keys: [V(-62, 46, 40), V(-40, 41, 32), V(-14, 39, 40), V(8, 40, 34)], looks: [V(-45, 31, 4), V(-30, 31, 4), V(-12, 30, 0), V(2, 30, -6)] }) },
+  // Close along the east deck edge of the production platform, outside the camera collision box: rows of tube lights under the
+  // deck above and along the walkway, 10-18 m away.
+  lights: { min: 14, tod: 'night', build: () => ({ fov: 62, keys: [V(29, 43.4, -27), V(28, 43.2, -24), V(28, 43.2, -21), V(28.5, 43.3, -18)], looks: [V(17, 42.5, -10), V(17, 42.5, -6), V(17, 42.5, -2), V(17, 42.5, 2)] }) },
   outro: { min: 16, tod: 'restore', build: () => ({ keys: [V(190, 72, 160), V(-120, 140, 330), V(-420, 215, 440), V(-620, 260, 520)], looks: [V(0, 34, 0), V(-20, 30, 0), V(-40, 22, 0), V(-40, 20, 0)] }) }
 };
 
