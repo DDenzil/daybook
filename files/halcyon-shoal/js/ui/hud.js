@@ -56,7 +56,7 @@ export class HUD {
       c.rig.stopTour(); c.rig.go(b.dataset.cam); c.audio.ui('ui_click');
       if (this.phone) $('sheet').classList.add('collapsed');
     }));
-    $('btn-tour').addEventListener('click', () => { if (c.rig.tour) c.rig.stopTour(); else c.rig.startTour(); if (this.phone) $('sheet').classList.add('collapsed'); });
+    $('btn-tour').addEventListener('click', () => { c.tour.toggle(); if (this.phone) $('sheet').classList.add('collapsed'); });
     c.rig.addEventListener('tour', (e) => { $('btn-tour').textContent = e.detail ? '■ Stop tour' : '▶ Tour'; });
     c.rig.addEventListener('preset', (e) => {
       document.querySelectorAll('[data-cam]').forEach((x) => x.classList.toggle('on', x.dataset.cam === e.detail.key));
