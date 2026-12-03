@@ -112,6 +112,7 @@ export class GuidedTour {
     this.clips = new Map(); this.noAudio = false; this.dead = new Set();
     this.voices = [{ id: 'charon', label: 'English · Charon', lang: 'en' }];
     try { this.voiceId = localStorage.getItem('hs.voice') || 'charon'; } catch (e) { this.voiceId = 'charon'; }
+    this.savedVoice = this.voiceId;   // the full voice list arrives with script.json; don't lose the saved choice before then
     this.hookS = V(0, 40, -60); this.tmp3 = V(0, 0, 0); this.tmp4 = V(0, 0, 0); this.baseFov = null;
     // narration has its own switch (on by default), independent of the ambient sound button
     try { this.narrate = localStorage.getItem('hs.narration') !== 'off'; } catch (e) { this.narrate = true; }
@@ -152,6 +153,7 @@ export class GuidedTour {
 
   fillVoices() {
     const sel = this.voiceSel; sel.textContent = '';
+    if (this.voices.some((v) => v.id === this.savedVoice)) this.voiceId = this.savedVoice;
     if (!this.voices.some((v) => v.id === this.voiceId)) this.voiceId = this.voices[0].id;
     const groups = [['English', this.voices.filter((v) => v.lang === 'en')], ['Other languages', this.voices.filter((v) => v.lang !== 'en')]];
     for (const [name, list] of groups) {
@@ -166,7 +168,7 @@ export class GuidedTour {
   // Changing voice: remembered; the caption language switches at once and the current line restarts if it still fits.
   async setVoice(id) {
     if (!this.voices.some((v) => v.id === id)) return;
-    this.voiceId = id; this.voiceSel.value = id;
+    this.voiceId = id; this.savedVoice = id; this.voiceSel.value = id;
     try { localStorage.setItem('hs.voice', id); } catch (e) { /* private mode */ }
     if (!this.active || !this.scene || !this.segments) return;
     const seg = this.segments[this.idx], tok = this.token, s = this.scene;
