@@ -1,7 +1,7 @@
 {
   "voice": "Gemini 3.8 Flash-Lite TTS, voice Charon (or any one voice, the same for every clip)",
   "style": "Calm, warm nature-documentary narrator. Unhurried, clear, friendly.",
-  "files": "audio/tour/<voice id>/tour_01.mp3 ... tour_18.mp3",
+  "files": "audio/tour/<voice id>/<segment id>.mp3",
   "segments": [
     {
       "id": "tour_01",
@@ -29,9 +29,19 @@
       "text": "A bridge links the process platform to the living quarters, home to the crew while they are offshore. On top sits the helideck. When a crew-change flight lands, the rotors stop and the doors open before anyone steps out."
     },
     {
+      "id": "tour_05b",
+      "scene": "crewchange",
+      "text": "Only once the blades have stopped do the doors slide open. The incoming crew step onto the deck, and the outgoing shift climbs aboard for the flight home."
+    },
+    {
       "id": "tour_06",
       "scene": "vessel",
       "text": "Supply vessels bring food, fresh water and equipment. The platform crane lifts each load from the ship's deck."
+    },
+    {
+      "id": "tour_06b",
+      "scene": "cranelift",
+      "text": "Load by load, the crane swings containers and pipe from the ship onto the platform, watched over by the deck crew below."
     },
     {
       "id": "tour_07",
@@ -51,7 +61,7 @@
     {
       "id": "tour_10",
       "scene": "subsea",
-      "text": "Below the waterline, the steel jacket has become an artificial reef. Coral, sponges and shoals of fish gather around the legs and risers."
+      "text": "Below the waterline, the steel jacket has become an artificial reef. Corals, sponges, sea urchins and starfish cover the legs and the seabed, and shoals of fish gather all around."
     },
     {
       "id": "tour_11",
@@ -87,6 +97,11 @@
       "id": "tour_17",
       "scene": "night",
       "text": "At night the field becomes an island of lights beneath a sky full of stars. The Milky Way arches overhead, the flare glows, and work carries on through the dark."
+    },
+    {
+      "id": "tour_17b",
+      "scene": "lights",
+      "text": "Hundreds of lights trace every deck, stairway and walkway, so the crew can work safely around the clock."
     },
     {
       "id": "tour_18",
