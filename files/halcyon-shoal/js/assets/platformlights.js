@@ -223,7 +223,7 @@ function fittingMaterial(uni) {
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n vGlowE = aEmit * (0.05 + uNight * 1.6) * hs_glow(aLight, uTime, float(gl_InstanceID));`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vGlowE;')
-      .replace('vec3 totalEmissiveRadiance = emissive;', 'vec3 totalEmissiveRadiance = vec3(0.72, 0.86, 1.0) * vGlowE * 4.0;');
+      .replace('vec3 totalEmissiveRadiance = emissive;', 'vec3 totalEmissiveRadiance = vec3(0.72, 0.86, 1.0) * min(vGlowE * 4.0, 3.2);');
   };
   m.customProgramCacheKey = () => 'hs-platformlights-fit';
   return m;
@@ -244,9 +244,11 @@ const HALO_VS = /* glsl */`
     vec4 c = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
     float d = max(1.0, -c.z);
     float g = hs_glow(aLight, uTime, float(gl_InstanceID));
-    float size = clamp(d * 0.011, 0.9, 30.0);
-    float near = smoothstep(4.0, 40.0, d);
-    vI = uNight * g * mix(0.25, 1.0, near) * (1.0 - 0.75 * (1.0 - exp(-uFog * uFog * d * d)));
+    // close up the glow is a small soft bloom around the fitting (the tube itself is the bright line); with distance it
+    // grows into a sparkle that keeps a platform visible from hundreds of metres
+    float size = clamp(d * 0.011, 0.38, 30.0);
+    float near = smoothstep(5.0, 70.0, d);
+    vI = uNight * g * mix(0.1, 1.0, near * near) * (1.0 - 0.75 * (1.0 - exp(-uFog * uFog * d * d)));
     vec4 mv = c + vec4(position.xy * size * 2.0, 0.0, 0.0);
     gl_Position = projectionMatrix * mv;
     if (g < 0.01 || vI < 0.002) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -273,7 +275,7 @@ const POOL_FS = /* glsl */`
   void main() {
     float r2 = dot(vUv, vUv); if (r2 > 1.0) discard;
     float f = (1.0 - r2); f *= f;
-    gl_FragColor = vec4(vec3(0.62, 0.78, 1.0) * f * 0.45 * vI, 1.0);
+    gl_FragColor = vec4(vec3(0.62, 0.78, 1.0) * f * 0.2 * vI, 1.0);
   }`;
 
 // ------------------------------------------------------------------ the system
