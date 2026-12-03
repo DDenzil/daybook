@@ -13,20 +13,45 @@ const MARINE_KINDS = ['whaleshark', 'whale', 'bluewhale', 'hammerheads', 'dolphi
 // Camera move per scene. keys / looks are offsets from the anchor (a world point, or a moving object).
 // Return null to skip the scene (e.g. an animal that could not be spawned).
 const SCENES = {
-  intro: { min: 16, build: (T) => { T.tryVessel(); return ({ keys: [V(-620, 260, 520), V(-330, 150, 330), V(-165, 92, 175)], looks: [V(-40, 20, 0), V(-30, 26, 0), V(-10, 30, 0)] }); } },
-  cpp: { min: 16, build: (T) => { T.tryHeli(); return { keys: [V(95, 62, 120), V(165, 74, 25), V(115, 60, -95), V(20, 66, -125)], looks: [V(0, 32, 0), V(0, 34, 0), V(0, 34, 0), V(0, 34, 0)] }; } },
+  intro: { min: 16, build: () => ({ keys: [V(-620, 260, 520), V(-330, 150, 330), V(-165, 92, 175)], looks: [V(-40, 20, 0), V(-30, 26, 0), V(-10, 30, 0)] }) },
+  cpp: { min: 16, build: () => ({ keys: [V(95, 62, 120), V(165, 74, 25), V(115, 60, -95), V(20, 66, -125)], looks: [V(0, 32, 0), V(0, 34, 0), V(0, 34, 0), V(0, 34, 0)] }) },
   flare: { min: 13, build: (T) => ({ anchor: () => T.ctx.field.flareTip, keys: [V(-70, -30, 55), V(-78, 2, 5), V(-60, 28, -48)], looks: [V(0, 6, 0), V(0, 12, 0), V(0, 14, 0)] }) },
   people: { min: 13, build: (T) => {
-    T.tryVessel();
     const g = T.pickPeople(); if (!g) return null;
     return { anchor: g.anchor, keys: g.keys, looks: [V(0, 1.1, 0), V(0, 1.1, 0), V(0, 1.1, 0), V(0, 1.1, 0)] };
   } },
-  helideck: { min: 20, build: (T) => { T.tryHeli(); return { anchor: () => T.ctx.field.helideck, keys: [V(-48, 26, 62), V(-62, 16, 6), V(-40, 20, -56), V(30, 30, -50)], looks: [V(0, 3, 0), V(0, 4, 0), V(0, 4, 0), V(0, 2, 0)] }; } },
+  // The crew-change helicopter is started here, 140 m out on final approach, so it is seen coming in, hovering, landing and
+  // its rotors running down. The scene lasts until the rotors have stopped (state driven, not clock driven).
+  helideck: { min: 36, build: (T) => {
+    const c = T.ctx, h = c.heli, d = c.field.helideck;
+    T.heliPrime(140);
+    const w = c.wind ? c.wind.dir : 0, f = V(Math.sin(w), 0, -Math.cos(w)), p = V(-f.z, 0, f.x);   // f: the side the helicopter arrives from
+    const k = (a, b, y) => V(f.x * a + p.x * b, y, f.z * a + p.z * b);
+    const o = V(0, 0, 0);
+    return { anchor: () => d, keys: [k(60, 38, 22), k(30, 40, 15), k(2, 34, 12), k(-26, 30, 14)], looks: [V(0, 8, 0), V(0, 6, 0), V(0, 4, 0), V(0, 3, 0)],
+      lookFn: () => (h && h.root.visible && h.state !== 'OUTBOUND') ? o.copy(h.pos).add(V(0, 2.2, 0)) : null,
+      until: () => !h || h.state === 'IDLE' || h.state === 'OUTBOUND' || (h.state === 'ONDECK' && h.rpm < 0.04) || h.state === 'LIFTOFF', cap: 30 };
+  } },
+  // Close on the cabin door: door slides open, the incoming crew step out and the outgoing shift walk across to board.
+  crewchange: { min: 15, build: (T) => {
+    const c = T.ctx, h = c.heli, d = c.field.helideck;
+    T.vesselPrime();   // the supply ship starts its run in now, so it is alongside when its scene comes
+    if (!h || (h.state !== 'ONDECK' && h.state !== 'LANDING')) return null;
+    const Y = V(0, 1, 0), toW = (x, z, y) => { const v = V(x, 0, z).applyAxisAngle(Y, h.landYaw !== undefined ? h.landYaw : h.yaw); v.y = y; return v; };
+    return { anchor: () => d, keys: [toW(15, -9, 5.2), toW(11, -6, 3.6), toW(9, -1, 3.0), toW(10.5, 5, 3.4)], looks: [toW(2, -1.7, 2.2), toW(3, -2, 1.8), toW(4, -2.5, 1.6), toW(6, 0, 1.4)],
+      until: () => h.state !== 'ONDECK' || (h.phase === 'pax' && h.pt > 7), cap: 30 };
+  } },
   vessel: { min: 17, build: (T) => {
-    T.tryVessel(); const v = T.ctx.vessel;
-    // the ship is only worth following once it is near the platform; otherwise frame its berth and the crane
-    const near = v.root.visible && Math.hypot(v.pos.x - T.station.x, v.pos.z - T.station.z) < 500;
-    return { anchor: () => near ? v.pos : T.station, keys: [V(70, 24, 78), V(88, 20, 12), V(66, 26, -60), V(10, 30, -78)], looks: near ? [V(0, 6, 0), V(0, 8, 0), V(0, 8, 0), V(0, 8, 0)] : [V(0, 22, -30), V(0, 24, -30), V(0, 24, -30), V(0, 24, -30)] };
+    T.vesselPrime(); const v = T.ctx.vessel;
+    return { anchor: () => v.root.visible ? v.pos : T.station, keys: [V(70, 24, 78), V(88, 20, 12), V(66, 26, -60), V(10, 30, -78)], looks: [V(0, 6, 0), V(0, 8, 0), V(0, 8, 0), V(0, 8, 0)],
+      tick: (dt) => T.craneBoost(dt), until: () => v.state !== 'APPROACH', cap: 40 };
+  } },
+  // The platform crane mid-lift: the camera rides (smoothed) with the hook until a load is on it.
+  cranelift: { min: 22, build: (T) => {
+    const c = T.ctx, v = c.vessel; T.vesselPrime();
+    c.field.hookWorld(T.hookS);
+    return { anchor: () => { c.field.hookWorld(T.tmp3); T.hookS.lerp(T.tmp3, 0.05); return T.tmp4.copy(T.hookS).multiplyScalar(0.6).addScaledVector(v.root.visible ? v.pos : T.station, 0.4); }, keys: [V(52, 10, 52), V(58, 14, 14), V(48, 12, -26)], looks: [V(0, -6, 0), V(0, -6, 0), V(0, -4, 0)],
+      tick: (dt) => T.craneBoost(dt), until: (s) => (v.state !== 'ALONGSIDE' && v.state !== 'APPROACH') || (v.state === 'ALONGSIDE' && v.ops.done) || (!!v.ops.load && s.t > 10), cap: 50 };
   } },
   gulls: { min: 13, build: (T) => {
     const g = T.pickGull(); if (!g) return null;
@@ -37,12 +62,26 @@ const SCENES = {
     // the HUD's own shot: low over the sea beside the shoal, riding along with it
     return { follow: true, keys: [ZERO], looks: [ZERO], onStart: () => T.ctx.hud.followMarine('flyingfish') };
   } },
-  dolphins: { min: 14, anim: 'dolphins', maxY: -0.8, keys: [V(9, -1.6, 11), V(14, -1.3, 2), V(8, -1.6, -11), V(-3, -1.5, -14)], looks: [V(0, -1, 0), V(0, -1, 0), V(0, -1, 0), V(0, -1, 0)] },
-  subsea: { min: 16, build: (T) => { T.underAt(-38, -9, 47); return { keys: [V(-38, -9, 47), V(-34, -13, 8), V(-6, -17, -30), V(24, -15, -26)], looks: [V(-20, -17, 26), V(-14, -17, 0), V(0, -16, 0), V(0, -15, 0)] }; } },
+  // dolphins and the blue whale use the HUD's own follow shot (it tracks them underwater, then out of the water as they leap / surface)
+  dolphins: { min: 16, build: (T) => {
+    if (!T.spawn('dolphins')) return null;
+    return { follow: true, keys: [ZERO], looks: [ZERO], onStart: () => T.ctx.hud.followMarine('dolphins') };
+  } },
+  subsea: { min: 16, build: (T) => {
+    // low down beside a jacket leg, near its base, circling it
+    const legs = T.ctx.field.cppLegs || [[-19.8, 28.8]];
+    const leg = legs.slice().sort((a, b) => (a[0] - b[0]) || (b[1] - a[1]))[0];
+    T.underAt();
+    return { anchor: () => V(leg[0], -44, leg[1]), keys: [V(-21, 10, 24), V(-12, 4.5, 14), V(-5, 2.8, 11), V(10, 2.6, 8.5)], looks: [V(0, 4, 0), V(0, 3, 0), V(0, 3, 0), V(0, 3.5, 0)] };
+  } },
   whaleshark: { min: 15, anim: 'whaleshark', maxY: -2, keys: [V(17, 2, 17), V(24, 1, -2), V(12, -1, -20), V(-6, 1, -22)], looks: [V(0, 0, 0), V(0, 0, 0), V(0, 0, 0), V(0, 0, 0)] },
   hammerheads: { min: 13, anim: 'hammerheads', maxY: -2, keys: [V(7, 1, 7), V(9, 0, -3), V(2, 1, -11)], looks: [V(0, 0, 0), V(0, 0, 0), V(0, 0, 0)] },
   whale: { min: 13, anim: 'whale', pre: (m) => { m.sightings.whale.t = 46.5; }, keys: [V(14, 9, 18), V(22, 9, 4), V(15, 8, -14)], looks: [V(0, 1.5, 0), V(0, 1.5, 0), V(0, 1.5, 0)] },
-  bluewhale: { min: 13, anim: 'bluewhale', pre: (m) => { m.sightings.bluewhale.t = 48; }, keys: [V(14, 7, 20), V(24, 8, 4), V(15, 7, -16)], looks: [V(0, 0.5, 0), V(0, 0.5, 0), V(0, 0.5, 0)] },
+  bluewhale: { min: 15, build: (T) => {
+    if (!T.spawn('bluewhale')) return null;
+    T.ctx.marine.sightings.bluewhale.t = 48;
+    return { follow: true, keys: [ZERO], looks: [ZERO], onStart: () => T.ctx.hud.followMarine('bluewhale') };
+  } },
   wellhead: { min: 24, build: (T) => {
     const w = T.nearestWell(); if (!w) return null;
     const d = V(w.x, 0, w.z).normalize(), p = V(-d.z, 0, d.x);
@@ -58,14 +97,22 @@ const SCENES = {
     const ctr = V(-40, 36, 0);
     return { keys: [pt(-55, 44), pt(-22, 38), pt(12, 46), pt(40, 58)], looks: [ctr.clone().add(V(0, 8, 0)), ctr.clone().add(V(0, 12, 0)), ctr.clone().add(V(0, 12, 0)), ctr.clone().add(V(0, 8, 0))] };
   } },
-  night: { min: 16, tod: 'night', build: () => ({ keys: [V(-120, 48, 110), V(-150, 66, 30), V(-120, 76, -70), V(-50, 68, -125)], looks: [V(10, 50, -10), V(20, 55, -25), V(25, 58, -30), V(30, 58, -30)] }) },
+  // Night: a wide lens from the north looks up over the lit platforms at the Milky Way and the stars (the galactic core stands
+  // high in the south), then tilts down to the lights.
+  night: { min: 18, tod: 'night', build: () => ({ fov: 74,
+    keys: [V(-70, 34, -165), V(-55, 38, -150), V(-30, 44, -130), V(-5, 50, -112)],
+    looks: [V(-45, 175, 95), V(-42, 120, 40), V(-38, 62, 6), V(-35, 40, 0)] }) },
+  lights: { min: 14, tod: 'night', build: () => ({ fov: 58, keys: [V(-62, 46, 40), V(-40, 41, 32), V(-14, 39, 40), V(8, 40, 34)], looks: [V(-45, 31, 4), V(-30, 31, 4), V(-12, 30, 0), V(2, 30, -6)] }) },
   outro: { min: 16, tod: 'restore', build: () => ({ keys: [V(190, 72, 160), V(-120, 140, 330), V(-420, 215, 440), V(-620, 260, 520)], looks: [V(0, 34, 0), V(-20, 30, 0), V(-40, 22, 0), V(-40, 20, 0)] }) }
 };
 
 export class GuidedTour {
   constructor(ctx) {
     this.ctx = ctx; this.active = false; this.segments = null; this.debugSpeed = 1;
-    this.clips = new Map(); this.noAudio = false;
+    this.clips = new Map(); this.noAudio = false; this.dead = new Set();
+    this.voices = [{ id: 'charon', label: 'English · Charon', lang: 'en' }];
+    try { this.voiceId = localStorage.getItem('hs.voice') || 'charon'; } catch (e) { this.voiceId = 'charon'; }
+    this.hookS = V(0, 40, -60); this.tmp3 = V(0, 0, 0); this.tmp4 = V(0, 0, 0); this.baseFov = null;
     // narration has its own switch (on by default), independent of the ambient sound button
     try { this.narrate = localStorage.getItem('hs.narration') !== 'off'; } catch (e) { this.narrate = true; }
     this.token = 0; this.station = V(8, 0, 91);
@@ -74,7 +121,8 @@ export class GuidedTour {
     this.onEsc = (e) => { if (e.key === 'Escape' && this.active) { e.preventDefault(); this.end('escape'); } };
     this.onUser = () => { if (this.active) this.end('user'); };
     this.onLeave = () => { if (this.active) this.end('view'); };
-    this.onFollow = (e) => { if (this.active && e.detail && !this.selfFollow) this.end('follow'); };
+    // a follow shot started by the tour (or re-targeted by the HUD while the scene runs) is not the viewer taking over
+    this.onFollow = (e) => { if (this.active && e.detail && !this.selfFollow && !(this.scene && this.scene.plan.follow)) this.end('follow'); };
     ctx.rig.controls.addEventListener('start', this.onUser);   // drag, wheel, touch on the canvas
     ctx.renderer.domElement.addEventListener('wheel', this.onUser, { passive: true });
     ctx.rig.addEventListener('preset', this.onLeave);
@@ -88,20 +136,59 @@ export class GuidedTour {
     bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Guided tour');
     bar.innerHTML = '<div class="tour-text" aria-live="polite"></div>' +
       '<div class="tour-row"><span class="tour-prog"></span><div class="tour-track"><i></i></div>' +
+      '<select class="tour-voice" aria-label="Narrator voice and language" title="Narrator"></select>' +
       '<button class="small ghost tour-sound" type="button" title="Turn the narration on">🔇</button>' +
       '<button class="small ghost tour-end" type="button">End tour ✕</button></div>';
     document.body.appendChild(bar);
     this.bar = bar; this.textEl = bar.querySelector('.tour-text'); this.progEl = bar.querySelector('.tour-prog');
     this.fillEl = bar.querySelector('.tour-track i'); this.soundBtn = bar.querySelector('.tour-sound');
     bar.querySelector('.tour-end').addEventListener('click', () => this.end('button'));
+    this.voiceSel = bar.querySelector('.tour-voice'); this.fillVoices();
+    this.voiceSel.addEventListener('change', () => this.setVoice(this.voiceSel.value));
     this.soundBtn.addEventListener('click', () => { this.narrate = !this.narrate; try { localStorage.setItem('hs.narration', this.narrate ? 'on' : 'off'); } catch (e) { /* private mode */ } if (!this.narrate) this.stopVoice(); this.syncSoundBtn(); });
+  }
+
+  get voice_() { return this.voices.find((v) => v.id === this.voiceId) || this.voices[0]; }
+
+  fillVoices() {
+    const sel = this.voiceSel; sel.textContent = '';
+    if (!this.voices.some((v) => v.id === this.voiceId)) this.voiceId = this.voices[0].id;
+    const groups = [['English', this.voices.filter((v) => v.lang === 'en')], ['Other languages', this.voices.filter((v) => v.lang !== 'en')]];
+    for (const [name, list] of groups) {
+      if (!list.length) continue;
+      const host = groups[1][1].length ? Object.assign(document.createElement('optgroup'), { label: name }) : sel;
+      for (const v of list) { const o = document.createElement('option'); o.value = v.id; o.textContent = v.label; o.lang = v.lang; host.appendChild(o); }
+      if (host !== sel) sel.appendChild(host);
+    }
+    sel.value = this.voiceId;
+  }
+
+  // Changing voice: remembered; the caption language switches at once and the current line restarts if it still fits.
+  async setVoice(id) {
+    if (!this.voices.some((v) => v.id === id)) return;
+    this.voiceId = id; this.voiceSel.value = id;
+    try { localStorage.setItem('hs.voice', id); } catch (e) { /* private mode */ }
+    if (!this.active || !this.scene || !this.segments) return;
+    const seg = this.segments[this.idx], tok = this.token, s = this.scene;
+    this.showCaption(seg);
+    this.stopVoice();
+    const clip = await this.loadClip(seg.id);
+    if (tok !== this.token || !this.active || this.scene !== s) return;
+    this.syncSoundBtn();
+    if (clip) { s.voiceEnd = Math.max(s.voiceEnd || 0, s.t + clip.duration + 1.2); this.speak(clip); }
+  }
+
+  showCaption(seg) {
+    const v = this.voice_, t = this.textEl;
+    t.textContent = (v.lang !== 'en' && seg.i18n && seg.i18n[v.lang]) || seg.text;
+    t.lang = v.lang; t.dir = v.dir === 'rtl' ? 'rtl' : 'ltr'; t.classList.toggle('rtl', v.dir === 'rtl');
   }
 
   syncSoundBtn() {
     const on = this.narrate;
     this.soundBtn.textContent = on ? '🔊' : '🔇';
     this.soundBtn.title = on ? 'Narration on' : 'Turn the narration on';
-    this.soundBtn.classList.toggle('hidden', this.noAudio);
+    this.soundBtn.classList.toggle('hidden', this.dead.has(this.voiceId) && this.dead.has('charon'));
   }
 
   toggle() { if (this.active) this.end('button'); else this.start(); }
@@ -115,13 +202,17 @@ export class GuidedTour {
     this.origTod = c.state.timeOfDay;
     try { c.audio.start(); } catch (e) { /* audio is optional */ }   // runs inside the user's tap: unlocks iOS audio
     this.unlockAudio();
-    this.tryVessel();   // bring the supply ship in early so it is alongside for its scene
+    this.baseFov = c.camera.fov;
+    // hold the helicopter and the supply ship back: the tour starts each one just before its scene, so the action is on camera
+    this.held = [];
+    for (const o of [c.heli, c.vessel]) if (o && o.state === 'IDLE') { this.held.push([o, o.timer]); o.timer = 1e9; }
     if (c.rig.scene !== 'field') c.rig.go('overview', 0.01);
     c.rig.stopFollow(); c.rig.flight = null;
     if (!this.segments) {
       try {
         const j = await (await fetch('audio/tour/script.json', { cache: 'no-cache' })).json();
         this.segments = j.segments || []; this.available = Array.isArray(j.available) ? new Set(j.available) : null;
+        if (Array.isArray(j.voices) && j.voices.length) { this.voices = j.voices.map((v) => ({ id: v.id, label: v.label || v.id, lang: v.lang || 'en', dir: v.dir })); this.fillVoices(); }
       } catch (e) { this.segments = []; }
       if (!this.active) return;
     }
@@ -144,6 +235,9 @@ export class GuidedTour {
     c.rig.stopFollow(); c.rig.flight = null;
     c.hud.setCinema(!!this.hadCinema);
     if (c.state.timeOfDay !== this.origTod) c.setTimeOfDay(this.origTod);
+    for (const [o, t0] of (this.held || [])) if (o.state === 'IDLE' && o.timer > 1e8) o.timer = Math.min(t0, 30);   // back to the normal schedule
+    this.held = [];
+    if (this.baseFov && c.camera.fov !== this.baseFov) { c.camera.fov = this.baseFov; c.camera.updateProjectionMatrix(); }
     c.rig.controls.target.copy(this.look || c.rig.controls.target);   // camera stays where it is
     c.rig.dispatchEvent(new CustomEvent('tour', { detail: false }));
     this.scene = null;
@@ -169,12 +263,12 @@ export class GuidedTour {
     }
     if (!plan) { this.begin(i + 1); return; }   // nothing to show here: carry on
     // narration
-    const clip = await this.loadClip(seg.id, tok);
+    const clip = await this.loadClip(seg.id);
     if (tok !== this.token || !this.active) return;
-    const words = seg.text.split(/\s+/).length;
+    const words = ((this.voice_.lang !== 'en' && seg.i18n && seg.i18n[this.voice_.lang]) || seg.text).split(/\s+/).length;
     const audioDur = clip ? clip.duration + 1.2 : 0;
-    const dur = Math.max(spec.min, clip ? audioDur : words / 2.6 + 1.5);
-    if (this.segments[i + 1]) this.loadClip(this.segments[i + 1].id, tok);   // preload the next
+    const dur = Math.max(spec.min, clip ? audioDur : words / (this.voice_.lang === 'en' ? 2.6 : 2.0) + 1.5);
+    if (this.segments[i + 1]) this.loadClip(this.segments[i + 1].id);   // preload the next
     this.scene = { plan, dur, t: 0, curve: null, lcurve: null, startPos: this.ctx.camera.position.clone(), startLook: this.ctx.rig.controls.target.clone() };
     const keys = plan.keys, looks = plan.looks;
     this.scene.curve = new THREE.CatmullRomCurve3(keys.length > 1 ? keys : [keys[0], keys[0].clone().add(V(0.01, 0, 0))], false, 'centripetal');
@@ -184,11 +278,12 @@ export class GuidedTour {
     this.scene.blend = clamp(first.distanceTo(this.scene.startPos) / 70, 2.5, 9);
     this.scene.blend = Math.min(this.scene.blend, dur * 0.65);
     this.scene.far = first.distanceTo(this.scene.startPos);
-    this.textEl.textContent = seg.text;
+    this.showCaption(seg);
     this.progEl.textContent = `${i + 1} / ${this.segments.length}`;
     this.fillEl.style.width = '0%';
     this.bar.classList.remove('out');
     if (plan.onStart) { this.selfFollow = true; plan.onStart(); this.selfFollow = false; }
+    this.scene.until = plan.until || null; this.scene.cap = plan.cap || 0; this.scene.voiceEnd = clip ? clip.duration + 1.2 : 0;
     if (clip) this.speak(clip);
     this.syncSoundBtn();
   }
@@ -208,7 +303,10 @@ export class GuidedTour {
     const look = this.tmp2.copy(s.lcurve.getPoint(u)).add(a);
     if (p.maxY !== undefined) pos.y = Math.min(pos.y, p.maxY);
     // glide in from wherever the camera was
-    if (p.follow) { c.rig.flight = null; this.look = this.look || V(0, 0, 0); this.look.copy(c.rig.controls.target); this.fillEl.style.width = (t * 100).toFixed(1) + '%'; if (s.t >= s.dur) { this.scene = null; this.begin(this.idx + 1); } return; }
+    if (p.tick) p.tick(dt);
+    this.easeFov(p.fov, dt);
+    if (p.follow) { c.rig.flight = null; this.look = this.look || V(0, 0, 0); this.look.copy(c.rig.controls.target); this.fillEl.style.width = (t * 100).toFixed(1) + '%'; if (this.sceneOver(s)) { this.scene = null; this.begin(this.idx + 1); } return; }
+    if (p.lookFn) { const lw = p.lookFn(); if (lw) look.copy(lw); }
     const w = smooth(clamp(s.t / s.blend, 0, 1));
     const wl = smooth(clamp(s.t / (s.blend * 0.4), 0, 1));   // the lens turns to the subject first
     if (w < 1) {
@@ -220,7 +318,22 @@ export class GuidedTour {
     c.camera.position.copy(pos); c.rig.controls.target.copy(look);
     this.look = this.look || V(0, 0, 0); this.look.copy(look);
     this.fillEl.style.width = (t * 100).toFixed(1) + '%';
-    if (s.t >= s.dur) { this.scene = null; this.begin(this.idx + 1); }
+    if (this.sceneOver(s)) { this.scene = null; this.begin(this.idx + 1); }
+  }
+
+  // A scene ends when its time is up, its narration has finished and (for the scenes that wait on the simulation) the
+  // event it is showing has happened; `cap` bounds the wait.
+  sceneOver(s) {
+    if (s.t < s.dur || s.t < (s.voiceEnd || 0)) return false;
+    if (!s.until || s.t >= s.dur + s.cap) return true;
+    let ok = true; try { ok = s.until(s); } catch (e) { ok = true; }
+    return ok;
+  }
+
+  easeFov(target, dt) {
+    const cam = this.ctx.camera, want = target || this.baseFov || cam.fov;
+    if (Math.abs(cam.fov - want) < 0.02) return;
+    cam.fov += (want - cam.fov) * Math.min(1, dt * 2.2); cam.updateProjectionMatrix();
   }
 
   // ------------------------------------------------------------ helpers for scenes
@@ -230,8 +343,18 @@ export class GuidedTour {
     if (m[fn]) m[fn]();
     return !!(m.sightings && m.sightings[kind]);
   }
-  tryHeli() { const h = this.ctx.heli; if (h && h.state === 'IDLE' && this.ctx.sky.presetName !== 'night') h.trigger(); }
-  tryVessel() { const v = this.ctx.vessel; if (v && (v.state === 'IDLE' || v.state === 'INBOUND') && v.arriveNow) v.arriveNow(); }
+  // The first crane lift takes ~45 s to get going; run the crane at 3x until a load is on the hook so the lift is on camera.
+  craneBoost(dt) {
+    const v = this.ctx.vessel;
+    if (v && v.state === 'ALONGSIDE' && v.ops && !v.ops.done && !v.ops.load && !v.ops.landedOnce) v.ops.update(dt * 2);
+  }
+  // a crew-change flight `remain` metres from the helideck on final approach (see Helicopter.tourApproach)
+  heliPrime(remain) { const h = this.ctx.heli; if (h && h.tourApproach && this.ctx.sky.presetName !== 'night') h.tourApproach(remain); }
+  // the supply ship appears at its standby point and backs in; its approach is shortened so it arrives within ~30 s
+  vesselPrime() {
+    const v = this.ctx.vessel;
+    if (v && (v.state === 'IDLE' || v.state === 'INBOUND') && v.arriveNow && v.arriveNow()) v.timer = 48;
+  }
   underAt() { /* the blend carries the camera through the surface */ }
   nearestWell() { const w = this.ctx.field.wellheads || []; return w.length ? w.slice().sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0] : null; }
   gullPos(g) { const v = g.pos.clone(); return g.host ? v.applyMatrix4(g.host.matrixWorld) : v; }
@@ -278,23 +401,29 @@ export class GuidedTour {
     if (!this.voiceGain) { this.voiceGain = ac.createGain(); this.voiceGain.connect(ac.destination); }
   }
 
-  loadClip(id, tok) {
-    if (this.noAudio || !this.ac) return Promise.resolve(null);
+  // Clips live in audio/tour/<voice>/<id>.mp3 (then .wav). An English voice with no file falls back to Charon; a voice in
+  // another language never plays English audio: that line is captions only.
+  loadClip(id) {
+    if (!this.ac) return Promise.resolve(null);
+    const v = this.voice_, folders = [v.id]; if (v.lang === 'en' && v.id !== 'charon') folders.push('charon');
+    const key = folders.join('+') + '/' + id;
+    if (this.clips.has(key)) return this.clips.get(key);
     if (this.available && !this.available.has(id)) return Promise.resolve(null);
-    if (this.clips.has(id)) return this.clips.get(id);
     const pr = (async () => {
-      for (const ext of ['mp3', 'wav']) {
-        try {
-          const res = await fetch(`audio/tour/${id}.${ext}`);
-          if (!res.ok) continue;
-          const buf = await this.ac.decodeAudioData(await res.arrayBuffer());
-          return buf;
-        } catch (e) { /* try the next format */ }
+      for (const f of folders) {
+        if (this.dead.has(f)) continue;
+        for (const ext of ['mp3', 'wav']) {
+          try {
+            const res = await fetch(`audio/tour/${f}/${id}.${ext}`);
+            if (!res.ok) continue;
+            return await this.ac.decodeAudioData(await res.arrayBuffer());
+          } catch (e) { /* try the next format */ }
+        }
+        if (id === this.segments[0].id) { this.dead.add(f); this.syncSoundBtn(); }   // that voice's pack is not installed: stop probing it
       }
-      if (id === this.segments[0].id) { this.noAudio = true; this.syncSoundBtn(); }   // no narration pack installed: stop probing
       return null;
     })();
-    this.clips.set(id, pr);
+    this.clips.set(key, pr);
     return pr;
   }
 
