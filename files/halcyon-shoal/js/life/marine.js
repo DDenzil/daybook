@@ -8,32 +8,50 @@ import { softSprite } from '../core/noise.js';
 import { mulberry } from '../env/seabed.js';
 import { PathAgent } from '../sim/obstacles.js';
 
-const tmpV = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpS = new THREE.Vector3(1, 1, 1), tmpM = new THREE.Matrix4();
+const tmpV2 = new THREE.Vector3(), tmpV = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpS = new THREE.Vector3(1, 1, 1), tmpM = new THREE.Matrix4();
 const headingOf = (dx, dz) => Math.atan2(-dx, -dz);
 const sm01 = (k) => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
 
 // Body-wave patch. axis: 'x' lateral (fish), 'y' vertical (whale). len: body length; amp: tail amplitude.
+// Optional: shark:true swaps in a carangiform envelope (stiff head, amplitude rising to the tail) driven by an
+// explicit phase uniform (uPhase, so the beat rate can follow swim speed) plus a head counter-yaw (uHeadYaw);
+// bend:true adds a parabolic curve of the whole body (uBend = curvature * scale) so it follows the arc of a turn.
 function bodyWave(mat, opts) {
   const m = mat.clone();
   patchMaterial(m, { caustic: true });
   const base = m.onBeforeCompile;
   const u = { uWaveT: { value: 0 }, uWaveAmp: { value: opts.amp }, uWaveK: { value: opts.k }, uWaveSpeed: { value: opts.speed || 1 } };
+  if (opts.shark) { u.uPhase = { value: 0 }; u.uHeadYaw = { value: 0 }; }
+  if (opts.shark || opts.bend) u.uBend = { value: 0 };
   m.userData.wave = u;
+  const len = opts.tail - opts.head, zc = (opts.head + opts.tail) / 2;
   m.onBeforeCompile = (sh, r) => {
     base(sh, r);
     Object.assign(sh.uniforms, u);
-    sh.vertexShader = 'uniform float uWaveT; uniform float uWaveAmp; uniform float uWaveK; uniform float uWaveSpeed;\n' + (opts.instanced ? 'attribute float aPhase;\n' : '') +
-      sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    const decl = 'uniform float uWaveT; uniform float uWaveAmp; uniform float uWaveK; uniform float uWaveSpeed;\n' + (opts.instanced ? 'attribute float aPhase;\n' : '') +
+      (opts.shark ? 'uniform float uPhase; uniform float uHeadYaw;\n' : '') + (u.uBend ? 'uniform float uBend;\n' : '');
+    const core = opts.shark ? `
+        float wT = clamp((transformed.z - (${opts.head.toFixed(3)})) / (${len.toFixed(3)}), 0.0, 1.0);
+        float wAmp = uWaveAmp * (0.03 + 1.75 * pow(wT, 2.3));
+        transformed.x += sin(transformed.z * uWaveK - uPhase) * wAmp;
+        float wHd = 1.0 - smoothstep(0.1, 0.38, wT);
+        transformed.x += uHeadYaw * (transformed.z - (${(opts.head + len * 0.25).toFixed(3)})) * wHd;
+        float wBz = transformed.z - (${zc.toFixed(3)});
+        transformed.x -= 0.5 * uBend * wBz * wBz;` : `
         float wPh = ${opts.instanced ? 'aPhase' : '0.0'};
-        float wT = clamp((transformed.z - (${opts.head.toFixed(3)})) / (${(opts.tail - opts.head).toFixed(3)}), 0.0, 1.0);
+        float wT = clamp((transformed.z - (${opts.head.toFixed(3)})) / (${len.toFixed(3)}), 0.0, 1.0);
         float wAmp = uWaveAmp * (0.15 + wT * wT * 1.6);
         float wS = sin(transformed.z * uWaveK - uWaveT * uWaveSpeed * 6.0 + wPh * 6.2831);
-        transformed.${opts.axis} += wS * wAmp;`);
+        transformed.${opts.axis} += wS * wAmp;` + (opts.bend ? `
+        float wBz = transformed.z - (${zc.toFixed(3)});
+        transformed.x -= 0.5 * uBend * wBz * wBz;` : '');
+    sh.vertexShader = decl + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>' + core);
   };
   const k0 = m.customProgramCacheKey;
-  m.customProgramCacheKey = () => k0() + ':wave' + opts.axis + (opts.instanced ? 'i' : '');
+  m.customProgramCacheKey = () => k0() + ':wave' + opts.axis + (opts.instanced ? 'i' : '') + (opts.shark ? 's' : '') + (opts.bend ? 'b' : '');
   return m;
 }
+const setU = (root, name, v) => root.traverse((o) => { if (o.isMesh && o.material.userData.wave && o.material.userData.wave[name]) o.material.userData.wave[name].value = v; });
 
 function meshesOf(root) { const out = []; root.updateMatrixWorld(true); root.traverse((o) => { if (o.isMesh) out.push(o); }); return out; }
 
@@ -114,9 +132,9 @@ export class Marine {
     this.sharks = [];
     for (let i = 0; i < nShark; i++) {
       const sh = ws.scene.clone(true);
-      flatten(sh).forEach((m) => { m.material = bodyWave(m.material, { axis: 'x', head: -7.0, tail: 6.8, amp: 0.42, k: 0.48, speed: 0.3 }); });
+      flatten(sh).forEach((m) => { m.material = bodyWave(m.material, { axis: 'x', head: -7.0, tail: 6.8, amp: 0.4, k: 0.42, speed: 0.3, shark: true }); });
       sh.scale.setScalar(sharkScale[i]);
-      sh.visible = false; sh.userData.ph = i * 1.7; this.group.add(sh); this.sharks.push(sh);
+      sh.visible = false; sh.userData.ph = i * 1.7; sh.userData.phi = i * 2.3; this.group.add(sh); this.sharks.push(sh);
     }
     this.whaleshark = this.sharks[0];
     const wh = await assets.get('whale');
@@ -136,7 +154,7 @@ export class Marine {
     this.hammers = [];
     for (let i = 0; i < nH; i++) {
       const h = hh.scene.clone(true);
-      flatten(h).forEach((m) => { m.material = bodyWave(m.material, { axis: 'x', head: -1.6, tail: 1.74, amp: 0.1, k: 2.4, speed: 0.75 }); });
+      flatten(h).forEach((m) => { m.material = bodyWave(m.material, { axis: 'x', head: -1.6, tail: 1.74, amp: 0.1, k: 2.4, speed: 0.75, bend: true }); });
       h.scale.setScalar(0.9 + ((i * 37) % 10) / 40); h.userData.ph = i * 0.73;
       h.visible = false; this.group.add(h); this.hammers.push(h);
     }
@@ -383,7 +401,6 @@ export class Marine {
 
   updateBigOnes(dt, t, waves) {
     const s = this.sightings;
-    for (const sh of this.sharks) sh.traverse((o) => { if (o.isMesh) o.material.userData.wave.uWaveT.value = t + sh.userData.ph; });
     this.whale.traverse((o) => { if (o.isMesh) o.material.userData.wave.uWaveT.value = t; });
     if (s.whaleshark) {
       let alive = 0;
@@ -391,12 +408,21 @@ export class Marine {
         if (!m.sh.visible) continue;
         const a = m.agent, k = m.sh.scale.x;
         const y0 = a.pos.y;
-        a.update(dt, m.speed, true);
+        // body mechanics: tail beat (~0.35 Hz, scaled by swim speed) with a surge each stroke, the body curving into turns
+        if (m.phi === undefined) { m.phi = m.sh.userData.phi; m.kap = 0; m.pH = a.heading; m.roll = 0; }
+        const surge = 1 + 0.1 * Math.sin(2 * m.phi + 1.2);
+        a.update(dt, m.speed * surge, true);
+        const dh = ((a.heading - m.pH + Math.PI * 3) % (Math.PI * 2) - Math.PI) / Math.max(dt, 1e-3); m.pH = a.heading;
+        m.kap += (THREE.MathUtils.clamp(dh / (m.speed * surge), -0.06, 0.06) - m.kap) * Math.min(1, dt * 1.2);
+        m.roll += (THREE.MathUtils.clamp(dh * 0.9, -0.12, 0.12) - m.roll) * Math.min(1, dt * 1.5);
+        m.phi += dt * Math.PI * 2 * 0.36 * THREE.MathUtils.clamp(m.speed * surge / 1.2, 0.6, 1.6) * (1 + Math.abs(m.kap) * 4);
+        setU(m.sh, 'uPhase', m.phi); setU(m.sh, 'uBend', m.kap * k);
+        setU(m.sh, 'uHeadYaw', 0.03 * Math.sin(0.42 * 6.8 - m.phi));
         a.pos.y = Math.max(a.pos.y, this.floorAt(a.pos.x, a.pos.z) + 3 * k);
         a.pos.y = Math.min(a.pos.y, waves.heightAt(a.pos.x, a.pos.z, t) - 1.3 * k);   // dorsal fin just under the surface
         m.sh.position.copy(a.pos);
         const pitch = THREE.MathUtils.clamp((a.pos.y - y0) / Math.max(dt, 1e-3) / m.speed, -0.4, 0.4);
-        m.sh.rotation.set(pitch * 0.6, a.heading, 0, 'YXZ');
+        m.sh.rotation.set(pitch * 0.6 + Math.sin(m.phi - 0.8) * 0.025, a.heading, m.roll, 'YXZ');
         if (a.done) m.sh.visible = false; else alive++;
       }
       if (!alive || !this.whaleshark.visible) { s.whaleshark = null; for (const sh of this.sharks) sh.visible = false; }
@@ -470,6 +496,9 @@ export class Marine {
       if (!m.sh.visible) continue;
       const a = m.agent, y0 = a.pos.y;
       a.update(dt, m.speed, true);
+      const dh = ((a.heading - (m.pH ?? a.heading) + Math.PI * 3) % (Math.PI * 2) - Math.PI) / Math.max(dt, 1e-3); m.pH = a.heading;
+      m.kap = (m.kap || 0) + (THREE.MathUtils.clamp(dh / m.speed, -0.25, 0.25) - (m.kap || 0)) * Math.min(1, dt * 1.5);
+      setU(m.sh, 'uBend', m.kap * m.sh.scale.x);
       a.pos.y = Math.max(a.pos.y, this.floorAt(a.pos.x, a.pos.z) + 1.5);
       a.pos.y = Math.min(a.pos.y, waves.heightAt(a.pos.x, a.pos.z, t) - 2.5);
       m.sh.position.copy(a.pos);
@@ -636,17 +665,21 @@ export class Marine {
   updateHunters(dt, t, waves) {
     if (!this.hunters) return;
     const under = this.ctx.underwater.active, sh = this.sightings.flyingfish;
-    const shoal = sh && sh.nAir > 15 ? sh.air : null;
+    let shoal = sh && sh.nAir > 15 ? sh.air : null;
+    // when the camera is riding with the shoal, half the gulls work the near side of it, low and in frame
+    const viewing = !!(shoal && this.ctx.rig && this.ctx.rig.followObj === this.ffCentre);
+    const vc = viewing ? tmpV2.copy(sh.air).addScaledVector(sh.side, sh.camSide * 20) : null;
+    let gi = 0;
     const des = new THREE.Vector3(), prev = new THREE.Vector3();
     for (const g of this.hunters) {
-      const u = g.userData;
+      const u = g.userData, near = viewing && (gi++ % 2 === 0);
       g.visible = !under && !this.isNight;
       prev.copy(u.pos);
       let flap = 0, tuck = 0;
       if (u.state === 'patrol' || u.state === 'climb') {
-        const anchor = shoal || u.home;
+        const anchor = near ? vc : (shoal || u.home);
         u.a += u.sp * dt * (shoal ? 1.6 : 1);
-        const r = shoal ? u.r * 0.9 : u.r, h = shoal ? u.h * 0.8 + 6 : u.h;
+        const r = near ? 12 + (u.r - 25) * 0.5 : shoal ? u.r * 0.9 : u.r, h = near ? 6 + (u.h - 14) * 0.5 : shoal ? u.h * 0.8 + 6 : u.h;
         des.set(anchor.x + Math.cos(u.a) * r, h + Math.sin(t * 0.5 + u.ph) * 3, anchor.z + Math.sin(u.a) * r).sub(u.pos);
         const spd = shoal ? 15 : 10;
         des.setLength(Math.min(spd, des.length() * 0.8 + 4));
@@ -658,7 +691,7 @@ export class Marine {
         if (u.state === 'patrol' && u.next < 0) {
           u.next = shoal ? 1.5 + Math.random() * 4 : 10 + Math.random() * 20;
           let fi = -1;
-          if (shoal && u.pos.distanceTo(shoal) < 160) fi = this.airborneFish(u.pos, 110);
+          if (shoal && u.pos.distanceTo(shoal) < 160) fi = this.airborneFish(near ? vc : u.pos, near ? 40 : 110);
           if (fi >= 0 || (!shoal && Math.random() < 0.4)) {
             u.state = 'dive'; u.age = 0; u.fish = fi; u.start.copy(u.pos);
             if (fi < 0) u.tgt.copy(u.pos).addScaledVector(u.vel.clone().setY(0).normalize(), 12 + Math.random() * 10).setY(0);
@@ -687,6 +720,10 @@ export class Marine {
           u.pos.y = Math.max(u.pos.y, surf + 0.4);
           u.state = 'climb'; u.age = 0; u.vel.set(u.vel.x * 0.4, 7, u.vel.z * 0.4);
         }
+      }
+      if (viewing) {   // never through the lens
+        const cp = this.ctx.camera.position, dx = u.pos.x - cp.x, dz = u.pos.z - cp.z, dd = Math.hypot(dx, dz);
+        if (dd < 9 && Math.abs(u.pos.y - cp.y) < 9) { u.pos.x = cp.x + dx / (dd || 1) * 9; u.pos.z = cp.z + dz / (dd || 1) * 9; }
       }
       g.position.copy(u.pos);
       const hv = Math.hypot(u.vel.x, u.vel.z), pitch = Math.atan2(u.vel.y, Math.max(hv, 0.1));
@@ -846,33 +883,38 @@ export class Marine {
       c = f.p; dir = new THREE.Vector3(-f.fwd.z, 0, f.fwd.x).multiplyScalar(Math.random() < 0.5 ? 1 : -1).lerp(f.fwd, -0.3).normalize();
     }
     const side = new THREE.Vector3(-dir.z, 0, dir.x), up = new THREE.Vector3(0, 1, 0);
+    // camera side: the sun side, so the shoal is front-lit; the shot is low and to the side of the travel direction
+    const sun = this.ctx.sky && this.ctx.sky.sunDir;
+    const camSide = sun && Math.abs(side.x * sun.x + side.z * sun.z) > 0.05 ? Math.sign(side.x * sun.x + side.z * sun.z) : 1;
     for (const f of this.ff) {
-      // a wide, ragged front: gaussian-ish across, deeper in the middle
-      const lat = ((Math.random() + Math.random() + Math.random()) / 3 - 0.5) * 130;
-      const along = (Math.random() - 0.5) * 70 * (1 - Math.abs(lat) / 100);
-      f.dir.copy(dir).applyAxisAngle(up, (Math.random() - 0.5) * 0.45 + lat * 0.0012);
+      // a wide, ragged front, but ~55% of it launches in a dense band on the camera side, close to the lens
+      const near = Math.random() < 0.55;
+      const lat = near ? camSide * (6 + Math.random() * 30) + (Math.random() - 0.5) * 6
+        : ((Math.random() + Math.random() + Math.random()) / 3 - 0.5) * 130;
+      const along = (Math.random() - 0.5) * (near ? 40 : 70) * (1 - Math.min(0.9, Math.abs(lat) / 100));
+      f.dir.copy(dir).applyAxisAngle(up, (Math.random() - 0.5) * 0.35 + lat * 0.0008);
       f.start.copy(c).addScaledVector(side, lat).addScaledVector(dir, along);
-      const pulse = (Math.random() * 3) | 0;                    // three bursts, ~1.8 s apart
-      f.delay = pulse * 1.8 + Math.pow(Math.random(), 1.8) * 1.6 + Math.max(0, -along) * 0.01;
+      const pulse = (Math.random() * 4) | 0;                    // four bursts, ~2 s apart
+      f.delay = pulse * 2.0 + Math.pow(Math.random(), 1.8) * 1.6 + Math.max(0, -along) * 0.01;
       this.ffGlide(f, true);
-      f.glides = 0; f.maxG = Math.random() < 0.45 ? 1 + ((Math.random() * 2.2) | 0) : 0; f.caught = false;
+      f.glides = 0; f.maxG = Math.random() < 0.55 ? 1 + ((Math.random() * 2.2) | 0) : 0; f.caught = false;
       f.landed = false; f.age = -f.delay;
     }
-    this.sightings.flyingfish = { t: 0, sound: 0, centre: c.clone(), dir: dir.clone(), air: c.clone(), nAir: 0 };
-    this.ffCentre.position.set(c.x, 1.5, c.z);
+    this.sightings.flyingfish = { t: 0, sound: 0, centre: c.clone(), dir: dir.clone(), air: c.clone(), nAir: 0, camSide, camDist: 38, camUp: 0.4, side: side.clone(), drift: Math.random() * 6.28 };
+    this.ffCentre.position.set(c.x + dir.x * 10, 1.5, c.z + dir.z * 10);
     for (const m of this.ffMeshes) m.visible = true;
     // the local gulls have been shadowing the shoal: bring the hunters in from just out of view
     for (const g of this.hunters || []) {
       const u = g.userData, a = Math.random() * Math.PI * 2, d = 70 + Math.random() * 60;
-      if (u.state === 'patrol' || u.state === 'climb') { u.pos.set(c.x + Math.cos(a) * d, 22 + Math.random() * 12, c.z + Math.sin(a) * d); u.next = 1 + Math.random() * 3; u.state = 'patrol'; }
+      if (u.state === 'patrol' || u.state === 'climb') { u.pos.set(c.x + Math.cos(a) * d, 12 + Math.random() * 10, c.z + Math.sin(a) * d); u.next = 1 + Math.random() * 3; u.state = 'patrol'; }
     }
     this.ctx.events.emit('log', '[MARINE] A massive shoal of flying fish broke the surface.');
     return true;
   }
 
   ffGlide(f, first) {
-    f.sp = 13 + Math.random() * 5; f.T = (first ? 35 + Math.random() * 55 : 15 + Math.random() * 30) / f.sp;
-    f.h = (first ? 0.6 : 0.4) + Math.random() * 1.1; f.launched = false;
+    f.sp = 13 + Math.random() * 5; f.T = (first ? 55 + Math.random() * 60 : 25 + Math.random() * 35) / f.sp;
+    f.h = (first ? 1.0 : 0.7) + Math.random() * (first ? 2.2 : 1.5); f.launched = false;
   }
 
   updateFlyingFish(dt, t, waves) {
@@ -907,7 +949,7 @@ export class Marine {
           }
           const pitch = u < 0.12 ? 0.35 : u > 0.8 ? -0.3 : 0.02;
           tmpQ.setFromEuler(new THREE.Euler(pitch, headingOf(f.dir.x, f.dir.z), Math.sin(t * 7 + i) * 0.08, 'YXZ'));
-          tmpS.setScalar(1.6);
+          tmpS.setScalar(2.0);
           tmpM.compose(f.pos, tmpQ, tmpS);
           visible = true; air.add(f.pos); nAir++;
         }
@@ -916,7 +958,19 @@ export class Marine {
       for (const m of this.ffMeshes) m.setMatrixAt(i, tmpM);
       if (!f.landed) alive++;
     });
-    if (nAir) { sh.air.copy(air.multiplyScalar(1 / nAir)); const k = Math.min(1, dt * 1.2); this.ffCentre.position.x += (sh.air.x - this.ffCentre.position.x) * k; this.ffCentre.position.z += (sh.air.z - this.ffCentre.position.z) * k; }
+    if (nAir) {
+      sh.air.copy(air.multiplyScalar(1 / nAir));
+      const k = Math.min(1, dt * 0.7), an = this.ffCentre.position;
+      // look slightly ahead of the shoal's middle, with a slow drift so the framing is never static
+      sh.drift += dt * 0.25;
+      const ax = sh.air.x + sh.dir.x * 10 + sh.side.x * Math.sin(sh.drift) * 4, az = sh.air.z + sh.dir.z * 10 + sh.side.z * Math.sin(sh.drift) * 4;
+      an.x += (ax - an.x) * k; an.z += (az - an.z) * k;
+    }
+    {   // keep the lens a few metres above the sea (the anchor is the look-at point, 1 m above the camera's own water line)
+      const an = this.ffCentre.position, cx = an.x + sh.side.x * sh.camSide * sh.camDist, cz = an.z + sh.side.z * sh.camSide * sh.camDist;
+      const want = Math.max(waves.heightAt(cx, cz, t), waves.heightAt(an.x, an.z, t)) + 1.7 + Math.sin(sh.drift * 1.3) * 0.25;
+      an.y += (want - an.y) * Math.min(1, dt * 3);
+    }
     sh.nAir = nAir;
     for (const m of this.ffMeshes) m.instanceMatrix.needsUpdate = true;
     if (!alive) { this.sightings.flyingfish = null; for (const m of this.ffMeshes) m.visible = false; }

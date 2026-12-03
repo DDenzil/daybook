@@ -217,13 +217,11 @@ export class HUD {
     const c = this.ctx;
     if (kind === 'flyingfish') {   // a short-lived burst: fly over to watch it rather than follow one fish
       const sh = c.marine.sightings.flyingfish; if (!sh || !sh.centre) return;
-      const p = sh.centre, d = sh.dir || new THREE.Vector3(1, 0, 0);
-      // watch from the sun's side, low over the water, so the shoal is lit and not lost in the glare
-      const sun = c.sky && c.sky.sunDir ? new THREE.Vector3(c.sky.sunDir.x, 0, c.sky.sunDir.z) : new THREE.Vector3(-d.z, 0, d.x);
-      if (sun.lengthSq() < 1e-4) sun.set(-d.z, 0, d.x);
-      sun.normalize();
-      // ride alongside the shoal as it moves (the anchor tracks the fish in the air)
-      c.rig.follow(c.marine.ffCentre, new THREE.Vector3(sun.x * 58 - d.x * 12, 9, sun.z * 58 - d.z * 12));
+      // low over the sea, to the side of the shoal's line of travel (the sun side), looking across and slightly ahead;
+      // the anchor in marine.js rides with the fish and keeps the lens a few metres above the swell. Pull back in portrait.
+      const portrait = c.camera.aspect < 0.9, dist = sh.camDist * (portrait ? 1.45 : 1);
+      sh.camDist = dist;
+      c.rig.follow(c.marine.ffCentre, new THREE.Vector3(sh.side.x * sh.camSide * dist, sh.camUp, sh.side.z * sh.camSide * dist));
       $('follow-text').textContent = 'Following the flying fish';
       return;
     }
