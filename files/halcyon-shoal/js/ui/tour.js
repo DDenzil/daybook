@@ -16,7 +16,11 @@ const SCENES = {
   intro: { min: 16, build: (T) => { T.tryVessel(); return ({ keys: [V(-620, 260, 520), V(-330, 150, 330), V(-165, 92, 175)], looks: [V(-40, 20, 0), V(-30, 26, 0), V(-10, 30, 0)] }); } },
   cpp: { min: 16, build: (T) => { T.tryHeli(); return { keys: [V(95, 62, 120), V(165, 74, 25), V(115, 60, -95), V(20, 66, -125)], looks: [V(0, 32, 0), V(0, 34, 0), V(0, 34, 0), V(0, 34, 0)] }; } },
   flare: { min: 13, build: (T) => ({ anchor: () => T.ctx.field.flareTip, keys: [V(-70, -30, 55), V(-78, 2, 5), V(-60, 28, -48)], looks: [V(0, 6, 0), V(0, 12, 0), V(0, 14, 0)] }) },
-  people: { min: 13, build: (T) => { T.tryVessel(); return { keys: [V(46, 57, 46), V(33, 54, 14), V(31, 55, -18), V(14, 58, -44)], looks: [V(0, 44, 6), V(0, 44, 2), V(0, 44, -4), V(-2, 44, 0)] }; } },
+  people: { min: 13, build: (T) => {
+    T.tryVessel();
+    const g = T.pickPeople(); if (!g) return null;
+    return { anchor: g.anchor, keys: g.keys, looks: [V(0, 1.1, 0), V(0, 1.1, 0), V(0, 1.1, 0), V(0, 1.1, 0)] };
+  } },
   helideck: { min: 20, build: (T) => { T.tryHeli(); return { anchor: () => T.ctx.field.helideck, keys: [V(-48, 26, 62), V(-62, 16, 6), V(-40, 20, -56), V(30, 30, -50)], looks: [V(0, 3, 0), V(0, 4, 0), V(0, 4, 0), V(0, 2, 0)] }; } },
   vessel: { min: 17, build: (T) => {
     T.tryVessel(); const v = T.ctx.vessel;
@@ -26,30 +30,34 @@ const SCENES = {
   } },
   gulls: { min: 13, build: (T) => {
     const g = T.pickGull(); if (!g) return null;
-    return { anchor: () => T.gullPos(g), keys: [V(7, 13, 14), V(3, 10, 9), V(-3, 9.5, 8), V(-8, 12, 13)], looks: [V(0, 0.6, 0), V(0, 0.6, 0), V(0, 0.8, 0), V(0, 0.8, 0)] };
+    return { anchor: () => T.gullPos(g), keys: [V(7, 5, 12), V(3, 3.5, 8), V(-3, 3.5, 7), V(-8, 5, 11)], looks: [V(0, 0.6, 0), V(0, 0.6, 0), V(0, 0.8, 0), V(0, 0.8, 0)] };
   } },
   flyingfish: { min: 15, build: (T) => {
     if (!T.spawn('flyingfish')) return null;
-    const m = T.ctx.marine, sh = m.sightings.flyingfish, d = (sh && sh.dir) || V(1, 0, 0);
-    const sun = T.ctx.sky && T.ctx.sky.sunDir ? V(T.ctx.sky.sunDir.x, 0, T.ctx.sky.sunDir.z) : V(-d.z, 0, d.x);
-    if (sun.lengthSq() < 1e-4) sun.set(-d.z, 0, d.x);
-    sun.normalize(); const s2 = V(-sun.z, 0, sun.x);   // sunny side, low over the water
-    const at = (a, b, y) => V(sun.x * a + s2.x * b - d.x * 12, y, sun.z * a + s2.z * b - d.z * 12);
-    return { anchor: () => T.pos(m.target('flyingfish')), keys: [at(40, -14, 6), at(34, 8, 4), at(30, 26, 6)], looks: [V(0, 2, 0), V(0, 2, 0), V(0, 2, 0)] };
+    // the HUD's own shot: low over the sea beside the shoal, riding along with it
+    return { follow: true, keys: [ZERO], looks: [ZERO], onStart: () => T.ctx.hud.followMarine('flyingfish') };
   } },
   dolphins: { min: 14, anim: 'dolphins', maxY: -0.8, keys: [V(9, -1.6, 11), V(14, -1.3, 2), V(8, -1.6, -11), V(-3, -1.5, -14)], looks: [V(0, -1, 0), V(0, -1, 0), V(0, -1, 0), V(0, -1, 0)] },
   subsea: { min: 16, build: (T) => { T.underAt(-38, -9, 47); return { keys: [V(-38, -9, 47), V(-34, -13, 8), V(-6, -17, -30), V(24, -15, -26)], looks: [V(-20, -17, 26), V(-14, -17, 0), V(0, -16, 0), V(0, -15, 0)] }; } },
   whaleshark: { min: 15, anim: 'whaleshark', maxY: -2, keys: [V(17, 2, 17), V(24, 1, -2), V(12, -1, -20), V(-6, 1, -22)], looks: [V(0, 0, 0), V(0, 0, 0), V(0, 0, 0), V(0, 0, 0)] },
   hammerheads: { min: 13, anim: 'hammerheads', maxY: -2, keys: [V(7, 1, 7), V(9, 0, -3), V(2, 1, -11)], looks: [V(0, 0, 0), V(0, 0, 0), V(0, 0, 0)] },
-  whale: { min: 13, anim: 'whale', maxY: -2, keys: [V(26, 3, 28), V(36, 4, 2), V(24, 3, -30)], looks: [V(0, 0, 0), V(0, 0, 0), V(0, 0, 0)] },
-  bluewhale: { min: 13, anim: 'bluewhale', maxY: -2, keys: [V(34, 4, 38), V(52, 6, 6), V(38, 5, -44)], looks: [V(0, 0, 0), V(0, 0, 0), V(0, 0, 0)] },
+  whale: { min: 13, anim: 'whale', pre: (m) => { m.sightings.whale.t = 46.5; }, keys: [V(14, 9, 18), V(22, 9, 4), V(15, 8, -14)], looks: [V(0, 1.5, 0), V(0, 1.5, 0), V(0, 1.5, 0)] },
+  bluewhale: { min: 13, anim: 'bluewhale', pre: (m) => { m.sightings.bluewhale.t = 48; }, keys: [V(14, 7, 20), V(24, 8, 4), V(15, 7, -16)], looks: [V(0, 0.5, 0), V(0, 0.5, 0), V(0, 0.5, 0)] },
   wellhead: { min: 24, build: (T) => {
     const w = T.nearestWell(); if (!w) return null;
     const d = V(w.x, 0, w.z).normalize(), p = V(-d.z, 0, d.x);
     const k = (a, b, y) => V(d.x * a + p.x * b, y, d.z * a + p.z * b);
     return { anchor: () => V(w.x, 0, w.z), keys: [k(120, 60, 60), k(62, 38, 34), k(10, 62, 24), k(-30, 42, 30)], looks: [V(0, 14, 0), V(0, 15, 0), V(0, 14, 0), V(0, 12, 0)] };
   } },
-  golden: { min: 16, tod: 'golden', build: () => ({ keys: [V(-170, 46, -130), V(-70, 38, -165), V(70, 44, -125), V(150, 52, -40)], looks: [V(-20, 32, 0), V(-10, 34, 0), V(0, 34, 0), V(0, 34, 0)] }) },
+  golden: { min: 16, tod: 'golden', build: (T) => {
+    // wide sunset: camera on the far side of the complex from the sun, so the low sun sits behind it
+    const sd = T.ctx.sky && T.ctx.sky.sunDir, h = sd ? V(sd.x, 0, sd.z) : V(0.7, 0, -0.7);
+    if (h.lengthSq() < 1e-4) h.set(0.7, 0, -0.7);
+    h.normalize();
+    const R = 300, pt = (deg, y) => { const a = THREE.MathUtils.degToRad(deg), c = Math.cos(a), sn = Math.sin(a); return V(-45 - (h.x * c - h.z * sn) * R, y, -(h.z * c + h.x * sn) * R); };
+    const ctr = V(-40, 36, 0);
+    return { keys: [pt(-55, 44), pt(-22, 38), pt(12, 46), pt(40, 58)], looks: [ctr.clone().add(V(0, 8, 0)), ctr.clone().add(V(0, 12, 0)), ctr.clone().add(V(0, 12, 0)), ctr.clone().add(V(0, 8, 0))] };
+  } },
   night: { min: 16, tod: 'night', build: () => ({ keys: [V(-120, 48, 110), V(-150, 66, 30), V(-120, 76, -70), V(-50, 68, -125)], looks: [V(10, 50, -10), V(20, 55, -25), V(25, 58, -30), V(30, 58, -30)] }) },
   outro: { min: 16, tod: 'restore', build: () => ({ keys: [V(190, 72, 160), V(-120, 140, 330), V(-420, 215, 440), V(-620, 260, 520)], looks: [V(0, 34, 0), V(-20, 30, 0), V(-40, 22, 0), V(-40, 20, 0)] }) }
 };
@@ -66,7 +74,7 @@ export class GuidedTour {
     this.onEsc = (e) => { if (e.key === 'Escape' && this.active) { e.preventDefault(); this.end('escape'); } };
     this.onUser = () => { if (this.active) this.end('user'); };
     this.onLeave = () => { if (this.active) this.end('view'); };
-    this.onFollow = (e) => { if (this.active && e.detail) this.end('follow'); };
+    this.onFollow = (e) => { if (this.active && e.detail && !this.selfFollow) this.end('follow'); };
     ctx.rig.controls.addEventListener('start', this.onUser);   // drag, wheel, touch on the canvas
     ctx.renderer.domElement.addEventListener('wheel', this.onUser, { passive: true });
     ctx.rig.addEventListener('preset', this.onLeave);
@@ -119,7 +127,9 @@ export class GuidedTour {
     }
     if (!this.segments.length) { this.end('error'); return; }
     // the tour is a daytime flight until the golden hour; night and dusk are visited on the way
-    if (this.origTod === 'night' || this.origTod === 'dusk') c.setTimeOfDay('midday');
+    if (this.origTod !== 'midday') c.setTimeOfDay('midday');   // start in daylight; golden hour and night come later
+    this.hadCinema = document.body.classList.contains('cinema');
+    c.hud.setCinema(true);   // only the caption bar shows
     this.bar.classList.remove('hidden', 'out'); document.body.classList.add('touring');
     this.syncSoundBtn();
     this.begin(from);
@@ -132,6 +142,7 @@ export class GuidedTour {
     this.stopVoice(); this.duck(false);
     this.bar.classList.add('hidden'); document.body.classList.remove('touring');
     c.rig.stopFollow(); c.rig.flight = null;
+    c.hud.setCinema(!!this.hadCinema);
     if (c.state.timeOfDay !== this.origTod) c.setTimeOfDay(this.origTod);
     c.rig.controls.target.copy(this.look || c.rig.controls.target);   // camera stays where it is
     c.rig.dispatchEvent(new CustomEvent('tour', { detail: false }));
@@ -147,12 +158,14 @@ export class GuidedTour {
     this.idx = i; this.stopVoice();
     // scene actions and camera plan
     let plan = null;
+    this.ctx.rig.stopFollow();
     if (spec) {
+      if (spec.tod === 'restore') this.setTod(this.origTod);
+      else if (spec.tod) this.setTod(spec.tod);
       if (spec.anim) { plan = this.spawn(spec.anim) ? { anchor: () => this.pos(this.ctx.marine.target(spec.anim)), keys: spec.keys, looks: spec.looks, maxY: spec.maxY } : null; }
       else plan = spec.build(this);
       if (plan && spec.maxY !== undefined) plan.maxY = spec.maxY;
-      if (spec.tod === 'restore') this.setTod(this.origTod);
-      else if (spec.tod) this.setTod(spec.tod);
+      if (plan && spec.pre) spec.pre(this.ctx.marine);
     }
     if (!plan) { this.begin(i + 1); return; }   // nothing to show here: carry on
     // narration
@@ -175,6 +188,7 @@ export class GuidedTour {
     this.progEl.textContent = `${i + 1} / ${this.segments.length}`;
     this.fillEl.style.width = '0%';
     this.bar.classList.remove('out');
+    if (plan.onStart) { this.selfFollow = true; plan.onStart(); this.selfFollow = false; }
     if (clip) this.speak(clip);
     this.syncSoundBtn();
   }
@@ -194,12 +208,14 @@ export class GuidedTour {
     const look = this.tmp2.copy(s.lcurve.getPoint(u)).add(a);
     if (p.maxY !== undefined) pos.y = Math.min(pos.y, p.maxY);
     // glide in from wherever the camera was
+    if (p.follow) { c.rig.flight = null; this.look = this.look || V(0, 0, 0); this.look.copy(c.rig.controls.target); this.fillEl.style.width = (t * 100).toFixed(1) + '%'; if (s.t >= s.dur) { this.scene = null; this.begin(this.idx + 1); } return; }
     const w = smooth(clamp(s.t / s.blend, 0, 1));
+    const wl = smooth(clamp(s.t / (s.blend * 0.4), 0, 1));   // the lens turns to the subject first
     if (w < 1) {
       pos.lerpVectors(s.startPos, pos, w);
       if (s.far > 300 && s.startPos.y > 2 && pos.y > 2) pos.y += Math.sin(Math.PI * w) * s.far * 0.1;   // rise over a long hop
-      look.lerpVectors(s.startLook, look, w);
     }
+    if (wl < 1) look.lerpVectors(s.startLook, look, wl);
     c.rig.flight = null;
     c.camera.position.copy(pos); c.rig.controls.target.copy(look);
     this.look = this.look || V(0, 0, 0); this.look.copy(look);
@@ -224,7 +240,31 @@ export class GuidedTour {
     if (!list.length) return null;
     // the perched gull nearest the middle of the platforms (the camera passes over decks and rails)
     const mid = V(-45, 25, 0);
+    const top = list.filter((g) => { const p = this.gullPos(g); return p.x < -26 && p.x > -80 && p.y > 33 && Math.abs(p.z - 6) < 9; });   // gulls on top of the bridge are in the open
+    if (top.length) return top[0];
     return list.sort((a, b) => this.gullPos(a).distanceToSquared(mid) - this.gullPos(b).distanceToSquared(mid))[0];
+  }
+
+  // a group of crew with a camera path 12-20 m away, outside every collision box
+  pickPeople() {
+    const P = this.ctx.people; if (!P || !P.persons) return null;
+    const live = P.persons.filter((p) => p.on !== false && p.c && !(p.x < -28 && p.x > -80 && Math.abs(p.z - 6) < 9));   // the bridge is a thin target: pick decks
+    if (!live.length) return null;
+    const boxes = this.ctx.colliders || [], q = V(0, 0, 0);
+    const free = (x, y, z) => !boxes.some((b) => b.containsPoint(q.set(x, y, z)));
+    let best = null, bs = -1;
+    for (const p of live) {
+      let n = 0; for (const o of live) if (Math.abs(o.y - p.y) < 3 && Math.hypot(o.x - p.x, o.z - p.z) < 10) n++;
+      let ok = 0; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; if (free(p.x + Math.cos(a) * 15, p.y + 5, p.z + Math.sin(a) * 15)) ok++; }
+      const score = n * 4 + ok * 1.5;
+      if (ok >= 2 && score > bs) { bs = score; best = p; }
+    }
+    best = best || live[0];
+    const fr = []; for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8; if (free(best.x + Math.cos(a) * 15, best.y + 5, best.z + Math.sin(a) * 15)) fr.push(a); }
+    const a0 = fr.length ? fr[Math.floor(fr.length / 2)] : 0;
+    const key = (da, r, y) => V(Math.cos(a0 + da) * r, y, Math.sin(a0 + da) * r);
+    const pos = V(0, 0, 0);
+    return { anchor: () => pos.set(best.c.obj.position.x, best.c.obj.position.y, best.c.obj.position.z), keys: [key(-0.5, 18, 6), key(-0.15, 15, 5), key(0.2, 13, 4.5), key(0.55, 14, 5)] };
   }
 
   // ------------------------------------------------------------ narration
