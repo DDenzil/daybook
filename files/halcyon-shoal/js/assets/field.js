@@ -5,6 +5,7 @@ import { CONFIG, wellheadCode } from '../config.js';
 import { findNode } from '../core/assets.js';
 import { patchMaterial } from '../core/materials.js';
 import { Flare } from './flare.js';
+import { PlatformLights } from './platformlights.js';
 
 const MAX_WHP = 20;
 
@@ -66,6 +67,11 @@ export class Field extends EventTarget {
     this.lqLegs = legs(CONFIG.lq.x, CONFIG.lq.z, [-12, 12], [-10, 10], 18);
 
     for (const w of settings.field.wellheads) this.addWellhead(w.pos[0], w.pos[1], { code: w.code, flow: w.flow, pressure: w.pressure, silent: true });
+
+    // fluorescent fittings under the decks (procedural, three instanced draw calls)
+    this.lights = new PlatformLights(this.ctx);
+    this.group.add(this.lights.group);
+    this.lights.start();
   }
 
   // ------------------------------------------------------------------ wellheads
@@ -119,6 +125,7 @@ export class Field extends EventTarget {
       im.instanceMatrix.needsUpdate = true;
       im.computeBoundingSphere();      // lets the shadow pass and the camera cull distant wellheads
     }
+    if (this.lights) this.lights.refreshWells();
   }
 
   // Flowline from the wellhead riser foot across the seabed to a CPP riser
@@ -215,6 +222,7 @@ export class Field extends EventTarget {
       const dx = Math.sin(a), dz = -Math.cos(a);
       this.windsock.rotation.set(0, Math.atan2(-dz, dx) + Math.sin(t * 2.3) * 0.08 + Math.sin(t * 5.1) * 0.03, -Math.max(0, 0.6 - wind.speed * 0.05) + Math.sin(t * 3.7) * 0.03);
     }
+    if (this.lights) this.lights.update(this.ctx.night, this.ctx.scene.fog.density, t, this.ctx.camera.position.y);
     this.flare.update(dt, t, wind, this.ctx.telemetry ? this.ctx.telemetry.exportRate() : 1400);
   }
 

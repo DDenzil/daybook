@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { waterNormalTexture } from '../core/noise.js';
 
-const MAXW = 10, MAXSPOTS = 48, MAXTRAIL = 40, MAXLIGHTS = 6;
+const MAXW = 10, MAXSPOTS = 48, MAXTRAIL = 40, MAXLIGHTS = 10;
 const BASE_WAVES = [ // wavelength m, amplitude m, direction deg (relative to wind), steepness
   [64, 0.42, 0, 0.55], [42, 0.27, -18, 0.55], [27, 0.17, 26, 0.5], [17, 0.1, -38, 0.5], [11, 0.062, 12, 0.45],
   [7.1, 0.04, 55, 0.4], [4.6, 0.025, -62, 0.35], [3.1, 0.016, 33, 0.3], [2.0, 0.01, -24, 0.3], [1.3, 0.006, 80, 0.25]];

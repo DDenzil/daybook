@@ -230,6 +230,7 @@ async function boot() {
         ctx.field.flare.worldTop(flareTop);
         lights.push({ p: flareTop, c: new THREE.Color(1.0, 0.5, 0.18), i: 3.5 * ctx.night });
         ctx.field.lamps.slice(0, 3).forEach((p) => lights.push({ p, c: new THREE.Color(1.0, 0.85, 0.6), i: 1.2 * ctx.night }));
+        ctx.field.lights && ctx.field.lights.seaLights(lights);
         if (ctx.vessel.root.visible) lights.push({ p: ctx.vessel.root.position.clone().setY(14), c: new THREE.Color(1, 0.92, 0.8), i: 1.0 * ctx.night });
       }
       ctx.ocean.setLights(lights);
