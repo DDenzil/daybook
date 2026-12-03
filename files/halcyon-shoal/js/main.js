@@ -9,6 +9,7 @@ import { SkySystem } from './env/sky.js';
 import { Waves, Ocean } from './env/ocean.js';
 import { Underwater } from './env/underwater.js';
 import { Seabed } from './env/seabed.js';
+import { setupSeaLife } from './life/sealife.js';
 import { Field } from './assets/field.js';
 import { Shore } from './assets/shore.js';
 import { Vessel, Helicopter } from './sim/logistics.js';
@@ -93,6 +94,8 @@ async function boot() {
   const scatterSites = () => [{ x: 0, z: 0, r: 70 }, { x: CONFIG.lq.x, z: CONFIG.lq.z, r: 50 }, ...ctx.field.wellheads.map((w) => ({ x: w.x, z: w.z, r: 40 }))];
   await ctx.seabed.scatter(ctx.assets, scatterSites(), quality.tierName === 'phone' ? 90 : 220);
   ctx.field.addEventListener('wellheads', () => ctx.seabed.scatter(ctx.assets, scatterSites(), quality.tierName === 'phone' ? 90 : 220));
+
+  ctx.sealife = setupSeaLife(ctx);
 
   ctx.rig = new CameraRig(ctx);
   ctx.rig.controls.target.set(-40, 20, 0);
@@ -210,6 +213,7 @@ async function boot() {
     if (onField) {
       ctx.seabed.update(camera);
       ctx.underwater.update(dt, simT, camera, surfaceY);
+      ctx.sealife.updateAll(dt, simT, camera);
       ctx.field.update(dt, simT, ctx.wind);
       ctx.obstacles.beginFrame();
       ctx.vessel.update(dt, simT, ctx.waves);

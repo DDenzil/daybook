@@ -213,8 +213,81 @@ export class HUD {
   }
 
   // Put the camera on a marine sighting and keep it there as the animal moves
-  followMarine(kind) {
+  // Scripted sighting shots (dolphins, blue whale): the camera starts underwater, rises with the animals and crosses the
+  // waterline quickly (rate-limited in y so it never lingers at the surface), keeping clear of the jacket footprints.
+  startShot(kind) {
+    const c = this.ctx, proxy = new THREE.Object3D();
+    c.rig.follow(proxy); c.rig.flight = null;
+    this.shot = { kind, proxy, t: 0, rise: -1, y: null, sunSide: 0 };
+    $('follow-text').textContent = kind === 'dolphins' ? 'Following the dolphin pod' : 'Following the blue whale';
+  }
+
+  updateShot(dt) {
+    const sh = this.shot; if (!sh) return;
+    const c = this.ctx, m = c.marine, cam = c.camera.position, ctl = c.rig.controls;
+    if (c.rig.followObj !== sh.proxy) { this.shot = null; return; }          // the user took over
+    sh.t += dt;
+    const first = sh.y === null;
+    let tgt, side, back, under, y0, dist;
+    if (sh.kind === 'dolphins') {
+      const pod = m.sightings.dolphins; if (!pod) { this.shot = null; c.rig.stopFollow(); return; }
+      const d = pod.agent.dir;
+      tgt = m.podCentre.position.clone();
+      if (sh.rise < 0) {
+        const imminent = m.dolphins.some((o) => o.userData.state === 'leap' || (o.userData.leaper && o.userData.nextLeap < 2.2));
+        if (sh.t > 4 && (imminent || sh.t > 9)) sh.rise = sh.t;
+      }
+      under = sh.rise < 0;
+      if (sh.side === undefined) { const sp = c.sky.sun.position, sd = -d.z * sp.x + d.x * sp.z; sh.side = sd >= 0 ? 1 : -1; }   // lens on the sun side: no glare
+      side = new THREE.Vector3(-d.z, 0, d.x).multiplyScalar(sh.side);
+      back = d.clone().multiplyScalar(-1);
+      dist = under ? 11 : 15; y0 = under ? -3.4 : 2.3;
+      tgt.y = under ? -2.4 : 0.9;
+      sh.hv = new THREE.Vector3().copy(side).multiplyScalar(dist).addScaledVector(back, under ? 7 : 5);
+    } else {
+      const w = m.sightings.bluewhale; if (!w) { this.shot = null; c.rig.stopFollow(); return; }
+      const cyc = w.t % 80, p = m.bluewhale.position, d = w.agent.dir;
+      tgt = p.clone();
+      under = !(cyc > 43 && cyc < 78);
+      if (sh.side === undefined) { const sp = c.sky.sun.position, sd = -d.z * sp.x + d.x * sp.z; sh.side = sd >= 0 ? 1 : -1; }   // lens on the sun side: no glare
+      side = new THREE.Vector3(-d.z, 0, d.x).multiplyScalar(sh.side);
+      back = d.clone().multiplyScalar(-1);
+      dist = under ? 27 : 27;
+      y0 = under ? Math.min(-3.5, Math.max(p.y + 3, -19)) : 2.8;
+      tgt.y = under ? p.y : Math.max(p.y + 2.5, 1.5);
+      sh.hv = new THREE.Vector3().copy(side).multiplyScalar(dist).addScaledVector(back, under ? 4 : 6);
+    }
+    const surf = c.waves.heightAt(cam.x, cam.z, this.simT ?? 0);
+    if (first) { sh.y = y0; cam.copy(tgt).add(sh.hv); sh.y = y0; }
+    // y: rate-limited, fast through the band around the surface
+    const near = Math.abs(sh.y - surf) < 1.6;
+    const rate = near ? 9 : (sh.kind === 'dolphins' ? 3.2 : 5);
+    sh.y += THREE.MathUtils.clamp(y0 - sh.y, -rate * dt, rate * dt);
+    if (Math.abs(sh.y - surf) < 0.45 && Math.abs(y0 - sh.y) > 0.5) sh.y += Math.sign(y0 - sh.y) * 0.6;   // never park on the waterline
+    const want = tgt.clone().add(sh.hv); want.y = sh.y;
+    const k = first ? 1 : 1 - Math.exp(-dt * 2.2);
+    cam.x += (want.x - cam.x) * k; cam.z += (want.z - cam.z) * k; cam.y = sh.y;
+    // keep clear of the jackets: push out of each footprint box while below the deck
+    if (cam.y < 12) for (const s of c.sealife ? c.sealife.sites : []) {
+      if (s.site.kind !== 'jacket') continue;
+      let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+      for (const l of s.site.legs) { x0 = Math.min(x0, l[0]); x1 = Math.max(x1, l[0]); z0 = Math.min(z0, l[1]); z1 = Math.max(z1, l[1]); }
+      x0 += s.site.x - 6; x1 += s.site.x + 6; z0 += s.site.z - 6; z1 += s.site.z + 6;
+      if (cam.x > x0 && cam.x < x1 && cam.z > z0 && cam.z < z1) {
+        const dx0 = cam.x - x0, dx1 = x1 - cam.x, dz0 = cam.z - z0, dz1 = z1 - cam.z, mn = Math.min(dx0, dx1, dz0, dz1);
+        if (mn === dx0) cam.x = x0; else if (mn === dx1) cam.x = x1; else if (mn === dz0) cam.z = z0; else cam.z = z1;
+      }
+    }
+    ctl.target.lerp(tgt, first ? 1 : 1 - Math.exp(-dt * 4));
+    ctl.update();
+    sh.proxy.position.copy(ctl.target);
+  }
+
+  followMarine(kind, opts = {}) {
     const c = this.ctx;
+    this.shotOpts = opts;   // opts.fromTour: the tour keeps running (nothing here ends it)
+    if (kind === 'dolphins' && c.marine.sightings.dolphins) { this.startShot(kind); return; }
+    if (kind === 'bluewhale' && c.marine.sightings.bluewhale) { this.startShot(kind); return; }
     if (kind === 'flyingfish') {   // a short-lived burst: fly over to watch it rather than follow one fish
       const sh = c.marine.sightings.flyingfish; if (!sh || !sh.centre) return;
       // low over the sea, to the side of the shoal's line of travel (the sun side), looking across and slightly ahead;
@@ -263,6 +336,7 @@ export class HUD {
   // ------------------------------------------------------------ per frame
   update(dt, t) {
     const c = this.ctx;
+    this.simT = t; this.updateShot(dt);
     // depth / altitude badge
     const y = c.camera.position.y;
     const badge = $('depth-badge');

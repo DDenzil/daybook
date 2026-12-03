@@ -13,31 +13,34 @@ const headingOf = (dx, dz) => Math.atan2(-dx, -dz);
 const sm01 = (k) => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
 
 // Body-wave patch. axis: 'x' lateral (fish), 'y' vertical (whale). len: body length; amp: tail amplitude.
-// Optional: shark:true swaps in a carangiform envelope (stiff head, amplitude rising to the tail) driven by an
-// explicit phase uniform (uPhase, so the beat rate can follow swim speed) plus a head counter-yaw (uHeadYaw);
-// bend:true adds a parabolic curve of the whole body (uBend = curvature * scale) so it follows the arc of a turn.
+// Optional: shark:true swaps in a long travelling wave (about 1.1 wavelengths along the body, amplitude growing smoothly
+// from the head to ~11% of body length at the tail) driven by an explicit phase uniform (uPhase), a head counter-yaw
+// (uHeadYaw) and a follow-the-leader body curve: uTrail[9] holds the lateral offset (model units) of nine stations from
+// snout to tail, taken from the path ahead (front half) and the path already swum (rear half), interpolated with a
+// Catmull-Rom spline. bend:true adds a parabolic curve (uBend = curvature * scale) for the hammerheads.
 function bodyWave(mat, opts) {
   const m = mat.clone();
   patchMaterial(m, { caustic: true });
   const base = m.onBeforeCompile;
   const u = { uWaveT: { value: 0 }, uWaveAmp: { value: opts.amp }, uWaveK: { value: opts.k }, uWaveSpeed: { value: opts.speed || 1 } };
-  if (opts.shark) { u.uPhase = { value: 0 }; u.uHeadYaw = { value: 0 }; }
-  if (opts.shark || opts.bend) u.uBend = { value: 0 };
+  if (opts.shark) { u.uPhase = { value: 0 }; u.uHeadYaw = { value: 0 }; u.uTrail = { value: new Float32Array(9) }; }
+  if (opts.bend) u.uBend = { value: 0 };
   m.userData.wave = u;
   const len = opts.tail - opts.head, zc = (opts.head + opts.tail) / 2;
   m.onBeforeCompile = (sh, r) => {
     base(sh, r);
     Object.assign(sh.uniforms, u);
     const decl = 'uniform float uWaveT; uniform float uWaveAmp; uniform float uWaveK; uniform float uWaveSpeed;\n' + (opts.instanced ? 'attribute float aPhase;\n' : '') +
-      (opts.shark ? 'uniform float uPhase; uniform float uHeadYaw;\n' : '') + (u.uBend ? 'uniform float uBend;\n' : '');
+      (opts.shark ? 'uniform float uPhase; uniform float uHeadYaw; uniform float uTrail[9];\n' : '') + (u.uBend ? 'uniform float uBend;\n' : '');
     const core = opts.shark ? `
         float wT = clamp((transformed.z - (${opts.head.toFixed(3)})) / (${len.toFixed(3)}), 0.0, 1.0);
-        float wAmp = uWaveAmp * (0.03 + 1.75 * pow(wT, 2.3));
-        transformed.x += sin(transformed.z * uWaveK - uPhase) * wAmp;
+        float wEnv = 0.035 + 0.965 * pow(wT, 1.8);
+        transformed.x += sin(transformed.z * uWaveK - uPhase) * uWaveAmp * wEnv;
         float wHd = 1.0 - smoothstep(0.1, 0.38, wT);
         transformed.x += uHeadYaw * (transformed.z - (${(opts.head + len * 0.25).toFixed(3)})) * wHd;
-        float wBz = transformed.z - (${zc.toFixed(3)});
-        transformed.x -= 0.5 * uBend * wBz * wBz;` : `
+        float wF = wT * 8.0; int wi = int(min(floor(wF), 7.0)); float wt = wF - float(wi);
+        float wp0 = uTrail[max(wi - 1, 0)], wp1 = uTrail[wi], wp2 = uTrail[wi + 1], wp3 = uTrail[min(wi + 2, 8)];
+        transformed.x += 0.5 * (2.0 * wp1 + (wp2 - wp0) * wt + (2.0 * wp0 - 5.0 * wp1 + 4.0 * wp2 - wp3) * wt * wt + (3.0 * wp1 - wp0 - 3.0 * wp2 + wp3) * wt * wt * wt);` : `
         float wPh = ${opts.instanced ? 'aPhase' : '0.0'};
         float wT = clamp((transformed.z - (${opts.head.toFixed(3)})) / (${len.toFixed(3)}), 0.0, 1.0);
         float wAmp = uWaveAmp * (0.15 + wT * wT * 1.6);
@@ -132,7 +135,7 @@ export class Marine {
     this.sharks = [];
     for (let i = 0; i < nShark; i++) {
       const sh = ws.scene.clone(true);
-      flatten(sh).forEach((m) => { m.material = bodyWave(m.material, { axis: 'x', head: -7.0, tail: 6.8, amp: 0.4, k: 0.42, speed: 0.3, shark: true }); });
+      flatten(sh).forEach((m) => { m.material = bodyWave(m.material, { axis: 'x', head: -7.0, tail: 6.8, amp: 1.6, k: 0.5, speed: 0.3, shark: true }); });
       sh.scale.setScalar(sharkScale[i]);
       sh.visible = false; sh.userData.ph = i * 1.7; sh.userData.phi = i * 2.3; this.group.add(sh); this.sharks.push(sh);
     }
@@ -248,7 +251,7 @@ export class Marine {
     const pts = [];
     for (let i = 0; i <= 8; i++) pts.push(c.clone().addScaledVector(dir, (i - 4) * 140).addScaledVector(c.clone().normalize(), Math.sin(i * 0.8) * 50).setY(-18));
     const path = new THREE.CatmullRomCurve3(pts);
-    this.sightings.bluewhale = { path, speed: 2.2, t: 22, agent: new PathAgent(this.ctx.obstacles, path, { radius: 14, lead: 60, turn: 0.14, opt: { self: 'bluewhale', look: 110, margin: 24 } }) };
+    this.sightings.bluewhale = { path, speed: 2.2, t: 32, agent: new PathAgent(this.ctx.obstacles, path, { radius: 14, lead: 60, turn: 0.14, opt: { self: 'bluewhale', look: 110, margin: 24 } }) };
     this.bluewhale.visible = true;
     this.ctx.events.emit('alert', { text: 'Rare sighting: a blue whale passing the field', tone: 'indigo', follow: 'bluewhale' });
     this.ctx.events.emit('log', '[MARINE] Blue whale sighted about 300 m from HS-CPP, est. 25 m.');
@@ -408,21 +411,50 @@ export class Marine {
         if (!m.sh.visible) continue;
         const a = m.agent, k = m.sh.scale.x;
         const y0 = a.pos.y;
-        // body mechanics: tail beat (~0.35 Hz, scaled by swim speed) with a surge each stroke, the body curving into turns
-        if (m.phi === undefined) { m.phi = m.sh.userData.phi; m.kap = 0; m.pH = a.heading; m.roll = 0; }
-        const surge = 1 + 0.1 * Math.sin(2 * m.phi + 1.2);
+        // body mechanics: a ~0.3 Hz travelling wave; a smoothed heading that leads into turns; the body lies along the path
+        if (m.phi === undefined) { m.phi = m.sh.userData.phi; m.hd = a.heading; m.pitch = 0; m.roll = 0; m.kF = 0; m.trail = [[a.pos.x, a.pos.z]]; m.hdv = 0; }
+        const surge = 1 + 0.05 * Math.sin(m.phi * 0.5 + 1.2);
         a.update(dt, m.speed * surge, true);
-        const dh = ((a.heading - m.pH + Math.PI * 3) % (Math.PI * 2) - Math.PI) / Math.max(dt, 1e-3); m.pH = a.heading;
-        m.kap += (THREE.MathUtils.clamp(dh / (m.speed * surge), -0.06, 0.06) - m.kap) * Math.min(1, dt * 1.2);
-        m.roll += (THREE.MathUtils.clamp(dh * 0.9, -0.12, 0.12) - m.roll) * Math.min(1, dt * 1.5);
-        m.phi += dt * Math.PI * 2 * 0.36 * THREE.MathUtils.clamp(m.speed * surge / 1.2, 0.6, 1.6) * (1 + Math.abs(m.kap) * 4);
-        setU(m.sh, 'uPhase', m.phi); setU(m.sh, 'uBend', m.kap * k);
-        setU(m.sh, 'uHeadYaw', 0.03 * Math.sin(0.42 * 6.8 - m.phi));
+        // heading: damped spring toward the agent's heading (no snapping when the avoidance steering kicks in)
+        const dHd = ((a.heading - m.hd + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+        const wrapA = (x) => ((x + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+        m.ra = (m.ra || 0) + (wrapA(a.heading - (m.pA ?? a.heading)) / Math.max(dt, 1e-3) - (m.ra || 0)) * Math.min(1, dt * 3); m.pA = a.heading;
+        m.hdv += (dHd * 4.84 + (m.ra - m.hdv) * 4.4) * Math.min(dt, 0.1);   // critically damped, with the agent's turn rate fed forward
+        m.hd += m.hdv * Math.min(dt, 0.1);
+        const wob = 0.05 * Math.sin(m.phi - 1.0);                    // ~3 degrees of recoil yaw per stroke
+        const yaw = m.hd + wob;
+        m.phi += dt * Math.PI * 2 * 0.3 * THREE.MathUtils.clamp(m.speed * surge / 1.2, 0.7, 1.4);
+        // follow-the-leader body curve: rear half from the trail already swum, front half from the arc to the path ahead
+        const tr = m.trail, lastT = tr[tr.length - 1];
+        if (Math.hypot(a.pos.x - lastT[0], a.pos.z - lastT[1]) > 0.5) { tr.push([a.pos.x, a.pos.z]); if (tr.length > 80) tr.shift(); }
+        const cs = Math.cos(m.hd), sn = Math.sin(m.hd), xAx = [cs, -sn], fw = [-sn, -cs];
+        const carrot = a.path.getPointAt(Math.min(1, (a.s + a.lead) / a.len));
+        const wx = carrot.x - a.pos.x, wz = carrot.z - a.pos.z, lat = wx * xAx[0] + wz * xAx[1], fo = wx * fw[0] + wz * fw[1];
+        const kTarget = fo > 0.5 ? THREE.MathUtils.clamp(2 * lat / (lat * lat + fo * fo), -0.07, 0.07) : 0;
+        m.kF += (kTarget - m.kF) * Math.min(1, dt * 1.2);
+        const trailLat = (d) => {          // lateral offset (world m) of the swum path d metres behind the origin
+          let acc = 0, px = a.pos.x, pz = a.pos.z;
+          for (let i = tr.length - 1; i >= 0; i--) {
+            const sx = tr[i][0], sz = tr[i][1], seg = Math.hypot(sx - px, sz - pz);
+            if (acc + seg >= d) { const f = seg > 1e-6 ? (d - acc) / seg : 0; return ((px + (sx - px) * f - a.pos.x) * xAx[0] + (pz + (sz - pz) * f - a.pos.z) * xAx[1]); }
+            acc += seg; px = sx; pz = sz;
+          }
+          return ((px - a.pos.x) * xAx[0] + (pz - a.pos.z) * xAx[1]);
+        };
+        if (!m.tl) m.tl = new Float32Array(9);
+        for (let i = 0; i < 9; i++) {
+          const z = (-7.0 + i * 13.8 / 8) * k;                        // station along the body, world m (negative is ahead of the origin)
+          m.tl[i] = (z < 0 ? 0.5 * m.kF * z * z : trailLat(z)) / k;   // model units
+        }
+        setU(m.sh, 'uPhase', m.phi); setU(m.sh, 'uTrail', m.tl);
+        setU(m.sh, 'uHeadYaw', -0.06 * Math.sin(0.5 * -3.4 - m.phi));
         a.pos.y = Math.max(a.pos.y, this.floorAt(a.pos.x, a.pos.z) + 3 * k);
         a.pos.y = Math.min(a.pos.y, waves.heightAt(a.pos.x, a.pos.z, t) - 1.3 * k);   // dorsal fin just under the surface
         m.sh.position.copy(a.pos);
-        const pitch = THREE.MathUtils.clamp((a.pos.y - y0) / Math.max(dt, 1e-3) / m.speed, -0.4, 0.4);
-        m.sh.rotation.set(pitch * 0.6 + Math.sin(m.phi - 0.8) * 0.025, a.heading, m.roll, 'YXZ');
+        const vy = (a.pos.y - y0) / Math.max(dt, 1e-3) / m.speed;
+        m.pitch += (THREE.MathUtils.clamp(vy, -0.35, 0.35) * 0.6 - m.pitch) * Math.min(1, dt * 1.2);
+        m.roll += (THREE.MathUtils.clamp(m.hdv * -0.5, -0.08, 0.08) - m.roll) * Math.min(1, dt * 1.5);
+        m.sh.rotation.set(m.pitch + Math.sin(m.phi - 0.8) * 0.02, yaw, m.roll, 'YXZ');
         if (a.done) m.sh.visible = false; else alive++;
       }
       if (!alive || !this.whaleshark.visible) { s.whaleshark = null; for (const sh of this.sharks) sh.visible = false; }
@@ -771,7 +803,10 @@ export class Marine {
     const agent = new PathAgent(this.ctx.obstacles, path, { radius: 7, lead: 25, turn: 0.35, opt: { self: 'dolphins', look: 35, margin: 10 } });
     this.sightings.dolphins = { agent, speed: 4.2, ride: 0, t: 0 };
     this.podCentre.position.copy(agent.pos);
-    for (const d of this.dolphins) { const u = d.userData; u.pos.copy(agent.pos).add(u.slot).setY(u.depth); u.vel.set(0, 0, 0); u.state = 'swim'; d.visible = true; }
+    this.dolphins.forEach((d, i) => {   // a run of leaps soon after the sighting so a camera on the pod gets its payoff
+      const u = d.userData; u.pos.copy(agent.pos).add(u.slot).setY(u.depth); u.vel.set(0, 0, 0); u.state = 'swim'; d.visible = true;
+      u.leaper = i % 3 !== 2; u.nextLeap = 6 + Math.random() * 5; u.nextBreath = 14 + Math.random() * 6; u.chain = 3;
+    });
     this.ctx.events.emit('alert', { text: 'Sighting: a pod of bottlenose dolphins', tone: 'cyan', follow: 'dolphins' });
     this.ctx.events.emit('log', `[MARINE] Pod of ${this.dolphins.length} Indo-Pacific bottlenose dolphins passing the field.`);
     return true;
@@ -841,7 +876,7 @@ export class Marine {
       } else if (u.state === 'dive') {
         u.st += dt; const k = Math.min(1, u.st / 1.2);
         y = THREE.MathUtils.lerp(surf - 0.6, base, k); pitch = -0.7 * (1 - k);
-        if (k >= 1) { u.state = 'swim'; u.nextLeap = 10 + Math.random() * 25; u.nextBreath = 5 + Math.random() * 6; }
+        if (k >= 1) { u.state = 'swim'; u.nextLeap = u.chain-- > 0 ? 2.5 + Math.random() * 3.5 : 10 + Math.random() * 25; u.nextBreath = 5 + Math.random() * 6; }
       }
       u.pitch += (pitch - u.pitch) * Math.min(1, dt * (u.state === 'leap' ? 12 : 4));
       d.position.set(u.pos.x, y, u.pos.z);
