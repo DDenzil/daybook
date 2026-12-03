@@ -6,9 +6,11 @@ import { findNode } from '../core/assets.js';
 import { softSprite } from '../core/noise.js';
 import { PathAgent } from './obstacles.js';
 import { CraneOps } from './crane.js';
+import { CrewFactory, walkPose } from '../life/people.js';
 
 const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
 const smooth = (t) => t * t * (3 - 2 * t);
+const SPOOL_DOWN = 16, SPOOL_UP = 11, DOOR_TIME = 3.5;   // seconds
 const headingOf = (dx, dz) => Math.atan2(-dx, -dz);     // model bow/nose is -Z
 function angLerp(a, b, k) { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return a + d * k; }
 
@@ -238,7 +240,85 @@ export class Helicopter {
     this.yaw = 0; this.pitch = 0; this.roll = 0; this.prevYaw = 0;
     this.root.visible = false;
     this.crew = [];
-    for (let i = 0; i < 4; i++) { const c = crewModel.clone(true); c.visible = false; ctx.scene.add(c); this.crew.push({ obj: c, legs: [findNode(c, 'leg_l'), findNode(c, 'leg_r')], arms: [findNode(c, 'arm_l'), findNode(c, 'arm_r')] }); }
+    this.factory = ctx.crewFactory || (ctx.crewFactory = new CrewFactory(crewModel));
+    this.phase = 'spooldown'; this.pt = 0; this.door = 0;
+    this.buildDoor(model);
+  }
+
+  // Sliding cabin door (right side, crew door at local (1.6, 0, -1.7)). The cabin side is a flat wall at x = 1.2:
+  // the door is cut from the body's own triangles (so it keeps the stripes/colours), lifted 4 cm off the wall on a
+  // thin core, and slides aft over a dark opening patch that stays on the wall.
+  buildDoor(model) {
+    const body = findNode(model, 'heli_body'); if (!body) return;
+    model.updateMatrixWorld(true);
+    const WALL = 1.2, Z0 = -2.45, Z1 = -0.95, Y0 = 1.12, Y1 = 2.7;
+    const inv = new THREE.Matrix4().copy(model.matrixWorld).invert();
+    const a = new THREE.Vector3();
+    const byMat = new Map();
+    body.traverse((o) => {
+      if (!o.isMesh) return;
+      const pos = o.geometry.attributes.position, idx = o.geometry.index; const n = idx ? idx.count : pos.count;
+      for (let i = 0; i < n; i += 3) {
+        const poly = [];
+        for (let k = 0; k < 3; k++) { a.fromBufferAttribute(pos, idx ? idx.getX(i + k) : i + k).applyMatrix4(o.matrixWorld).applyMatrix4(inv); poly.push([a.y, a.z, a.x]); }
+        if (poly.some((p) => p[2] < WALL - 0.03)) continue;                  // only triangles lying on the flat wall
+        let pl = poly;
+        for (const [ax, lim, keepLess] of [[1, Z1, true], [1, Z0, false], [0, Y1, true], [0, Y0, false]]) {   // clip to the door rectangle
+          const out = [];
+          for (let j = 0; j < pl.length; j++) {
+            const p = pl[j], q = pl[(j + 1) % pl.length];
+            const pin = keepLess ? p[ax] <= lim : p[ax] >= lim, qin = keepLess ? q[ax] <= lim : q[ax] >= lim;
+            if (pin) out.push(p);
+            if (pin !== qin) { const t = (lim - p[ax]) / (q[ax] - p[ax]); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t]); }
+          }
+          pl = out; if (pl.length < 3) break;
+        }
+        if (pl.length < 3) continue;
+        if (!byMat.has(o.material)) byMat.set(o.material, []);
+        const arr = byMat.get(o.material);
+        for (let j = 1; j < pl.length - 1; j++) for (const p of [pl[0], pl[j], pl[j + 1]]) arr.push(p);
+      }
+    });
+    const face = (arr, x) => {   // arr: [y, z, x] points on the wall -> flat triangles at x facing +x
+      const v = [], nrm = [];
+      for (let i = 0; i < arr.length; i += 3) {
+        const t = [arr[i], arr[i + 1], arr[i + 2]];
+        const cr = (t[1][1] - t[0][1]) * (t[2][0] - t[0][0]) - (t[1][0] - t[0][0]) * (t[2][1] - t[0][1]);   // orientation in (y, z)
+        const ord = cr < 0 ? [0, 1, 2] : [0, 2, 1];
+        for (const k of ord) { v.push(x, t[k][0], t[k][1]); nrm.push(1, 0, 0); }
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(new Array(v.length).fill(1), 3)); return g;
+    };
+    const mats = new Map();       // the body's materials expect UVs for baked AO, which the door geometry lacks: use plain copies
+    const plain = (m) => {
+      if (!mats.has(m)) { const c = m.clone(); for (const k of ['aoMap', 'map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'lightMap']) c[k] = null; c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; mats.set(m, c); }
+      return mats.get(m);
+    };
+    this.doorGroup = new THREE.Group(); this.doorSlide = 1.65;
+    const panel = new THREE.Group(); this.doorPanel = panel; this.doorGroup.add(panel);
+    let whiteMat = null, glass = null;
+    for (const [mat, arr] of byMat) {
+      if (!arr.length) continue;
+      const m = new THREE.Mesh(face(arr, WALL + 0.07), plain(mat)); m.castShadow = true; panel.add(m);
+      if (mat.name === 'heli_white') whiteMat = mat;
+    }
+    if (!whiteMat) whiteMat = byMat.keys().next().value;
+    body.traverse((o) => { if (o.isMesh && o.material && o.material.name === 'glass') glass = o.material; });
+    // core slab gives the panel its thickness and edge
+    const coreG = new THREE.BoxGeometry(0.045, Y1 - Y0, Z1 - Z0);   // the model's materials use vertex colours
+    coreG.setAttribute('color', new THREE.Float32BufferAttribute(new Array(coreG.attributes.position.count * 3).fill(1), 3));
+    const core = new THREE.Mesh(coreG, plain(whiteMat));
+    core.position.set(WALL + 0.0465, (Y0 + Y1) / 2, (Z0 + Z1) / 2); core.castShadow = true; panel.add(core);
+    if (glass) { const wg = new THREE.PlaneGeometry(0.62, 0.42); wg.setAttribute('color', new THREE.Float32BufferAttribute(new Array(12).fill(1), 3)); const w = new THREE.Mesh(wg, plain(glass)); w.rotation.y = Math.PI / 2; w.position.set(WALL + 0.072, Y1 - 0.38, Z0 + 0.45); panel.add(w); }
+    // handle bar
+    const hm = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.22, 0.04), new THREE.MeshStandardMaterial({ color: 0x2a2d31, roughness: 0.6, metalness: 0.5 }));
+    hm.position.set(WALL + 0.085, (Y0 + Y1) / 2 - 0.1, Z1 - 0.18); panel.add(hm);
+    // dark cabin opening on the wall + guide rails
+    const dark = new THREE.Mesh(new THREE.PlaneGeometry(Z1 - Z0, Y1 - Y0), new THREE.MeshStandardMaterial({ color: 0x07090c, roughness: 1, metalness: 0 }));
+    dark.rotation.y = Math.PI / 2; dark.position.set(WALL + 0.02, (Y0 + Y1) / 2, (Z0 + Z1) / 2); this.doorGroup.add(dark);
+    const railMat = new THREE.MeshStandardMaterial({ color: 0x45494f, roughness: 0.5, metalness: 0.6 });
+    for (const y of [Y0 - 0.025, Y1 + 0.025]) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, Z1 - Z0 + this.doorSlide + 0.1), railMat); r.position.set(WALL + 0.04, y, (Z0 + Z1 + this.doorSlide) / 2); this.doorGroup.add(r); }
+    model.add(this.doorGroup);
   }
 
   get deck() { return this.ctx.field.helideck; }
@@ -308,14 +388,28 @@ export class Helicopter {
         this.timer += dt;
         const k = smooth(Math.min(1, this.timer / 9));
         this.pos.set(d.x, d.y + 15 * (1 - k), d.z);
-        if (k >= 1) { this.state = 'ONDECK'; this.timer = 0; this.ctx.events.emit('log', '[HELI] Touchdown on HS-LQ. Rotors running, crew change under way.'); this.ctx.events.emit('sound', { id: 'heli_touchdown', at: this.pos }); this.ctx.events.emit('sound', { id: 'heli_spool_down', at: this.pos.clone(), vol: 0.7 }); this.startCrew(); }
+        if (k >= 1) { this.state = 'ONDECK'; this.timer = 0; this.phase = 'spooldown'; this.pt = 0; this.ctx.events.emit('log', '[HELI] Touchdown on HS-LQ. Rotors spooling down.'); this.ctx.events.emit('sound', { id: 'heli_touchdown', at: this.pos }); this.ctx.events.emit('sound', { id: 'heli_spool_down', at: this.pos.clone(), vol: 0.7 }); }
         break;
       }
       case 'ONDECK':
-        this.timer += dt;
+        this.timer += dt; this.pt += dt;
         this.pos.set(d.x, d.y - 0.03, d.z);
-        this.updateCrew(dt, t);
-        if (this.timer > L.helicopterTurnaroundSeconds) { this.state = 'LIFTOFF'; this.timer = 0; this.endCrew(); this.ctx.events.emit('log', '[HELI] Lifting off from HS-LQ.'); this.ctx.events.emit('sound', { id: 'heli_spool_up', at: this.pos.clone(), vol: 0.8 }); }
+        if (this.phase === 'spooldown') {               // rotors run down to a full stop before anyone moves
+          this.rpm = Math.max(0, this.rpm - dt / SPOOL_DOWN);
+          if (this.rpm <= 0) { this.phase = 'dooropen'; this.pt = 0; this.ctx.events.emit('log', '[HELI] Rotors stopped. Cabin door opening.'); }
+        } else if (this.phase === 'dooropen') {
+          this.door = smooth(Math.min(1, this.pt / DOOR_TIME));
+          if (this.pt >= DOOR_TIME) { this.phase = 'pax'; this.pt = 0; this.startCrew(); this.ctx.events.emit('log', '[HELI] Crew change under way.'); }
+        } else if (this.phase === 'pax') {
+          this.updateCrew(dt, t);
+          if (this.crewDone && this.timer >= L.helicopterTurnaroundSeconds - SPOOL_UP - DOOR_TIME) { this.phase = 'doorclose'; this.pt = 0; this.endCrew(); this.ctx.events.emit('log', '[HELI] Crew change complete. Closing door.'); }
+        } else if (this.phase === 'doorclose') {
+          this.door = 1 - smooth(Math.min(1, this.pt / DOOR_TIME));
+          if (this.pt >= DOOR_TIME) { this.phase = 'spoolup'; this.pt = 0; this.door = 0; this.ctx.events.emit('sound', { id: 'heli_spool_up', at: this.pos.clone(), vol: 0.8 }); this.ctx.events.emit('log', '[HELI] Door closed. Rotors spooling up.'); }
+        } else {
+          this.rpm = Math.min(1, this.rpm + dt / SPOOL_UP);
+          if (this.rpm >= 1) { this.state = 'LIFTOFF'; this.timer = 0; this.ctx.events.emit('log', '[HELI] Lifting off from HS-LQ.'); }
+        }
         break;
       case 'LIFTOFF': {
         this.timer += dt;
@@ -351,8 +445,8 @@ export class Helicopter {
     this.root.position.copy(this.pos);
     this.root.rotation.set(this.pitch, this.yaw, this.roll, 'YXZ');
     // rotors: blades when slow, blurred discs when fast
-    const rpmT = this.state === 'IDLE' ? 0 : this.state === 'ONDECK' && this.timer < this.ctx.settings.logistics.helicopterTurnaroundSeconds - 8 ? 0.62 : 1;   // ground idle during the crew change
-    this.rpm += (rpmT - this.rpm) * Math.min(1, dt * 0.4);
+    if (this.state !== 'ONDECK') this.rpm += ((this.state === 'IDLE' ? 0 : 1) - this.rpm) * Math.min(1, dt * 0.4);   // on deck the phases above drive rpm
+    if (this.doorPanel) { this.doorPanel.position.z = this.door * this.doorSlide; this.doorGroup.visible = this.root.visible; }
     if (this.mainRotor) this.mainRotor.rotation.y += dt * 31 * this.rpm * (this.rpm > 0.7 ? 0.11 : 1);
     if (this.tailRotor) this.tailRotor.rotation.x += dt * 140 * this.rpm * (this.rpm > 0.7 ? 0.07 : 1);
     if (this.disc) { this.disc.visible = this.rpm > 0.5; this.disc.rotation.y += dt * 9; }
@@ -393,33 +487,62 @@ export class Helicopter {
     return [[this.pos.x, this.pos.z, 16, (1 - h / 45) * 1.2]];
   }
 
-  // crew walking between the helicopter door and the helideck stairs
+  // Passengers: four step out of the cabin door and walk to the helideck stairs; once they have gone, four
+  // walk from the stairs to the door and board. Paths leave the door sideways and go round the nose if the
+  // fuselage is in the way.
   startCrew() {
-    const d = this.deck;
-    const door = new THREE.Vector3(1.6, 0, -1.7).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.yaw).add(d);
+    const d = this.deck, Y = new THREE.Vector3(0, 1, 0);
+    const toW = (x, z) => new THREE.Vector3(x, 0, z).applyAxisAngle(Y, this.yaw).add(d);
     const stairs = new THREE.Vector3(CONFIG.lq.x + 2.0, d.y, CONFIG.lq.z + 2.0);
-    this.crew.forEach((c, i) => {
-      const out = i < 2;
-      c.from = out ? door.clone() : stairs.clone(); c.to = out ? stairs.clone() : door.clone();
-      c.delay = 6 + (i % 2) * 2.5 + (out ? 0 : 14);
-      c.obj.visible = false; c.done = false;
-      c.obj.position.copy(c.from);
-    });
+    const local = stairs.clone().sub(d).applyAxisAngle(Y, -this.yaw);       // stairs in the helicopter frame
+    const via = (zj) => {                                                    // waypoints from the door line to the stairs
+      const pts = [[3.1, -1.7 + zj]];
+      const inBox = (ax, az, bx, bz) => { for (let k = 0; k <= 20; k++) { const x = ax + (bx - ax) * k / 20, z = az + (bz - az) * k / 20; if (Math.abs(x) < 1.9 && z > -7.9 && z < 10.6) return true; } return false; };
+      if (inBox(3.1, -1.7 + zj, local.x, local.z)) { pts.push([3.4, -8.6]); pts.push([local.x < 0 ? -3.4 : 3.4, -8.6]); }
+      return pts;
+    };
+    this.crew = [];
+    const mk = (out, i) => {
+      const c = this.factory.spawn(true); c.obj.visible = false; this.ctx.scene.add(c.obj);
+      const zj = (Math.random() - 0.5) * 0.5;
+      const doorIn = [0.55, -1.7 + zj], doorOut = [1.75, -1.7 + zj];
+      const way = via(zj);
+      const pts = out ? [doorIn, doorOut, ...way].map((p) => toW(p[0], p[1])).concat([stairs.clone()]) : [stairs.clone(), ...way.slice().reverse().map((p) => toW(p[0], p[1])), toW(doorOut[0], doorOut[1]), toW(doorIn[0], doorIn[1])];
+      pts.forEach((p, k) => { if (!(out && k === pts.length - 1) && !(!out && k === 0)) p.y = d.y; });
+      c.pts = pts; c.k = 1; c.out = out; c.delay = 0.4 + i * 1.7 + Math.random() * 0.5; c.done = false; c.started = false; c.yawPrev = this.yaw;
+      c.obj.position.copy(pts[0]); c.obj.rotation.y = this.yaw + Math.PI / 2 * 0;
+      this.crew.push(c);
+    };
+    for (let i = 0; i < 4; i++) mk(true, i);
+    for (let i = 0; i < 4; i++) mk(false, i);
+    this.crewDone = false; this.boarding = false;
   }
   updateCrew(dt, t) {
+    const d = this.deck, Y = new THREE.Vector3(0, 1, 0);
+    const outs = this.crew.filter((c) => c.out), ins = this.crew.filter((c) => !c.out);
+    if (!this.boarding && outs.every((c) => c.done)) { this.boarding = true; ins.forEach((c) => { c.delay = 1 + ins.indexOf(c) * 1.7; }); }
+    let all = true;
     for (const c of this.crew) {
       if (c.done) continue;
+      all = false;
+      if (!c.out && !this.boarding) continue;
       c.delay -= dt;
       if (c.delay > 0) continue;
-      c.obj.visible = true;
-      tmp2.subVectors(c.to, c.obj.position); const dist = tmp2.length();
-      if (dist < 0.3) { c.obj.visible = false; c.done = true; continue; }
-      tmp2.normalize(); c.obj.position.addScaledVector(tmp2, Math.min(dist, 1.3 * dt));
-      c.obj.rotation.y = headingOf(tmp2.x, tmp2.z);
-      const sw = Math.sin(t * 7 + c.delay) * 0.5;
-      if (c.legs[0]) { c.legs[0].rotation.x = sw; c.legs[1].rotation.x = -sw; }
-      if (c.arms[0]) { c.arms[0].rotation.x = -sw * 0.7; c.arms[1].rotation.x = sw * 0.7; }
+      c.started = true;
+      const p = c.obj.position, tgt = c.pts[c.k];
+      tmp2.subVectors(tgt, p); tmp2.y = 0; const dist = tmp2.length();
+      const move = c.speed * dt;
+      if (dist <= move + 1e-3) { p.x = tgt.x; p.z = tgt.z; p.y = tgt.y; c.k++; if (c.k >= c.pts.length) { c.done = true; c.obj.visible = false; continue; } }
+      else { tmp2.multiplyScalar(1 / dist); p.x += tmp2.x * move; p.z += tmp2.z * move; p.y += (tgt.y - p.y) * Math.min(1, move / Math.max(dist, 0.01)); c.obj.rotation.y = angLerp(c.obj.rotation.y, headingOf(tmp2.x, tmp2.z), Math.min(1, dt * 7)); }
+      // cabin floor sits above the deck: step down as the door is passed
+      tmp.set(p.x - d.x, 0, p.z - d.z).applyAxisAngle(Y, -this.yaw);
+      let lift = 0;
+      if (Math.abs(tmp.z + 1.7) < 1.0 && tmp.x < 2.1 && tmp.x > 0) lift = 0.62 * (1 - smooth(THREE.MathUtils.clamp((tmp.x - 1.25) / 0.85, 0, 1)));
+      c.obj.position.y = d.y + lift;
+      c.obj.visible = tmp.x > 1.15 || Math.abs(tmp.z + 1.7) > 1.1 || tmp.x > 2.2 ? true : false;
+      c.phase += dt * c.speed * 5.2; walkPose(c, c.phase, 1);
     }
+    this.crewDone = all;
   }
-  endCrew() { for (const c of this.crew) c.obj.visible = false; }
+  endCrew() { for (const c of this.crew) { this.ctx.scene.remove(c.obj); } this.crew = []; }
 }
