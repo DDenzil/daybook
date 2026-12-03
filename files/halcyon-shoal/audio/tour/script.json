@@ -1,0 +1,25 @@
+{
+  "voice": "Gemini 3.8 Flash-Lite TTS, voice Charon (or any one voice, the same for every clip)",
+  "style": "Calm, warm nature-documentary narrator. Unhurried, clear, friendly.",
+  "files": "tour_01.mp3 ... tour_18.mp3 (or .wav) in this folder. Missing files are skipped and the caption is shown on its own.",
+  "segments": [
+    { "id": "tour_01", "scene": "intro",      "text": "Welcome to Halcyon Shoal, a gas field rising from shallow, sunlit water far offshore. Sit back for a short drone flight. You can end the tour at any time and carry on exploring on your own." },
+    { "id": "tour_02", "scene": "cpp",        "text": "At the heart of the field is the central processing platform. Gas from the wells is separated, compressed and dried here, then sent ashore through the export pipeline." },
+    { "id": "tour_03", "scene": "flare",      "text": "Out on its boom, the flare safely burns off excess gas, well clear of the people working on the topsides. Its flame rises and falls with the export rate." },
+    { "id": "tour_04", "scene": "people",     "text": "Around the clock, operators, technicians and deck crew keep the plant running: walking the decks, checking equipment and handling cargo." },
+    { "id": "tour_05", "scene": "helideck",   "text": "A bridge links the process platform to the living quarters, home to the crew while they are offshore. On top sits the helideck. When a crew-change flight lands, the rotors stop and the doors open before anyone steps out." },
+    { "id": "tour_06", "scene": "vessel",     "text": "Supply vessels bring food, fresh water and equipment. The platform crane lifts each load from the ship's deck." },
+    { "id": "tour_07", "scene": "gulls",      "text": "The platforms are a magnet for seabirds. Gulls perch on every railing and rooftop, rest on the swell, and keep a sharp eye on the water." },
+    { "id": "tour_08", "scene": "flyingfish", "text": "And this is why. A shoal of flying fish bursts from the sea, gliding on stiff fins to escape the predators below, straight into the path of the hunting gulls." },
+    { "id": "tour_09", "scene": "dolphins",   "text": "A pod of dolphins hunts along the surface, leaping clear as they race past the platforms." },
+    { "id": "tour_10", "scene": "subsea",     "text": "Below the waterline, the steel jacket has become an artificial reef. Coral, sponges and shoals of fish gather around the legs and risers." },
+    { "id": "tour_11", "scene": "whaleshark", "text": "Whale sharks, the largest fish in the sea, cruise slowly past, filtering plankton from the water. Their spots are as unique as a fingerprint." },
+    { "id": "tour_12", "scene": "hammerheads","text": "Scalloped hammerheads patrol between the platform legs, sweeping their wide heads from side to side." },
+    { "id": "tour_13", "scene": "whale",      "text": "Further out, a Bryde's whale rises to breathe, its blow hanging in the warm air." },
+    { "id": "tour_14", "scene": "bluewhale",  "text": "And sometimes the greatest giant of all passes through: the blue whale, the largest animal that has ever lived." },
+    { "id": "tour_15", "scene": "wellhead",   "text": "Several kilometres away, unmanned wellhead platforms run on solar power, sending gas back to the main platform through pipelines on the seabed." },
+    { "id": "tour_16", "scene": "golden",     "text": "As the afternoon wears on, the light turns golden, and the sea, the sky and the steel all change colour with it." },
+    { "id": "tour_17", "scene": "night",      "text": "At night the field becomes an island of lights. The flare glows against the stars, and work carries on through the dark." },
+    { "id": "tour_18", "scene": "outro",      "text": "As a new day breaks, our tour comes to an end. The controls are yours now. Explore Halcyon Shoal at your own pace." }
+  ]
+}
