@@ -15,6 +15,7 @@ import { Vessel, Helicopter } from './sim/logistics.js';
 import { Telemetry } from './sim/telemetry.js';
 import { Marine } from './life/marine.js';
 import { CameraRig } from './ui/camera.js';
+import { GuidedTour } from './ui/tour.js';
 import { HUD } from './ui/hud.js';
 import { FieldMap } from './ui/fieldmap.js';
 import { AudioSystem } from './audio/audio.js';
@@ -101,6 +102,7 @@ async function boot() {
   ctx.hud = new HUD(ctx);
   ctx.fieldmap = new FieldMap(ctx);
   ctx.hud.layout();
+  ctx.tour = new GuidedTour(ctx);
 
   // look and feel
   ctx.setTimeOfDay = (name) => {
@@ -189,6 +191,7 @@ async function boot() {
     shared.uTime.value = simT;
     const onField = ctx.activeScene === scene;
 
+    ctx.tour.update(rdt);
     ctx.rig.update(rdt);
     if (ctx.rig.scene === 'shore' && camera.position.y < 4) camera.position.y = 4;
     const surfaceY = ctx.waves.heightAt(camera.position.x, camera.position.z, simT);
