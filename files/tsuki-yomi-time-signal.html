@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tsuki-yomi Time Signal</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0}
+[hidden]{display:none!important}
+/* Layout: one narrow instrument column — dial readout on top, transmit control, frame strip, settings, then the how-to. */
+:root{
+  --bg:#eceff6; --surface:#ffffff; --ink:#141a2e; --muted:#59627d; --line:#d3d9e7;
+  --accent:#a8761c; --accent-soft:#f3e7cc; --accent-ink:#ffffff; --mark:#3a4c8c; --live:#1d8556;
+  --f-display:"Bricolage Grotesque",ui-rounded,system-ui,sans-serif;
+  --f-body:"Instrument Sans",system-ui,-apple-system,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0d1120; --surface:#161b30; --ink:#e7eaf4; --muted:#8e97b6; --line:#283050;
+  --accent:#e0b45a; --accent-soft:#3a3120; --accent-ink:#1a1405; --mark:#93a4ea; --live:#4cc58c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d1120; --surface:#161b30; --ink:#e7eaf4; --muted:#8e97b6; --line:#283050;
+  --accent:#e0b45a; --accent-soft:#3a3120; --accent-ink:#1a1405; --mark:#93a4ea; --live:#4cc58c; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+.wrap{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1,h2{font-family:var(--f-display);text-wrap:balance;margin:0}
+h1{font-size:1.1rem;font-weight:700;letter-spacing:.01em}
+h2{font-size:1rem;font-weight:700}
+.eyebrow{font-size:.72rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:600}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.dial{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:22px 20px 18px;display:flex;flex-direction:column;gap:6px;position:relative;overflow:hidden}
+.dial::after{content:"";position:absolute;right:-46px;top:-46px;width:130px;height:130px;border-radius:50%;
+  box-shadow:inset -26px 10px 0 0 var(--accent-soft);pointer-events:none}
+.clock{font-family:var(--f-display);font-weight:700;font-size:clamp(3rem,16vw,4.6rem);line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.clock .sec{color:var(--accent)}
+.date{color:var(--muted);font-size:.95rem}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.badge{font-family:var(--f-mono);font-size:.72rem;padding:3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.badge.live{border-color:var(--live);color:var(--live)}
+.go{appearance:none;border:0;border-radius:16px;padding:18px;font:600 1.1rem var(--f-body);cursor:pointer;
+  background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;gap:10px}
+.go[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.go:focus-visible,select:focus-visible,.chip:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+.pulse{width:10px;height:10px;border-radius:50%;background:currentColor;opacity:.5}
+.go[aria-pressed="true"] .pulse{animation:blink 1s steps(1) infinite;background:var(--live);opacity:1}
+@keyframes blink{50%{opacity:.2}}
+@media (prefers-reduced-motion: reduce){.go[aria-pressed="true"] .pulse{animation:none}}
+.status{font-size:.85rem;color:var(--muted);min-height:1.3em;margin-top:-8px;text-align:center}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.strip{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.cell{font-family:var(--f-mono);font-size:.72rem;text-align:center;padding:6px 0;border-radius:6px;background:var(--bg);color:var(--muted);position:relative}
+.cell.m{color:var(--mark);font-weight:600}
+.cell.one{color:var(--ink);font-weight:600}
+.cell.b::after{content:"";position:absolute;right:3px;top:3px;width:4px;height:4px;border-radius:50%;background:var(--mark)}
+.cell.now{background:var(--accent);color:var(--accent-ink)}
+.cell.past{opacity:.45}
+.legend{font-size:.8rem;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{appearance:none;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:8px 10px;font:500 .85rem var(--f-body);cursor:pointer}
+.chip[aria-checked="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.chip small{display:block;font-family:var(--f-mono);font-size:.68rem;color:var(--muted)}
+label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;font-weight:600}
+label span.hint{font-weight:400;color:var(--muted);font-size:.8rem}
+select{font:400 1rem var(--f-body);padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%;min-width:0}
+ol{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:8px}
+ol li::marker{font-family:var(--f-mono);color:var(--accent);font-weight:600}
+.note{font-size:.85rem;color:var(--muted);margin:0}
+.warn{border-left:3px solid var(--accent);padding-left:10px}
+.zonecall{display:flex;gap:14px;align-items:center;background:var(--accent-soft);border-radius:12px;padding:12px 14px;font-size:.85rem}
+.zonecall span:last-child{min-width:0}
+.zonebig{font-family:var(--f-display);font-weight:700;font-size:2.2rem;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums;flex:none}
+label.check{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px}
+label.check input{width:20px;height:20px;accent-color:var(--accent)}
+label.check .hint{flex-basis:100%}
+.tips{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:6px;font-size:.9rem}
+.tips li::marker{color:var(--accent)}
+.row-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.warnbox{background:var(--accent-soft);border-left:3px solid var(--accent);border-radius:10px;padding:10px 12px;font-size:.88rem;display:flex;flex-direction:column;gap:6px}
+.warnbox p{margin:0}
+.diag{font-family:var(--f-mono);font-size:.72rem;color:var(--muted);text-align:center;margin:-10px 0 0;overflow-wrap:anywhere}
+.diag.bad{color:var(--accent);font-weight:600}
+.phones{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.phone{min-width:0;display:flex;flex-direction:column;gap:6px}
+h3{font-family:var(--f-display);font-size:.95rem;margin:0}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>Tsuki-yomi Time Signal</h1>
+    <span class="eyebrow" id="stationEyebrow">JJY · 40 kHz</span>
+  </header>
+
+  <section class="dial" aria-live="off">
+    <span class="eyebrow">Your watch will read</span>
+    <div class="clock" id="clock">--:--<span class="sec">:--</span></div>
+    <div class="date" id="date">—</div>
+    <div class="badges">
+      <span class="badge" id="bZone">Asia/Qatar</span>
+      <span class="badge" id="bTone">tone 13.33 kHz × 3</span>
+      <span class="badge" id="bState">idle</span>
+    </div>
+  </section>
+
+  <div class="warnbox" id="warnbox" hidden></div>
+
+  <button class="go" id="go" type="button" aria-pressed="false"><span class="pulse"></span><span id="goLabel">Start transmitting</span></button>
+  <p class="status" id="status" role="status">Set the watch zone below first, then tap Start and begin manual reception on the watch.</p>
+  <p class="diag" id="diag" hidden></p>
+
+  <section class="panel">
+    <div class="row-head">
+      <h2>This minute's frame</h2>
+      <span class="legend" id="frameFor">encodes —</span>
+    </div>
+    <div class="strip" id="strip" aria-label="60 second time code frame"></div>
+    <p class="legend" id="legend">0 / 1 = data bit · M = position marker.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Settings</h2>
+    <div>
+      <div class="eyebrow" style="margin-bottom:6px">Station to imitate</div>
+      <div class="chips" id="stations" role="radiogroup" aria-label="Station"></div>
+    </div>
+    <div class="zonecall">
+      <span class="zonebig" id="zoneBig">+9</span>
+      <span>Set the watch's <b>time zone</b> to this value, and its summer time to <b>STD MA</b>. The H874 only tries to receive when its zone is inside a station's area, so leaving it on +3 (Doha) blocks reception.</span>
+    </div>
+    <p class="note">Zone to station, from page 3 of the H874 manual: +9 → JJY · +8 → BPC · −5 to −9 → WWVB · −1 to +2 → DCF77. If the watch never shows RX, check this table in your manual.</p>
+    <label for="city">Watch time zone
+      <select id="city"></select></label>
+    <label for="tz">Time to put on the watch <span class="hint">The page shifts the signal so the watch shows this time, even while its zone reads +9.</span>
+      <select id="tz"></select></label>
+    <label for="tone">Audio tone <span class="hint">The phone plays a high tone; its 3rd, 5th or 7th harmonic lands on the station frequency.</span>
+      <select id="tone"></select></label>
+    <label for="trim">Timing trim <span class="hint">If the watch ends up slow, choose a positive value. If it ends up fast, choose a negative one.</span>
+      <select id="trim"></select></label>
+    <label class="check" for="audible"><input type="checkbox" id="audible"> Sound check (1 kHz, audible) <span class="hint">Use once to confirm the phone is actually playing. Turn it off to sync.</span></label>
+  </section>
+
+  <section class="panel">
+    <h2>How to set the watch (Citizen H874)</h2>
+    <ol>
+      <li>Open this page from its <b>https</b> address in Safari (iPhone) or Chrome (Galaxy). Do not open it as a downloaded file. Prepare the phone as described under <b>Phone setup</b>.</li>
+      <li>On the watch, set the time zone shown above (+9 for JJY) and set summer time to <b>STD MA</b>: pull the crown to position 2 and hold the lower-right button for 2 seconds to switch AU/MA.</li>
+      <li>Lay the phone flat. Put the watch's <b>9 o'clock edge</b> (where its antenna sits) right against the phone's bottom speaker, touching it.</li>
+      <li>Tap <b>Start transmitting</b>. Then, with the crown pushed in, hold the watch's lower-right button for 2 seconds until the second hand points to <b>RX</b>.</li>
+      <li>Leave both untouched. Reception takes 2–30 minutes. Keep the screen on and the page in front.</li>
+      <li>To check the result, press and release the lower-right button. The second hand points to <b>OK</b> or <b>NO</b>.</li>
+    </ol>
+    <p class="note warn">Keep your ears away from the phone while it transmits. The tone is hard to hear but can be loud enough to damage hearing.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Phone setup</h2>
+    <div class="phones">
+      <div class="phone">
+        <h3>Galaxy S24</h3>
+        <ul class="tips">
+          <li>Turn off <b>Dolby Atmos</b>, set <b>Equaliser</b> to Normal, and turn off <b>UHQ upscaler</b> and <b>Adapt Sound</b> (Settings → Sounds and vibration → Sound quality and effects).</li>
+          <li>Set <b>media</b> volume to maximum.</li>
+          <li>Disconnect Bluetooth audio.</li>
+          <li>The main speaker is on the bottom edge, to the right of the USB-C port.</li>
+        </ul>
+      </div>
+      <div class="phone">
+        <h3>iPhone 11 Pro</h3>
+        <ul class="tips">
+          <li>Turn the silent switch off and set the volume to maximum.</li>
+          <li>Disconnect Bluetooth audio.</li>
+          <li>Set <b>Auto-Lock</b> to the longest setting (Settings → Display &amp; Brightness).</li>
+          <li>The main speaker is on the bottom edge, to the right of the Lightning port.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>If it still says NO</h2>
+    <ul class="tips">
+      <li>Run the sound check first. If you hear no beeps, the phone isn't playing: check the volume and silent switch, and reopen the page in Safari or Chrome.</li>
+      <li>Try the other phone. Android phones are reported to work more often than iPhones with this method.</li>
+      <li>Try the other JJY: switch between <b>JJY 40</b> and <b>JJY 60</b>. The H874 tries both stations in the +9 zone. BPC (zone +8) is a further option.</li>
+      <li>Move the watch around the bottom edge in small steps: the speaker grille, the charging port, then the lower back of the phone. Range is only a few centimetres.</li>
+      <li>Switch to the other tone option. Phones differ in which harmonic comes out strongest.</li>
+      <li>If the line under the Start button shows resyncs climbing, keep the page in front and stop other apps that play sound.</li>
+      <li>Move away from chargers, laptops and LED lamps. Their electrical noise drowns out the weak signal.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+(function(){
+"use strict";
+var MARKS=[0,9,19,29,39,49,59];
+function putMSB(b,p,v,n){for(var i=0;i<n;i++)b[p+i]=(v>>(n-1-i))&1;}
+function putLSB(b,p,v,n){for(var i=0;i<n;i++)b[p+i]=(v>>i)&1;}
+function xr(b,a,z){var p=0;for(var i=a;i<=z;i++)p^=b[i];return p;}
+function doy(d){return Math.round((Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())-Date.UTC(d.getUTCFullYear(),0,1))/864e5)+1;}
+function zeros(){var a=[];for(var i=0;i<60;i++)a.push(0);return a;}
+function common(b,d){var mi=d.getUTCMinutes(),h=d.getUTCHours(),dy=doy(d);
+  putMSB(b,1,Math.floor(mi/10),3);putMSB(b,5,mi%10,4);
+  putMSB(b,12,Math.floor(h/10),2);putMSB(b,15,h%10,4);
+  putMSB(b,22,Math.floor(dy/100),2);putMSB(b,25,Math.floor(dy/10)%10,4);putMSB(b,30,dy%10,4);}
+
+/* JJY: real JJY leaves the year and weekday bits empty in minutes 15 and 45 (it sends a call sign then). */
+function buildJJY(d){var b=zeros();common(b,d);
+  b[36]=xr(b,12,18);b[37]=xr(b,1,8);var mi=d.getUTCMinutes();
+  if(mi!==15&&mi!==45){var y=d.getUTCFullYear()%100;
+    putMSB(b,41,Math.floor(y/10),4);putMSB(b,45,y%10,4);putMSB(b,50,d.getUTCDay(),3);}
+  return b.map(function(v,i){return MARKS.indexOf(i)>=0?{k:"M",lows:[[0.2,1]]}:{k:String(v),lows:[[v?0.5:0.8,1]]};});}
+
+function buildWWVB(d){var b=zeros();common(b,d);b[36]=1;b[38]=1;
+  var yr=d.getUTCFullYear(),y=yr%100;putMSB(b,45,Math.floor(y/10),4);putMSB(b,50,y%10,4);
+  b[55]=(yr%4===0&&(yr%100!==0||yr%400===0))?1:0;
+  return b.map(function(v,i){return MARKS.indexOf(i)>=0?{k:"M",lows:[[0,0.8]]}:{k:String(v),lows:[[0,v?0.5:0.2]]};});}
+
+function buildDCF(d){var b=zeros();b[18]=1;b[20]=1;
+  var mi=d.getUTCMinutes(),h=d.getUTCHours(),day=d.getUTCDate(),mo=d.getUTCMonth()+1,y=d.getUTCFullYear()%100,dw=d.getUTCDay()||7;
+  putLSB(b,21,mi%10,4);putLSB(b,25,Math.floor(mi/10),3);b[28]=xr(b,21,27);
+  putLSB(b,29,h%10,4);putLSB(b,33,Math.floor(h/10),2);b[35]=xr(b,29,34);
+  putLSB(b,36,day%10,4);putLSB(b,40,Math.floor(day/10),2);putLSB(b,42,dw,3);
+  putLSB(b,45,mo%10,4);b[49]=Math.floor(mo/10);putLSB(b,50,y%10,4);putLSB(b,54,Math.floor(y/10),4);
+  b[58]=xr(b,36,57);
+  return b.map(function(v,i){return i===59?{k:"·",lows:[]}:{k:String(v),lows:[[0,v?0.2:0.1]]};});}
+
+function buildMSF(d){var A=zeros(),B=zeros();
+  var y=d.getUTCFullYear()%100,mo=d.getUTCMonth()+1,day=d.getUTCDate(),dw=d.getUTCDay(),h=d.getUTCHours(),mi=d.getUTCMinutes();
+  putMSB(A,17,Math.floor(y/10),4);putMSB(A,21,y%10,4);A[25]=Math.floor(mo/10);putMSB(A,26,mo%10,4);
+  putMSB(A,30,Math.floor(day/10),2);putMSB(A,32,day%10,4);putMSB(A,36,dw,3);
+  putMSB(A,39,Math.floor(h/10),2);putMSB(A,41,h%10,4);putMSB(A,45,Math.floor(mi/10),3);putMSB(A,48,mi%10,4);
+  for(var i=53;i<=58;i++)A[i]=1;
+  B[54]=1^xr(A,17,24);B[55]=1^xr(A,25,35);B[56]=1^xr(A,36,38);B[57]=1^xr(A,39,51);
+  return A.map(function(a,i){if(i===0)return{k:"M",lows:[[0,0.5]]};
+    var end=0.1;if(a)end=0.2;var lows=[[0,end]];
+    if(B[i]){if(a)lows=[[0,0.3]];else lows.push([0.2,0.3]);}
+    return{k:String(a),b:B[i],lows:lows};});}
+
+/* BPC (China): a 20-second frame sent three times a minute, 2 bits per second.
+   Symbol v is low for (v+1) x 100 ms at the start of the second; the marker second has no low. */
+function bitcount(v){var c=0;while(v){c+=v&1;v>>=1;}return c;}
+function evenPar(b,lo,hi){var p=0;for(var i=lo;i<hi;i++)p^=bitcount(b[i])&1;return p;}
+function buildBPC(d){var b=[],i;for(i=0;i<20;i++)b.push(0);
+  var hr=d.getUTCHours(),h12=hr%12,mi=d.getUTCMinutes(),dw=d.getUTCDay()||7,day=d.getUTCDate(),mo=d.getUTCMonth()+1,y=d.getUTCFullYear()%100;
+  b[3]=(h12>>2)&3;b[4]=h12&3;b[5]=(mi>>4)&3;b[6]=(mi>>2)&3;b[7]=mi&3;
+  b[8]=(dw>>2)&1;b[9]=dw&3;b[10]=((hr>=12?1:0)<<1)|evenPar(b,1,10);
+  b[11]=(day>>4)&1;b[12]=(day>>2)&3;b[13]=day&3;b[14]=(mo>>2)&3;b[15]=mo&3;
+  b[16]=(y>>4)&3;b[17]=(y>>2)&3;b[18]=y&3;b[19]=((y>>5)&2)|evenPar(b,11,19);
+  var out=[];
+  for(var p=0;p<3;p++){if(p)b[1]=1<<p;if(p===1)b[10]^=1;
+    for(i=0;i<20;i++){out.push(i===0?{k:"M",lows:[]}:{k:String(b[i]),lows:[[0,(b[i]+1)*0.1]]});}}
+  return out;}
+
+/* Watch zone settings the Citizen H874 accepts for each station (from its manual). */
+var JP=[["","Japan",9]];
+var CN=[["","China",8]];
+var US=[["","New York",-5],["","Chicago",-6],["","Denver",-7],["","Los Angeles",-8],["","Anchorage",-9]];
+var EU=[["","Paris / Berlin",1],["","London",0],["","Athens / Cairo",2],["","Azores",-1]];
+var STATIONS={
+  jjy40:{label:"JJY",khz:"40",region:"Japan",freq:40000,stOff:9,next:false,low:0.316,cities:JP,build:buildJJY,harm:[3,5],legend:"0 / 1 = data bit · M = marker. JJY sends this minute's time."},
+  jjy60:{label:"JJY",khz:"60",region:"Japan",freq:60000,stOff:9,next:false,low:0.316,cities:JP,build:buildJJY,harm:[3,5],legend:"0 / 1 = data bit · M = marker. JJY sends this minute's time."},
+  bpc:{label:"BPC",khz:"68.5",region:"China",freq:68500,stOff:8,next:false,low:0.316,cities:CN,build:buildBPC,harm:[5,7],legend:"0–3 = 2-bit symbol (4 = frame number) · M = marker at full carrier. BPC repeats a 20-second frame three times a minute."},
+  wwvb:{label:"WWVB",khz:"60",region:"US",freq:60000,stOff:0,next:false,low:0.141,cities:US,build:buildWWVB,harm:[3,5],legend:"0 / 1 = data bit · M = marker. WWVB sends this minute's time."},
+  dcf77:{label:"DCF77",khz:"77.5",region:"Europe & UK",freq:77500,stOff:1,next:true,low:0.15,cities:EU,build:buildDCF,harm:[5,7],legend:"0 / 1 = data bit · the gap at second 59 marks the minute. DCF77 sends the next minute's time."},
+  msf:{label:"MSF",khz:"60",region:"UK only",freq:60000,stOff:0,next:true,low:0,cities:[["","London",0]],build:buildMSF,harm:[3,5],legend:"0 / 1 = A bit · dot = B bit · M = minute marker. MSF sends the next minute's time. Your H874 does not receive MSF; use DCF77 for the UK zone."}
+};
+
+var S={station:"jjy40",city:0,tz:"Asia/Qatar",harm:0,audible:false,trimMs:0};
+try{var saved=JSON.parse(localStorage.getItem("rcw-signal")||"null");if(saved&&STATIONS[saved.station])S=Object.assign(S,saved);}catch(e){}
+if(typeof S.trimMs!=="number"||Math.abs(S.trimMs)>2000)S.trimMs=0;
+function save(){try{localStorage.setItem("rcw-signal",JSON.stringify(S));}catch(e){}}
+
+var fmtCache={};
+function tzOffset(tz,ms){var f=fmtCache[tz];if(!f){f=fmtCache[tz]=new Intl.DateTimeFormat("en-US",{timeZone:tz,hourCycle:"h23",year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric",second:"numeric"});}
+  var p={};f.formatToParts(new Date(ms)).forEach(function(x){p[x.type]=x.value;});
+  var h=+p.hour===24?0:+p.hour;
+  return Date.UTC(+p.year,+p.month-1,+p.day,h,+p.minute,+p.second)-Math.floor(ms/1000)*1000;}
+
+function st(){return STATIONS[S.station];}
+function cityOff(){var c=st().cities[S.city]||st().cities[0];return c[2];}
+function harm(){var h=st().harm;return h[S.harm]||h[0];}
+function toneHz(){return st().freq/harm();}
+
+function stationDate(T){var wall=T+tzOffset(S.tz,T);var utcFake=wall-cityOff()*36e5;return new Date(utcFake+st().stOff*36e5);}
+var frameCache={};
+function getFrame(minStart){var key=[S.station,S.city,S.tz,minStart].join("|");
+  if(!frameCache[key]){var T=minStart+(st().next?60000:0);frameCache[key]=st().build(stationDate(T));
+    var ks=Object.keys(frameCache);if(ks.length>6)delete frameCache[ks[0]];}
+  return frameCache[key];}
+
+/* ---------- UI ---------- */
+var $=function(id){return document.getElementById(id);};
+var stationsEl=$("stations"),cityEl=$("city"),tzEl=$("tz"),toneEl=$("tone"),trimEl=$("trim"),strip=$("strip");
+Object.keys(STATIONS).forEach(function(k){var s=STATIONS[k];var b=document.createElement("button");b.type="button";b.className="chip";b.setAttribute("role","radio");b.dataset.k=k;
+  b.innerHTML=s.label+" "+s.khz+"<small>"+s.region+"</small>";b.addEventListener("click",function(){S.station=k;S.city=0;S.harm=0;changed();});stationsEl.appendChild(b);});
+for(var i=0;i<60;i++){var c=document.createElement("div");c.className="cell";strip.appendChild(c);}
+var cells=strip.children;
+for(var t=-2000;t<=2000;t+=250){var o=document.createElement("option");o.value=t;o.textContent=(t>0?"+":t<0?"−":"")+Math.abs(t)+" ms"+(t===0?" (default)":"");trimEl.appendChild(o);}
+
+function fmtOff(h){var sgn=h<0?"−":"+";var a=Math.abs(h);var hh=Math.floor(a),mm=Math.round((a-hh)*60);return "UTC"+sgn+hh+(mm?":"+String(mm).padStart(2,"0"):"");}
+var zones;try{zones=Intl.supportedValuesOf("timeZone");}catch(e){zones=null;}
+if(!zones||!zones.length)zones=["Asia/Qatar","Asia/Dubai","Asia/Riyadh","Asia/Kolkata","Asia/Tokyo","Europe/London","Europe/Paris","Europe/Lisbon","America/New_York","America/Los_Angeles","UTC"];
+if(zones.indexOf("Asia/Qatar")<0)zones.unshift("Asia/Qatar");
+var now0=Date.now();
+var zl=zones.map(function(z){var o;try{o=tzOffset(z,now0)/36e5;}catch(e){o=null;}return{z:z,o:o};}).filter(function(x){return x.o!==null;});
+zl.sort(function(a,b){return a.o-b.o||a.z.localeCompare(b.z);});
+var deviceTz="";try{deviceTz=Intl.DateTimeFormat().resolvedOptions().timeZone;}catch(e){}
+zl.forEach(function(x){var o=document.createElement("option");o.value=x.z;o.textContent=fmtOff(x.o)+" · "+x.z.replace(/_/g," ")+(x.z===deviceTz?" (this phone)":"");tzEl.appendChild(o);});
+if(!zl.some(function(x){return x.z===S.tz;}))S.tz="Asia/Qatar";
+
+function renderSettings(){var s=st();
+  Array.prototype.forEach.call(stationsEl.children,function(b){b.setAttribute("aria-checked",String(b.dataset.k===S.station));});
+  if(!s.cities[S.city])S.city=0;
+  cityEl.innerHTML="";s.cities.forEach(function(c,i){var o=document.createElement("option");o.value=i;o.textContent=(c[2]>0?"+":c[2]<0?"−":"±")+Math.abs(c[2])+" h  ·  "+c[1];cityEl.appendChild(o);});
+  cityEl.value=String(S.city);
+  var cz=s.cities[S.city][2];$("zoneBig").textContent=(cz>0?"+":cz<0?"−":"±")+Math.abs(cz);
+  $("audible").checked=!!S.audible;
+  toneEl.innerHTML="";s.harm.forEach(function(n,i){var o=document.createElement("option");o.value=i;o.textContent=(s.freq/n/1000).toFixed(2)+" kHz tone (× "+n+" = "+s.khz+" kHz)"+(i===0?" — try first":"");toneEl.appendChild(o);});
+  toneEl.value=String(S.harm);tzEl.value=S.tz;trimEl.value=String(S.trimMs);
+  $("stationEyebrow").textContent=s.label+" · "+s.khz+" kHz";
+  $("bZone").textContent=S.tz.replace(/_/g," ");
+  $("bTone").textContent="tone "+(toneHz()/1000).toFixed(2)+" kHz × "+harm();
+  $("legend").textContent=s.legend+" Watches usually need 2–3 clean frames.";
+  lastMin=-1;}
+function changed(){frameCache={};save();renderSettings();if(running){stopAudio();startAudio();}}
+cityEl.addEventListener("change",function(){S.city=+cityEl.value;changed();});
+tzEl.addEventListener("change",function(){S.tz=tzEl.value;changed();});
+toneEl.addEventListener("change",function(){S.harm=+toneEl.value;changed();});
+trimEl.addEventListener("change",function(){S.trimMs=+trimEl.value;changed();});
+$("audible").addEventListener("change",function(){S.audible=$("audible").checked;changed();});
+
+var DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+var p2=function(n){return String(n).padStart(2,"0");};
+var lastMin=-1,lastSecUI=-1;
+function ui(){var now=Date.now();var sec=Math.floor(now/1000);
+  if(sec!==lastSecUI){lastSecUI=sec;
+    var w=new Date(now+tzOffset(S.tz,now));
+    $("clock").innerHTML=p2(w.getUTCHours())+":"+p2(w.getUTCMinutes())+'<span class="sec">:'+p2(w.getUTCSeconds())+"</span>";
+    $("date").textContent=DOW[w.getUTCDay()]+" "+w.getUTCDate()+" "+MON[w.getUTCMonth()]+" "+w.getUTCFullYear();
+    var minStart=Math.floor(now/60000)*60000,s=sec%60;
+    if(minStart!==lastMin){lastMin=minStart;var f=getFrame(minStart);
+      for(var i=0;i<60;i++){var c=cells[i],y=f[i];c.textContent=y.k;c.className="cell"+(y.k==="M"?" m":"")+(y.k==="1"?" one":"")+(y.b?" b":"");}
+      var T=minStart+(st().next?60000:0),e=new Date(T+tzOffset(S.tz,T));
+      $("frameFor").textContent="encodes "+p2(e.getUTCHours())+":"+p2(e.getUTCMinutes())+" · "+e.getUTCDate()+" "+MON[e.getUTCMonth()];}
+    for(var j=0;j<60;j++){cells[j].classList.toggle("now",j===s);cells[j].classList.toggle("past",j<s);}
+    renderDiag();
+  }
+  requestAnimationFrame(ui);}
+
+/* ---------- Audio ----------
+   Each wall-clock second is rendered into its own one-second buffer and queued back to back on the
+   audio clock from one fixed anchor. The anchor is only moved when the audio clock has really drifted
+   (median error over 15 s above 120 ms) or the queue fell behind, never for single noisy estimates.
+   Samples are quantized (scale = sampleRate / harmonic), the technique used by working emulators:
+   a clean float sine does not create enough harmonic energy. */
+var ctx=null,master=null,timer=null,running=false,paused=false,busy=false,gen=0;
+var wake=null,wakeState="off",silentEl=null,anchor=null,nextSec=0,sources=[],errs=[],resyncCount=0,lastGain=0;
+var isLocal=location.protocol==="file:"||location.protocol==="content:";
+var canWake=("wakeLock" in navigator)&&window.isSecureContext;
+var PAUSED_MSG="Transmission paused. Tap Start again or return to this page.";
+
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms);});}
+function median(a){var b=a.slice().sort(function(x,y){return x-y;});return b[b.length>>1];}
+function wallToAudio(ms){var nowW=Date.now(),nowP=performance.now();
+  if(ctx.getOutputTimestamp){var ts=ctx.getOutputTimestamp();if(ts&&ts.performanceTime>0&&ts.contextTime>0)return ts.contextTime+(nowP+(ms-nowW)-ts.performanceTime)/1000;}
+  return ctx.currentTime+(ms-nowW)/1000-(ctx.outputLatency||ctx.baseLatency||0);}
+/* A positive trim plays each second earlier, so the watch reads later. */
+function targetMs(sec){return sec*1000-S.trimMs;}
+
+function makeSecond(sec){
+  var sr=ctx.sampleRate,n=Math.round(sr),buf=ctx.createBuffer(1,n,sr),d=buf.getChannelData(0);
+  var f=S.audible?1000:toneHz(),scale=sr/harm(),low=S.audible?0:st().low;
+  var sym=getFrame(Math.floor(sec/60)*60000)[sec%60],w=2*Math.PI*f/sr,base=(sec-anchor.sec)*n;
+  var edges=sym.lows.map(function(r){return[Math.round(r[0]*sr),Math.round(r[1]*sr)];});
+  var g=lastGain;
+  for(var i=0;i<n;i++){var tg=1;
+    for(var j=0;j<edges.length;j++){if(i>=edges[j][0]&&i<edges[j][1]){tg=low;break;}}
+    /* Smooth level changes (and fade in from 0 after a start or resync) to avoid clicks. */
+    var dl=tg>g?tg-g:g-tg;g=dl>=0.005?g*0.985+tg*0.015:tg;
+    d[i]=Math.trunc(Math.sin(w*(base+i))*g*scale)/scale;}
+  lastGain=g;
+  return buf;}
+
+async function computeAnchor(){
+  var sec0=Math.floor((Date.now()+Math.max(0,S.trimMs))/1000)+2,v=[];
+  for(var i=0;i<7;i++){v.push(wallToAudio(targetMs(sec0)));if(i<6)await sleep(20);}
+  var a=Math.ceil(median(v)*ctx.sampleRate)/ctx.sampleRate;
+  anchor={sec:sec0,a:a};nextSec=sec0;errs=[];lastGain=0;}
+
+function queue(sec,when){
+  var src=ctx.createBufferSource();src.buffer=makeSecond(sec);src.connect(master);src.start(when);
+  var item={src:src,when:when};
+  src.onended=function(){var k=sources.indexOf(item);if(k>=0)sources.splice(k,1);};
+  sources.push(item);}
+function clearQueue(){sources.forEach(function(it){try{it.src.onended=null;it.src.stop();it.src.disconnect();}catch(e){}});sources=[];}
+
+function pump(){if(!running||paused||busy||!anchor)return;
+  var until=Math.floor((Date.now()+2000+Math.max(0,S.trimMs))/1000);
+  while(nextSec<=until){
+    var when=anchor.a+(nextSec-anchor.sec);
+    if(when<ctx.currentTime+0.05){resync();return;}
+    errs.push(wallToAudio(targetMs(nextSec))-when);if(errs.length>15)errs.shift();
+    if(errs.length===15&&Math.abs(median(errs))>0.12){resync();return;}
+    queue(nextSec,when);nextSec++;}}
+
+async function resync(){if(busy)return;busy=true;var my=gen;resyncCount++;clearQueue();
+  await computeAnchor();busy=false;if(my===gen)pump();}
+
+/* 0.25 s of 16-bit, 48 kHz silence: only for iOS versions without navigator.audioSession. */
+function silentWav(){var sr=48000,n=sr/4,bytes=n*2,buf=new ArrayBuffer(44+bytes),v=new DataView(buf);
+  function w(o,s){for(var i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));}
+  w(0,"RIFF");v.setUint32(4,36+bytes,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,bytes,true);
+  return URL.createObjectURL(new Blob([buf],{type:"audio/wav"}));}
+
+async function startAudio(){
+  if(running)return;
+  var AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC){setStatus("This browser has no Web Audio support. Open the page in Safari or Chrome.");return;}
+  var my=++gen;
+  if(!ctx){try{ctx=new AC({latencyHint:"playback"});}catch(e){ctx=new AC();}
+    master=ctx.createGain();master.gain.value=1;master.connect(ctx.destination);ctx.onstatechange=onCtxState;}
+  if(navigator.audioSession){try{navigator.audioSession.type="playback";}catch(e){}}
+  else{try{if(!silentEl){silentEl=new Audio(silentWav());silentEl.loop=true;}silentEl.play().catch(function(){});}catch(e){}}
+  var resumed=ctx.resume().catch(function(){});
+  running=true;paused=false;busy=true;resyncCount=0;setRunningUI(true);setStatus("Starting…");
+  requestWake();
+  await resumed;if(my!==gen)return;
+  /* Warm up the output path with silence, then fix the time base. */
+  var wb=ctx.createBuffer(1,Math.round(ctx.sampleRate*0.6),ctx.sampleRate),ws=ctx.createBufferSource();ws.buffer=wb;ws.connect(master);ws.start();
+  await sleep(600);if(my!==gen)return;
+  await computeAnchor();if(my!==gen)return;
+  busy=false;timer=setInterval(pump,200);pump();setRunningUI(true);}
+
+function stopAudio(){if(!running)return;gen++;running=false;paused=false;busy=false;clearInterval(timer);
+  var old=sources;sources=[];
+  if(ctx&&master){var t=ctx.currentTime,gp=master.gain;
+    try{gp.cancelScheduledValues(t);gp.setValueAtTime(1,t);gp.linearRampToValueAtTime(0,t+0.035);}catch(e){}
+    setTimeout(function(){old.forEach(function(it){try{it.src.onended=null;it.src.stop();it.src.disconnect();}catch(e){}});
+      try{gp.cancelScheduledValues(0);gp.value=1;}catch(e){}},50);}
+  try{silentEl&&silentEl.pause();}catch(e){}
+  if(wake){var wl=wake;wake=null;try{wl.release();}catch(e){}}
+  wakeState="off";
+  setRunningUI(false);}
+
+function pauseTx(){if(!running||paused)return;paused=true;clearQueue();setStatus(PAUSED_MSG);}
+function resumeTx(){if(!running||!paused)return;var my=gen;
+  Promise.resolve(ctx.state!=="running"?ctx.resume():null).catch(function(){}).then(function(){return sleep(600);}).then(function(){
+    if(my!==gen||!running||!paused||document.visibilityState!=="visible"||ctx.state!=="running")return;
+    paused=false;setRunningUI(true);resync();});}
+function onCtxState(){if(!running)return;
+  if(ctx.state!=="running")pauseTx();
+  else if(document.visibilityState==="visible")resumeTx();}
+document.addEventListener("visibilitychange",function(){if(!running)return;
+  if(document.visibilityState==="hidden")pauseTx();
+  else{requestWake();resumeTx();}});
+
+async function requestWake(){
+  if(!canWake){wakeState="unavailable";updateWarn();return;}
+  if(wake)return;
+  try{var wl=await navigator.wakeLock.request("screen");
+    if(!running){try{wl.release();}catch(e){}return;}
+    wake=wl;wakeState="on";
+    wl.addEventListener("release",function(){if(wake===wl){wake=null;wakeState=running?"refused":"off";
+      if(running&&document.visibilityState==="visible")requestWake();}updateWarn();});
+  }catch(e){wake=null;wakeState="refused";}
+  updateWarn();}
+
+function updateWarn(){var lines=[];
+  if(isLocal)lines.push("Opened as a local file. Open it from an https address for reliable results.");
+  if(!canWake||(running&&wakeState==="refused"))lines.push("This page cannot keep the screen on here. Set Auto-Lock (iPhone) or Screen timeout (Galaxy) to the longest setting before you start.");
+  var el=$("warnbox");el.hidden=!lines.length;el.innerHTML=lines.map(function(t){return "<p>"+t+"</p>";}).join("");}
+
+function renderDiag(){var el=$("diag");
+  if(!ctx||!running){el.hidden=true;return;}
+  var sr=ctx.sampleRate,lat=Math.round((ctx.outputLatency||ctx.baseLatency||0)*1000);
+  var https=window.isSecureContext&&location.protocol==="https:";
+  var tone=S.audible?"sound check 1 kHz":"tone "+(toneHz()/1000).toFixed(2)+" kHz ×"+harm();
+  var parts=[sr+" Hz",tone,"latency "+lat+" ms","wake lock "+(wakeState==="on"?"on":wakeState==="unavailable"?"unavailable":"off"),"https "+(https?"yes":"no"),"resyncs "+resyncCount];
+  var bad=!S.audible&&toneHz()>0.45*sr;
+  el.textContent=parts.join(" · ")+(bad?" · Tone is close to this device's limit. Try the other tone option.":"");
+  el.classList.toggle("bad",bad);el.hidden=false;}
+
+function setStatus(t){$("status").textContent=t;}
+function setRunningUI(on){var go=$("go");go.setAttribute("aria-pressed",String(on));$("goLabel").textContent=on?"Stop transmitting":"Start transmitting";
+  var b=$("bState");b.textContent=on?(S.audible?"sound check":"transmitting"):"idle";b.classList.toggle("live",on);
+  setStatus(on?(S.audible?"Sound check: you should hear a beep that drops out once per second. Turn this off before syncing.":"Transmitting. Keep the screen on and the watch's 9 o'clock edge on the speaker. Allow up to 30 minutes."):"Tap Start, then start manual reception on the watch.");
+  updateWarn();renderDiag();}
+$("go").addEventListener("click",function(){if(running)stopAudio();else startAudio();});
+
+/* Test hook: lets an automated check read scheduler state. Not used by the page itself. */
+window.__rcw={state:function(){return{running:running,paused:paused,resyncs:resyncCount,queued:sources.length,anchor:anchor};}};
+
+renderSettings();updateWarn();ui();
+})();
+</script>
+
+</body>
+</html>
