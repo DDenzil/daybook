@@ -16,7 +16,8 @@ const AMBIENT = [
   ['amb_waves_steel', 'pos', [19.8, 0, 10.8], 10, 0.7],
   ['uw_ambience', 'uwbed', null, 0, 0.7],
   ['uw_machinery', 'uwpos', [0, -20, 0], 15, 0.7],
-  ['uw_bubbles', 'uwpos', [-19.6, -30, -27], 6, 0.6]
+  ['uw_bubbles', 'uwpos', [-19.6, -30, -27], 6, 0.6],
+  ['reef_ambience', 'uwreef', null, 0, 0.8]    // stereo bed that fades in near the reef sites (see reefNear)
 ];
 const RANDOM_ONESHOTS = [['amb_gulls', 6, 12, 0.6], ['amb_metal_creak', 4, 9, 0.5]];
 
@@ -46,7 +47,7 @@ export class AudioSystem {
     for (const [id, type, p, ref, vol] of AMBIENT) {
       const buf = await this.load(id); if (!buf) continue;
       let snd;
-      if (type === 'bed' || type === 'uwbed') { snd = new THREE.Audio(this.listener); }
+      if (type === 'bed' || type === 'uwbed' || type === 'uwreef') { snd = new THREE.Audio(this.listener); }
       else {
         snd = new THREE.PositionalAudio(this.listener); snd.setRefDistance(ref); snd.setRolloffFactor(1.6); snd.setDistanceModel('inverse');
         const holder = new THREE.Object3D();
@@ -56,7 +57,7 @@ export class AudioSystem {
       snd.setBuffer(buf); snd.setLoop(true); snd.setVolume(type.startsWith('uw') ? 0 : vol); snd.play();
       this.beds.push({ id, type, snd, vol });
     }
-    for (const id of ['heli_distant', 'heli_close', 'osv_engine', 'osv_thrusters', 'osv_hull_water', 'bluewhale_breach_impact', 'bluewhale_breach_exit', 'bluewhale_surface_wash', 'bluewhale_fluke_drip', 'manta_bellyflop', 'footsteps_grating']) this.load(id);   // the breach crash must be decoded before it is needed
+    for (const id of ['heli_distant', 'heli_close', 'osv_engine', 'osv_thrusters', 'osv_hull_water', 'bluewhale_breach_impact', 'bluewhale_breach_exit', 'bluewhale_surface_wash', 'bluewhale_fluke_drip', 'manta_bellyflop', 'footsteps_grating', 'crab_scuttle', 'fish_school_scatter']) this.load(id);   // the breach crash must be decoded before it is needed
   }
 
   async load(id) {
@@ -138,6 +139,7 @@ export class AudioSystem {
     for (const b of this.beds) {
       let v = b.vol;
       if (b.type.startsWith('uw')) v = uw ? b.vol : 0; else v = uw ? b.vol * 0.25 : b.vol;
+      if (b.type === 'uwreef') v = uw ? b.vol * this.reefNear() : 0;
       if (b.id === 'amb_sea_calm') v *= sea === 'rough' ? 0.3 : 1;
       // night: the calm-sea bed gives way to the quieter night-sea ambience (follows the day-night cycle)
       const nf = Math.min(1, Math.max(0, (this.ctx.night - 0.3) / 0.6));
@@ -197,6 +199,13 @@ export class AudioSystem {
       sl.snd.setVolume(sl.vol);
       if (sl.snd.isPlaying && sl.snd.source) sl.snd.setPlaybackRate(Math.min(1.15, Math.max(0.85, 0.85 + 0.3 * (sl.who.c.speed - 1) / 0.6)));
     }
+  }
+
+  // 0..1: how close the camera is to a reef site (full inside 40 m of a jacket footprint, gone beyond ~150 m)
+  reefNear() {
+    const c = this.ctx.camera.position, sl = this.ctx.sealife; let d = 1e9;
+    if (sl) for (const s of sl.sites) d = Math.min(d, Math.hypot(c.x - s.centre.x, c.z - s.centre.z));
+    return 1 - Math.min(1, Math.max(0, (d - 40) / 110));
   }
 
   vehicle(kind, obj, visible, state) {

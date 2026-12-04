@@ -11,6 +11,8 @@ import { Waves, Ocean } from './env/ocean.js';
 import { Underwater } from './env/underwater.js';
 import { Seabed } from './env/seabed.js';
 import { setupSeaLife } from './life/sealife.js';
+import { setupCrabs } from './life/crabs.js';
+import { setupJellies } from './life/jellies.js';
 import { Field } from './assets/field.js';
 import { Shore } from './assets/shore.js';
 import { Vessel, Helicopter } from './sim/logistics.js';
@@ -98,6 +100,8 @@ async function boot() {
   ctx.field.addEventListener('wellheads', () => ctx.seabed.scatter(ctx.assets, scatterSites(), quality.tierName === 'phone' ? 90 : 220));
 
   ctx.sealife = setupSeaLife(ctx);
+  ctx.crabs = setupCrabs(ctx);
+  ctx.jellies = setupJellies(ctx);
 
   ctx.rig = new CameraRig(ctx);
   ctx.rig.controls.target.set(-40, 20, 0);
@@ -251,6 +255,8 @@ async function boot() {
       ctx.seabed.update(camera);
       ctx.underwater.update(dt, simT, camera, surfaceY);
       ctx.sealife.updateAll(dt, simT, camera);
+      ctx.crabs.update(dt, simT, camera);
+      ctx.jellies.update(dt, simT, camera);
       ctx.field.update(dt, simT, ctx.wind);
       ctx.obstacles.beginFrame();
       ctx.vessel.update(dt, simT, ctx.waves);

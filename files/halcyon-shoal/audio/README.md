@@ -34,6 +34,9 @@ Put each file in this folder named `<ID>.mp3`, then add its ID to the `available
 | uw_ambience | Underwater ambience, low and muffled | Loop | 60–120 s | Stereo | Base bed below water |
 | uw_machinery | Distant low machinery hum heard underwater | Loop | 30–60 s | Mono | Placed at the central platform |
 | uw_bubbles | Bubble stream | Loop | 10–20 s | Mono | Placed at bubble sources |
+| reef_ambience | Reef bed: snapping shrimp crackle, fish grunts | Loop (seamless) | 34 s | Stereo | Underwater only; fades in within ~150 m of a jacket reef |
+| crab_scuttle | Crab leg clicks on rock/sand | One-shot | 2.5 s | Mono | Played quietly from a walking crab near the camera (underwater) |
+| fish_school_scatter | Underwater whoosh of a school darting away | One-shot | 1.5 s | Mono | When the camera approaches a reef fish school |
 | uw_whale_call | Low baleen whale calls | One-shot | 3–10 s | Mono | During whale sightings |
 | whale_blow | Whale exhaling at the surface (deep, breathy whoosh) | One-shot | 1–3 s | Mono | Whale surfacing |
 | dolphin_whistle | Dolphin whistles and clicks, heard underwater | One-shot | 1–4 s | Mono | Camera underwater near the pod |
