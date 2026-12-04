@@ -38,9 +38,9 @@ html[data-bg=plain] .blob,html[data-bg=photos].bg-shown .blob{display:none}
 .ph.kb{animation:kb var(--kd,32s) linear forwards}
 html.bg-pause .ph{animation-play-state:paused}
 @keyframes kb{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(var(--kx,1%),var(--ky,-1%),0) scale(1.08)}}
-.scrim{position:absolute;inset:0;z-index:3;opacity:0;transition:opacity 2.5s ease-in-out;background:linear-gradient(to bottom,rgba(0,0,0,.6) 0,rgba(0,0,0,.45) 38%,rgba(0,0,0,.3) 70%,rgba(0,0,0,.5) 100%)}
+.scrim{position:absolute;inset:0;z-index:3;opacity:0;transition:opacity var(--scrimT,2.5s) ease-in-out;background:linear-gradient(to bottom,rgba(0,0,0,.6) 0,rgba(0,0,0,.45) 38%,rgba(0,0,0,.3) 70%,rgba(0,0,0,.5) 100%)}
 html.bg-shown .scrim{opacity:1}
-html.bg-shown .bar input,html.bg-shown .btn:not(.primary):not(.danger):not(.listening),html.bg-shown .tile,html.bg-shown .card,html.bg-shown .notice,html.bg-shown .row .main,html.bg-shown .fld input,html.bg-shown .switch{background:rgba(10,12,18,.58)}
+html.bg-shown .bar input,html.bg-shown .btn:not(.primary):not(.danger):not(.listening),html.bg-shown .tile,html.bg-shown .remote,html.bg-shown .card,html.bg-shown .notice,html.bg-shown .row .main,html.bg-shown .fld input,html.bg-shown .switch{background:rgba(10,12,18,.58)}
 html.bg-shown .greet,html.bg-shown .clock,html.bg-shown .date,html.bg-shown h1,html.bg-shown h2{text-shadow:0 1px 2px rgba(0,0,0,.75),0 2px 18px rgba(0,0,0,.7)}
 #bgCredit{position:fixed;right:calc(env(safe-area-inset-right) + 10px);bottom:calc(env(safe-area-inset-bottom) + 8px);z-index:4;max-width:min(92vw,560px);padding:5px 10px;border:0;border-radius:10px;background:rgba(0,0,0,.55);color:#fff;font-size:.78rem;line-height:1.3;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.8}
 #bgCredit:disabled{cursor:default}
@@ -120,11 +120,20 @@ label{display:block;font-weight:600;font-size:1.1rem;margin-bottom:8px}
 .tiles>:nth-child(n+6),.list>:nth-child(n+6),.grid>:nth-child(n+6),.form>:nth-child(n+6){--i:5}
 #view .tiles>*{animation-delay:calc(var(--i,0)*70ms + 150ms)}
 [hidden]{display:none!important}
+.shortcuts{margin-top:22px}
+.shortcuts h3{margin:0 0 10px 6px;color:var(--dim);font-size:.85rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.tile.sc{min-width:0}
+.tile .badge{flex:none;width:54px;height:54px;border-radius:17px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:700;color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px hsla(var(--hue),95%,72%,.28)}
+.tile .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pinbtn{flex:none;min-width:56px;padding:0 14px}
+.pinbtn[aria-pressed=true]{color:var(--accent);border-color:hsla(var(--hue),95%,72%,.6)}
+.pinbtn[aria-pressed=true] svg{fill:currentColor}
 @media(max-width:480px){
   .app{padding:12px 14px 28px}
   .tiles{gap:12px}
   .tile{padding:16px;font-size:1.15rem;gap:12px;min-height:140px}
   .tile svg{width:48px;height:48px;padding:11px}
+  .tile .badge{width:48px;height:48px}
 }
 @media(max-height:600px) and (orientation:landscape){
   .greet{display:none}
@@ -132,13 +141,91 @@ label{display:block;font-weight:600;font-size:1.1rem;margin-bottom:8px}
   .app{gap:10px}
   .tile{min-height:104px;padding:14px 18px;gap:8px;font-size:1.3rem}
   .tile svg{width:44px;height:44px;padding:10px}
+  .tile .badge{width:44px;height:44px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html .ph,html .scrim{transition:opacity 1s linear!important}html .ph.nt{transition:none!important}.btn:active,.tile:active,.card:active,.row .main:active{transform:none}}
+
+/* ---- streaming: Send to TV, remote panel, YouTube row ---- */
+.btn.air{min-height:64px;padding:0 28px;font-size:1.2rem}
+.btn.air svg{width:32px;height:32px}
+.stage.remote-on{aspect-ratio:auto;max-height:none;height:auto;background:transparent;overflow:visible}
+.stage.remote-on video{inset:auto;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none}
+.remote{display:flex;flex-direction:column;align-items:center;gap:16px;padding:24px 20px;border-radius:var(--r);text-align:center;background:var(--glass);border:1px solid var(--edge);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),var(--shadow)}
+.remote .rlabel{color:var(--accent);font-weight:600;letter-spacing:.05em;text-transform:uppercase;font-size:.95rem}
+.remote .rtitle{font-size:1.5rem;font-weight:650;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.remote .rctl{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap}
+.remote .rbig{width:96px;height:96px;border-radius:50%;padding:0;min-width:96px}
+.remote .rbig svg{width:44px;height:44px}
+.remote .rseek{display:flex;align-items:center;gap:12px;width:min(640px,100%)}
+.remote .rseek input{flex:1;min-width:0;height:44px;accent-color:hsl(var(--hue),95%,72%)}
+.remote .rseek span{font-variant-numeric:tabular-nums;min-width:3.4em;color:var(--dim)}
+.remote .rnote{margin:0;color:var(--dim)}
+.ytrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ytrow .btn{min-height:48px;font-size:1rem;padding:0 16px}
+.ytrow .btn svg{width:22px;height:22px}
+.ytrow .ytline{color:var(--dim);font-size:.95rem;flex:1 1 260px}
+/* ---- ambient (idle) mode ---- */
+.app{transition:opacity .25s ease,visibility 0s}
+html.ambient .app{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .8s ease,visibility 0s linear .8s}
+html.ambient{--scrimT:.8s}
+html.waking{--scrimT:.3s}
+html.ambient.bg-shown .scrim{opacity:.2}
+#amb{position:fixed;z-index:4;left:calc(env(safe-area-inset-left) + 5vw);bottom:calc(env(safe-area-inset-bottom) + 5vh);opacity:0;visibility:hidden;pointer-events:none;text-align:left;color:#fff;transition:opacity .25s ease,visibility 0s linear .25s}
+html.ambient #amb{opacity:1;visibility:visible;transition:opacity .8s ease}
+html.amb-r #amb{left:auto;right:calc(env(safe-area-inset-right) + 5vw);text-align:right}
+html.amb-hop #amb{opacity:0!important}
+#amb::before{content:"";position:absolute;z-index:-1;inset:-4rem -7rem -3.5rem -7rem;background:radial-gradient(closest-side,rgba(0,0,0,.36),rgba(0,0,0,.16) 55%,rgba(0,0,0,0))}
+.aclock{font-size:clamp(3.5rem,min(22vh,15vw),10rem);font-weight:100;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 2px 24px rgba(0,0,0,.45)}
+.adate{font-size:clamp(1.1rem,3.6vh,1.9rem);font-weight:300;margin-top:.5rem;opacity:.92;text-shadow:0 1px 12px rgba(0,0,0,.5)}
+html.ambient #bgCredit{font-size:.7rem;opacity:.6;background:rgba(0,0,0,.35)}
+html.ambient.amb-r #bgCredit{right:auto;left:calc(env(safe-area-inset-left) + 10px);text-align:left}
+@media(prefers-reduced-motion:reduce){html.ambient .scrim,html.waking .scrim{transition:none!important}}
+/* ---- compact interface (default) ---- */
+html[data-size=compact]{--r:18px}
+html[data-size=compact] .app{gap:12px;padding:10px 20px 20px}
+html[data-size=compact] .bar{padding:4px 0;gap:8px}
+html[data-size=compact] .bar input{height:52px;font-size:1.1rem;padding:0 16px}
+html[data-size=compact] .btn{min-height:52px;min-width:52px;padding:0 18px;font-size:1rem;gap:8px}
+html[data-size=compact] .btn.air{min-height:56px;padding:0 24px;font-size:1.1rem}
+html[data-size=compact] .btn svg{width:24px;height:24px}
+html[data-size=compact] .remote .rbig{min-height:96px}
+html[data-size=compact] .remote .rbig svg{width:44px;height:44px}
+html[data-size=compact] .ytrow .btn{min-height:48px}
+html[data-size=compact] .ytrow .btn svg{width:22px;height:22px}
+html[data-size=compact] .hint{font-size:.95rem;margin-top:-6px}
+html[data-size=compact] h2{font-size:1.5rem}
+html[data-size=compact] .sub{font-size:1rem;line-height:1.45}
+html[data-size=compact] .hero{padding:0 6px 8px;gap:2px}
+html[data-size=compact] .greet{font-size:1rem}
+html[data-size=compact] .clock{font-size:clamp(2.2rem,7vh,3.2rem)}
+html[data-size=compact] .date{font-size:1rem}
+html[data-size=compact] .tiles{grid-template-columns:repeat(2,1fr);gap:12px}
+html[data-size=compact] .tile{min-height:86px;padding:8px 6px;gap:6px;font-size:1rem;align-items:center;justify-content:center;text-align:center;border-radius:22px}
+html[data-size=compact] .tile svg{width:36px;height:36px;padding:8px;border-radius:12px}
+html[data-size=compact] .tile .badge{width:36px;height:36px;border-radius:12px;font-size:1.1rem}
+@media(min-width:520px){html[data-size=compact] .tiles{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:900px){html[data-size=compact] .tiles{grid-template-columns:repeat(6,1fr)}}
+html[data-size=compact] .grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+html[data-size=compact] .card .meta{padding:8px 12px 12px}
+html[data-size=compact] .card .t{font-size:1rem}
+html[data-size=compact] .card .c{margin-top:4px;font-size:.9rem}
+html[data-size=compact] .notice{padding:16px;gap:10px}
+html[data-size=compact] .list{gap:8px}
+html[data-size=compact] .row .main{min-height:56px;padding:8px 16px}
+html[data-size=compact] .row .main b{font-size:1.05rem}
+html[data-size=compact] label{font-size:1rem;margin-bottom:6px}
+html[data-size=compact] .fld{margin-bottom:12px}
+html[data-size=compact] .fld input{height:52px;font-size:1.05rem}
+html[data-size=compact] .fld .lbl{font-size:.95rem}
+html[data-size=compact] .switch{min-height:52px;font-size:1rem}
+html[data-size=compact] .actions{margin-bottom:12px}
+html[data-size=compact] .stage{max-height:calc(100vh - 190px);max-height:calc(100dvh - 190px)}
 </style>
 </head>
 <body>
 <div id="bg" aria-hidden="true"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div><div class="ph" id="ph0"></div><div class="ph" id="ph1"></div><div class="scrim"></div></div>
 <button id="bgCredit" type="button" hidden></button>
+<div id="amb" aria-hidden="true"><div class="aclock" id="aClock"></div><div class="adate" id="aDate"></div></div>
 <div class="app">
   <form class="bar" id="cmd" role="search" autocomplete="off">
     <div class="field">
@@ -154,12 +241,21 @@ label{display:block;font-weight:600;font-size:1.1rem;margin-bottom:8px}
     <div class="top">
       <button class="btn" id="pBack" type="button" aria-label="Back"></button>
       <button class="btn" id="pHome" type="button" aria-label="Home"></button>
-      <button class="btn" id="airBtn" type="button" aria-label="AirPlay" hidden></button>
+      <button class="btn primary air" id="airBtn" type="button" aria-label="Send to TV (AirPlay)" hidden></button>
     </div>
     <div class="stage">
       <iframe id="ytFrame" title="YouTube player" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen hidden></iframe>
-      <video id="vid" controls playsinline x-webkit-airplay="allow" hidden></video>
+      <video id="vid" controls playsinline preload="metadata" x-webkit-airplay="allow" hidden></video>
+      <div class="remote" id="remote" hidden>
+        <div class="rlabel">Playing on TV</div>
+        <div class="rtitle" id="rTitle"></div>
+        <div class="rctl"><button type="button" class="btn" id="rBack" aria-label="Back 10 seconds"></button><button type="button" class="btn primary rbig" id="rPlay" aria-label="Pause"></button><button type="button" class="btn" id="rFwd" aria-label="Forward 30 seconds"></button></div>
+        <div class="rseek" id="rSeekRow"><span id="rCur">0:00</span><input type="range" id="rSeek" min="0" max="1000" step="1" value="0" aria-label="Seek"><span id="rDur">0:00</span></div>
+        <p class="rnote">You can lock your phone now. Playback continues on the TV.</p>
+        <button type="button" class="btn" id="rStop" aria-label="Stop on TV"></button>
+      </div>
     </div>
+    <div class="ytrow" id="ytRow" hidden><button type="button" class="btn" id="ytOpen" aria-label="Open in YouTube app"></button><span class="ytline">YouTube stops when the phone locks. To keep it playing with the screen off, cast from the YouTube app.</span></div>
     <div class="perr" id="pErr" role="alert"></div>
     <div class="sub" id="pNote"></div>
   </section>
@@ -238,13 +334,18 @@ var ICONS = {
   yt: 'M3 7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM10 9l5 3-5 3z',
   server: 'M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01',
   bookmark: 'M6 3h12v18l-6-4-6 4z',
+  pin: 'M9 3h6l-1 6 3 4H7l3-4zM12 13v8',
   link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1',
   clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',
   gear: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM19 12l2-1-1-3-2 .5-1.5-1.5.5-2-3-1-1 2h-2l-1-2-3 1 .5 2L5.5 8.5 3.5 8l-1 3 2 1v2l-2 1 1 3 2-.5 1.5 1.5-.5 2 3 1 1-2h2l1 2 3-1-.5-2 1.5-1.5 2 .5 1-3-2-1z',
   mic: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4',
   back: 'M15 5l-7 7 7 7',
   home: 'M3 11l9-8 9 8M5 10v10h14V10',
-  airplay: 'M6 17H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-1M12 15l5 6H7z',
+  airplay: 'M6 17H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-1M12 14l5.5 7h-11z',
+  pause: 'M8 5v14M16 5v14',
+  rew: 'M3 12a9 9 0 1 0 3-6.7M3 4v5h5',
+  fwd: 'M21 12a9 9 0 1 1-3-6.7M21 4v5h-5',
+  ext: 'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
   edit: 'M4 20l4-1 11-11-3-3L5 16zM14 7l3 3',
   play: 'M7 4l13 8-13 8z'
@@ -320,20 +421,106 @@ function run(text) {
 }
 
 // ---------- player ----------
-var wake = null, playerActive = false;
-function lockWake() {
-  try { if (navigator.wakeLock && !wake) navigator.wakeLock.request('screen').then(function (w) { wake = w; w.addEventListener('release', function () { wake = null; }); }, function () {}); } catch (e) {}
+var wake = null, wakeReq = false, playerActive = false, vWant = false, plKind = '', plAudio = false, ytUrl = '';
+// All wireless (AirPlay) reads go through here so tests can stub the property.
+function isWireless(v) { try { return !!(v && v.webkitCurrentPlaybackTargetIsWireless); } catch (e) { return false; } }
+function wakeNeeded() {
+  if (document.hidden) return false;
+  if (amb.on && getIdleAwake()) return true;
+  return !!(playerActive && vWant);
 }
-function unlockWake() { try { if (wake) { wake.release(); } } catch (e) {} wake = null; }
+function syncWake() {
+  try {
+    if (wakeNeeded()) {
+      if (!wake && !wakeReq && navigator.wakeLock) {
+        wakeReq = true;
+        navigator.wakeLock.request('screen').then(function (w) {
+          wakeReq = false;
+          if (!wakeNeeded()) { try { w.release(); } catch (e) {} return; }
+          wake = w;
+          try { w.addEventListener('release', function () { if (wake === w) wake = null; }); } catch (e) {}
+        }, function () { wakeReq = false; });
+      }
+    } else if (wake) { var w0 = wake; wake = null; w0.release(); }
+  } catch (e) { wakeReq = false; }
+}
+function isAudioUrl(u) { try { return /\.(mp3|m4a|aac|ogg|wav)$/i.test(new URL(u).pathname); } catch (e) { return false; } }
+function fmtT(t) {
+  t = Math.max(0, Math.floor(t || 0));
+  var h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60;
+  return (h ? h + ':' + (m < 10 ? '0' : '') : '') + m + ':' + (s < 10 ? '0' : '') + s;
+}
+var seeking = false;
+function paintPP(b, playing, big) {
+  clear(b); b.appendChild(icon(playing ? 'pause' : 'play'));
+  if (!big) b.appendChild(document.createTextNode(playing ? 'Pause' : 'Play'));
+  b.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+}
+function updateRemote() {
+  var v = $('vid'), r = $('remote');
+  if (r.hidden) return;
+  paintPP($('rPlay'), !v.paused && !v.ended, true);
+  var fin = isFinite(v.duration) && v.duration > 0;
+  $('rSeekRow').hidden = !fin;
+  if (fin) {
+    $('rCur').textContent = fmtT(v.currentTime); $('rDur').textContent = fmtT(v.duration);
+    if (!seeking) $('rSeek').value = String(Math.round(v.currentTime / v.duration * 1000));
+  }
+}
+function updatePosition() {
+  var v = $('vid');
+  if (plKind !== 'video' || !('mediaSession' in navigator) || !navigator.mediaSession.setPositionState) return;
+  if (!(isFinite(v.duration) && v.duration > 0)) return;
+  try { navigator.mediaSession.setPositionState({ duration: v.duration, playbackRate: v.playbackRate || 1, position: Math.min(Math.max(0, v.currentTime || 0), v.duration) }); } catch (e) {}
+}
+function setupMediaSession(item) {
+  if (!('mediaSession' in navigator)) return;
+  var v = $('vid'), ms = navigator.mediaSession;
+  function h(name, fn) { try { ms.setActionHandler(name, fn); } catch (e) {} }
+  try {
+    var base = location.href;
+    ms.metadata = new MediaMetadata({ title: item.title || 'Couch', artist: 'Couch', artwork: [
+      { src: new URL('icon-180.png', base).href, sizes: '180x180', type: 'image/png' },
+      { src: new URL('icon-512.png', base).href, sizes: '512x512', type: 'image/png' }] });
+  } catch (e) {}
+  h('play', function () { var p = v.play(); if (p && p.catch) p.catch(function () {}); });
+  h('pause', function () { v.pause(); });
+  h('seekbackward', function (d) { seekBy(-((d && d.seekOffset) || 10)); });
+  h('seekforward', function (d) { seekBy((d && d.seekOffset) || 30); });
+  h('seekto', function (d) { if (d && typeof d.seekTime === 'number') seekTo(d.seekTime); });
+}
+function clearMediaSession() {
+  if (!('mediaSession' in navigator)) return;
+  var ms = navigator.mediaSession;
+  ['play', 'pause', 'seekbackward', 'seekforward', 'seekto'].forEach(function (n) { try { ms.setActionHandler(n, null); } catch (e) {} });
+  try { ms.metadata = null; } catch (e) {}
+  try { ms.playbackState = 'none'; } catch (e) {}
+}
+function seekTo(t) {
+  var v = $('vid'); if (!isFinite(t)) return;
+  var max = isFinite(v.duration) ? v.duration : Infinity;
+  try { v.currentTime = Math.min(Math.max(0, t), max); } catch (e) {}
+}
+function seekBy(d) { var v = $('vid'); seekTo((v.currentTime || 0) + d); }
+function applyWireless() {
+  var v = $('vid'), w = plKind === 'video' && playerActive && isWireless(v);
+  $('remote').hidden = !w;
+  $('playerView').querySelector('.stage').classList.toggle('remote-on', w);
+  vWant = plKind === 'video' && !plAudio && !w && !v.paused && !v.ended;
+  syncWake(); updateRemote();
+}
 function stopPlayer() {
-  playerActive = false;
+  playerActive = false; vWant = false; plKind = ''; plAudio = false; ytUrl = '';
   var v = $('vid'), f = $('ytFrame');
   try { v.pause(); } catch (e) {}
   v.removeAttribute('src'); try { v.load(); } catch (e) {}
   f.src = 'about:blank';
   v.hidden = true; f.hidden = true;
+  $('remote').hidden = true; $('ytRow').hidden = true;
+  $('playerView').querySelector('.stage').classList.remove('remote-on');
   $('pErr').textContent = ''; $('pNote').textContent = '';
-  unlockWake();
+  clearMediaSession();
+  syncWake();
 }
 function startPlayer(item) {
   stopPlayer();
@@ -341,35 +528,68 @@ function startPlayer(item) {
   var v = $('vid'), f = $('ytFrame'), air = $('airBtn');
   air.hidden = true;
   if (item.type === 'youtube' || item.type === 'ytplaylist') {
+    plKind = 'yt';
     f.src = item.type === 'youtube'
       ? 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(item.id) + '?autoplay=1&playsinline=1&rel=0'
       : 'https://www.youtube-nocookie.com/embed/videoseries?list=' + encodeURIComponent(item.id) + '&autoplay=1&playsinline=1&rel=0';
     f.hidden = false;
+    ytUrl = item.type === 'youtube' ? 'https://www.youtube.com/watch?v=' + encodeURIComponent(item.id) : 'https://www.youtube.com/playlist?list=' + encodeURIComponent(item.id);
+    $('ytRow').hidden = false;
     $('pNote').textContent = 'To send this to the TV, use screen mirroring from Control Centre.';
-    lockWake();
+    vWant = true; syncWake();
   } else {
+    plKind = 'video'; plAudio = isAudioUrl(item.url);
     v.hidden = false;
+    v.setAttribute('playsinline', ''); v.setAttribute('preload', 'metadata');
     v.src = item.url;
+    $('rTitle').textContent = item.title || '';
     if (typeof v.webkitShowPlaybackTargetPicker === 'function') air.hidden = false;
+    if (plAudio) $('pNote').textContent = 'Audio keeps playing when the screen is off.';
+    setupMediaSession(item);
+    applyWireless();
     var pr = v.play(); if (pr && pr.catch) pr.catch(function () {});
   }
 }
 function wirePlayer() {
   var v = $('vid');
-  v.addEventListener('play', lockWake);
-  v.addEventListener('pause', unlockWake);
-  v.addEventListener('ended', unlockWake);
+  function onPlay() { applyWireless(); updatePosition(); }
+  v.addEventListener('play', onPlay);
+  v.addEventListener('playing', onPlay);
+  v.addEventListener('pause', applyWireless);
+  v.addEventListener('ended', applyWireless);
+  v.addEventListener('timeupdate', function () { updateRemote(); updatePosition(); });
+  v.addEventListener('durationchange', function () { updateRemote(); updatePosition(); });
   v.addEventListener('error', function () {
     if (!playerActive || !v.getAttribute('src')) return;
     $('pErr').textContent = "This link couldn't be played. It may not be a direct media file, may need a sign-in, or its format may not be supported on this device.";
   });
-  $('airBtn').addEventListener('click', function () { try { v.webkitShowPlaybackTargetPicker(); } catch (e) {} });
+  v.addEventListener('webkitplaybacktargetavailabilitychanged', function (e) {
+    if (plKind !== 'video') return;
+    $('airBtn').hidden = e.availability !== 'available';
+  });
+  v.addEventListener('webkitcurrentplaybacktargetiswirelesschanged', applyWireless);
+  function picker() { try { v.webkitShowPlaybackTargetPicker(); } catch (e) {} }
+  $('airBtn').addEventListener('click', picker);
+  $('rStop').addEventListener('click', picker);
   $('pBack').appendChild(icon('back')); $('pBack').appendChild(document.createTextNode('Back'));
   $('pHome').appendChild(icon('home')); $('pHome').appendChild(document.createTextNode('Home'));
-  $('airBtn').appendChild(icon('airplay')); $('airBtn').appendChild(document.createTextNode('AirPlay'));
+  $('airBtn').appendChild(icon('airplay')); $('airBtn').appendChild(document.createTextNode('Send to TV'));
+  $('rBack').appendChild(icon('rew')); $('rBack').appendChild(document.createTextNode('10 s'));
+  $('rFwd').appendChild(icon('fwd')); $('rFwd').appendChild(document.createTextNode('30 s'));
+  $('rStop').appendChild(icon('airplay')); $('rStop').appendChild(document.createTextNode('Stop on TV'));
+  $('ytOpen').appendChild(icon('ext')); $('ytOpen').appendChild(document.createTextNode('Open in YouTube app'));
+  paintPP($('rPlay'), false, true);
+  $('rPlay').addEventListener('click', function () { if (v.paused) { var p = v.play(); if (p && p.catch) p.catch(function () {}); } else v.pause(); });
+  $('rBack').addEventListener('click', function () { seekBy(-10); });
+  $('rFwd').addEventListener('click', function () { seekBy(30); });
+  var sk = $('rSeek');
+  sk.addEventListener('pointerdown', function () { seeking = true; });
+  sk.addEventListener('pointerup', function () { seeking = false; });
+  sk.addEventListener('change', function () { seeking = false; });
+  sk.addEventListener('input', function () { if (isFinite(v.duration) && v.duration > 0) { seekTo(+sk.value / 1000 * v.duration); $('rCur').textContent = fmtT(+sk.value / 1000 * v.duration); } });
+  $('ytOpen').addEventListener('click', function () { if (ytUrl) window.open(ytUrl, '_blank', 'noopener'); });
   $('pBack').addEventListener('click', goBack);
   $('pHome').addEventListener('click', function () { location.hash = '#home'; });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && playerActive && !v.paused) lockWake(); });
 }
 
 // ---------- views ----------
@@ -387,7 +607,18 @@ VIEWS.home = function (m) {
     tile('Recent', 'clock', function () { location.hash = '#recent'; }),
     tile('Settings', 'gear', function () { location.hash = '#settings'; })
   ]));
+  var pins = getBookmarks().filter(function (b) { return b && b.pinned === true && typeof b.name === 'string' && typeof b.url === 'string'; });
+  if (pins.length) {
+    m.appendChild(el('section', { class: 'shortcuts', 'aria-labelledby': 'scH' }, [
+      el('h3', { id: 'scH', text: 'Shortcuts' }),
+      el('div', { class: 'tiles' }, pins.map(function (b) {
+        return el('button', { type: 'button', class: 'tile sc', 'aria-label': b.name, on: { click: function () { openBookmark(b); } } },
+          [el('span', { class: 'badge', 'aria-hidden': 'true', text: (Array.from(b.name.trim())[0] || '?').toUpperCase() }), el('span', { class: 'nm', text: b.name })]);
+      }))
+    ]));
+  }
 };
+function openBookmark(b) { var c = classify(b.url); act({ type: c.type, id: c.id, url: c.url, title: b.name }); }
 
 function ytCard(item) {
   var thumb = item.thumb && /^https:\/\//i.test(item.thumb) ? el('img', { src: item.thumb, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : el('div', { class: 'ph' });
@@ -450,12 +681,14 @@ VIEWS.bookmarks = function (m, editing) {
   var wrap = el('div', { style: 'margin-top:18px' }); m.appendChild(wrap);
   var list = getBookmarks();
   function form(idx) {
-    var cur = idx != null ? list[idx] : { name: '', url: '' };
+    var cur = idx != null ? list[idx] : { name: '', url: '' }, pinned = cur.pinned === true;
     var name = el('input', { id: 'bmName', type: 'text', value: cur.name }), url = el('input', { id: 'bmUrl', type: 'url', inputmode: 'url', autocapitalize: 'none', value: cur.url });
     var err = el('div', { class: 'perr', role: 'alert' });
+    var pinSw = el('button', { type: 'button', class: 'switch', role: 'switch', id: 'bmPin', 'aria-checked': String(pinned), on: { click: function () { pinned = !pinned; pinSw.setAttribute('aria-checked', String(pinned)); } } }, [el('span', { text: 'Show on home screen' }), el('i')]);
     return el('div', { class: 'form' }, [
       el('div', { class: 'fld' }, [el('label', { for: 'bmName', text: 'Name' }), name]),
       el('div', { class: 'fld' }, [el('label', { for: 'bmUrl', text: 'Link' }), url]),
+      pinSw,
       err,
       el('div', { class: 'actions' }, [
         btn('Save', '', 'primary', function () {
@@ -464,6 +697,7 @@ VIEWS.bookmarks = function (m, editing) {
           if (!norm) { err.textContent = 'Enter a web address (a YouTube link, media link or website).'; return; }
           if (!nm) nm = c.type === 'site' || c.type === 'media' ? new URL(norm).hostname : 'YouTube';
           var b = { name: nm, url: norm };
+          if (pinned) b.pinned = true;
           if (idx != null) list[idx] = b; else list.push(b);
           save('couch.bookmarks', list); renderBookmarkList();
         }),
@@ -471,15 +705,22 @@ VIEWS.bookmarks = function (m, editing) {
       ])
     ]);
   }
+  function pinBtn(b, i) {
+    var on = b.pinned === true;
+    var x = btn('', 'pin', 'pinbtn', function () { list[i].pinned = !on; if (!list[i].pinned) delete list[i].pinned; save('couch.bookmarks', list); renderBookmarkList(); var nb = wrap.querySelectorAll('.pinbtn')[i]; if (nb) nb.focus(); }, on ? 'Unpin from home' : 'Pin to home');
+    x.setAttribute('aria-pressed', String(on));
+    return x;
+  }
   function renderBookmarkList() {
     list = getBookmarks(); clear(wrap);
     wrap.appendChild(el('div', { class: 'actions' }, [btn('Add bookmark', 'bookmark', 'primary', function () { clear(wrap); wrap.appendChild(form(null)); $('bmName').focus(); })]));
-    if (!list.length) { wrap.appendChild(el('p', { class: 'sub', text: 'No bookmarks yet. Add a YouTube video, a media file or a website.' })); return; }
+    if (!list.length) { wrap.appendChild(el('p', { class: 'sub', text: 'No bookmarks yet. Add a YouTube video, a media file or a website.' })); wrap.appendChild(el('p', { class: 'sub', text: 'Pin a bookmark to put it on the home screen.' })); return; }
     var l = el('div', { class: 'list' });
     list.forEach(function (b, i) {
       var c = classify(b.url);
       l.appendChild(el('div', { class: 'row' }, [
-        el('button', { type: 'button', class: 'main', 'aria-label': (c.type === 'site' ? 'Open ' : 'Play ') + b.name, on: { click: function () { act({ type: c.type, id: c.id, url: c.url, title: b.name }); } } }, [el('b', { text: b.name }), el('span', { text: b.url })]),
+        el('button', { type: 'button', class: 'main', 'aria-label': (c.type === 'site' ? 'Open ' : 'Play ') + b.name, on: { click: function () { openBookmark(b); } } }, [el('b', { text: b.name }), el('span', { text: b.url })]),
+        pinBtn(b, i),
         btn('', 'edit', '', function () { clear(wrap); wrap.appendChild(form(i)); $('bmName').focus(); }, 'Edit ' + b.name),
         btn('', 'trash', 'danger', function () { list.splice(i, 1); save('couch.bookmarks', list); renderBookmarkList(); }, 'Delete ' + b.name)
       ]));
@@ -549,6 +790,10 @@ VIEWS.settings = function (m) {
         if (BG_MODES.indexOf(d.background) >= 0) save('couch.bg', d.background);
         else if (typeof d.animatedBackground === 'boolean') save('couch.bg', d.animatedBackground ? 'photos' : 'plain');
         if (BG_EVERY.indexOf(d.photoEvery) >= 0) save('couch.bgEvery', d.photoEvery);
+        if (IDLE_OPTS.indexOf(d.idle) >= 0) save('couch.idle', d.idle);
+        if (typeof d.idleAwake === 'boolean') save('couch.idleAwake', d.idleAwake);
+        if (SIZES.indexOf(d.size) >= 0) save('couch.size', d.size);
+        applySize(); idleReset(); syncWake();
         bgSync();
         var n = 0;
         if (d.bookmarks) {
@@ -556,7 +801,9 @@ VIEWS.settings = function (m) {
           d.bookmarks.forEach(function (b) {
             if (!b || typeof b.name !== 'string') return;
             var u = safeUrl(b.url); if (!u) return;
-            out.push({ name: b.name.trim().slice(0, 100) || u, url: u });
+            var o = { name: b.name.trim().slice(0, 100) || u, url: u };
+            if (b.pinned === true || b.pinned === 'true' || b.pinned === 1) o.pinned = true;
+            out.push(o);
           });
           n = out.length; save('couch.bookmarks', out);
         }
@@ -570,6 +817,8 @@ VIEWS.settings = function (m) {
     el('div', { class: 'fld' }, [el('label', { for: 'setKey', text: 'YouTube API key' }), el('div', { class: 'inline' }, [key, showBtn])]),
     el('div', { class: 'fld' }, [el('label', { for: 'setSrv', text: 'My Server address' }), srv]),
     bgControls(),
+    idleControls(),
+    sizeControls(),
     el('div', { class: 'actions' }, [btn('Save', '', 'primary', function () {
       var sv = srv.value.trim(), safe = sv ? safeUrl(sv.indexOf('://') < 0 ? 'https://' + sv : sv) : '';
       if (sv && !safe) { msg.textContent = 'The server address must start with http:// or https://'; return; }
@@ -577,7 +826,7 @@ VIEWS.settings = function (m) {
     })]),
     el('div', { class: 'actions' }, [
       btn('Export', '', '', function () {
-        var data = JSON.stringify({ app: 'couch', version: 1, settings: getSettings(), bookmarks: getBookmarks(), animatedBackground: bgMode() !== 'plain', background: bgMode(), photoEvery: bgEvery() }, null, 2);
+        var data = JSON.stringify({ app: 'couch', version: 1, settings: getSettings(), bookmarks: getBookmarks(), animatedBackground: bgMode() !== 'plain', background: bgMode(), photoEvery: bgEvery(), idle: getIdle(), idleAwake: getIdleAwake(), size: getSize() }, null, 2);
         var url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
         var a = el('a', { href: url, download: 'couch-backup.json' }); document.body.appendChild(a); a.click(); document.body.removeChild(a);
         setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
@@ -739,6 +988,7 @@ function phSwap() {
   c.textContent = parts.join(' · '); c.disabled = !it.page; c.hidden = false;
   c.setAttribute('aria-label', 'Photo credit: ' + c.textContent + (it.page ? '. Opens the photo page.' : ''));
   document.documentElement.classList.add('bg-shown');
+  ambFlip();
   PH.rotT = setTimeout(phAdvance, bgEvery() * 1000);
   bgSync();
   prepareNext();
@@ -801,6 +1051,126 @@ function updateClock() {
   $('greet').textContent = h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
 }
 
+// ---------- ambient (idle) mode + interface size ----------
+var IDLE_OPTS = [15, 30, 60, 300, 0], SIZES = ['compact', 'large'];
+function getIdle() { var v = store('couch.idle', 30); return IDLE_OPTS.indexOf(v) >= 0 ? v : 30; }
+function getIdleAwake() { var v = store('couch.idleAwake', true); return typeof v === 'boolean' ? v : true; }
+function getSize() { var v = store('couch.size', 'compact'); return SIZES.indexOf(v) >= 0 ? v : 'compact'; }
+function applySize() { document.documentElement.setAttribute('data-size', getSize()); }
+var amb = { on: false, last: Date.now(), t: null, clockT: null, flipT: null, hopT: null, side: 'l', swallow: false, swT: null, wakeT: null };
+function fmtClock(d) { return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
+function fmtDay(d) { return d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }); }
+function updateAmb() { var d = new Date(); $('aClock').textContent = fmtClock(d); $('aDate').textContent = fmtDay(d); }
+function armIdle(ms) {
+  if (amb.t) { clearTimeout(amb.t); amb.t = null; }
+  if (amb.on || !getIdle()) return;
+  amb.t = setTimeout(idleFire, ms == null ? getIdle() * 1000 : ms);
+}
+function noteActivity() { amb.last = Date.now(); if (!amb.t && !amb.on) armIdle(); }
+function idleReset() { amb.last = Date.now(); armIdle(); }
+function confirmOpen() { return !!document.querySelector('[role="alertdialog"]:not([hidden])'); }
+function canAmbient() {
+  return !amb.on && getIdle() > 0 && !document.hidden && !rec && !confirmOpen() &&
+    (location.hash || '#home') !== '#player' && !document.documentElement.classList.contains('playing');
+}
+function idleFire() {
+  amb.t = null;
+  var rem = amb.last + getIdle() * 1000 - Date.now();
+  if (rem > 50) { armIdle(rem); return; }
+  if (canAmbient()) startAmbient(); else armIdle();
+}
+function ambSide() {
+  var h = document.documentElement;
+  h.classList.toggle('amb-r', amb.side === 'r');
+}
+function ambFlip() {
+  amb.side = amb.side === 'l' ? 'r' : 'l';
+  var h = document.documentElement;
+  if (amb.hopT) { clearTimeout(amb.hopT); amb.hopT = null; h.classList.remove('amb-hop'); }
+  if (!amb.on || reduceMq.matches) { ambSide(); return; }
+  h.classList.add('amb-hop');
+  amb.hopT = setTimeout(function () { amb.hopT = null; ambSide(); h.classList.remove('amb-hop'); }, 850);
+}
+function startAmbient() {
+  if (!canAmbient()) return;
+  var h = document.documentElement, app = document.querySelector('.app');
+  var ae = document.activeElement; if (ae && ae !== document.body && ae.blur) { try { ae.blur(); } catch (e) {} }
+  amb.on = true; updateAmb(); ambSide();
+  if (amb.wakeT) { clearTimeout(amb.wakeT); amb.wakeT = null; }
+  h.classList.remove('waking'); h.classList.add('ambient');
+  app.setAttribute('aria-hidden', 'true'); try { app.inert = true; } catch (e) {}
+  $('amb').removeAttribute('aria-hidden');
+  if (amb.clockT) clearInterval(amb.clockT);
+  amb.clockT = setInterval(updateAmb, 5000);
+  if (amb.flipT) clearInterval(amb.flipT);
+  amb.flipT = setInterval(function () { if (!(bgMode() === 'photos' && PH.shown)) ambFlip(); }, 300000);
+  syncWake();
+}
+function wakeAmbient() {
+  if (!amb.on) return;
+  var h = document.documentElement, app = document.querySelector('.app');
+  amb.on = false;
+  clearInterval(amb.clockT); amb.clockT = null; clearInterval(amb.flipT); amb.flipT = null;
+  if (amb.hopT) { clearTimeout(amb.hopT); amb.hopT = null; h.classList.remove('amb-hop'); ambSide(); }
+  h.classList.add('waking'); h.classList.remove('ambient');
+  amb.wakeT = setTimeout(function () { amb.wakeT = null; h.classList.remove('waking'); }, 500);
+  app.removeAttribute('aria-hidden'); try { app.inert = false; } catch (e) {}
+  $('amb').setAttribute('aria-hidden', 'true');
+  syncWake();
+  idleReset();
+}
+function swallowOn() {
+  amb.swallow = true;
+  if (amb.swT) clearTimeout(amb.swT);
+  amb.swT = setTimeout(function () { amb.swallow = false; amb.swT = null; }, 900);
+}
+function wireAmbient() {
+  function gesture(e) {
+    if (amb.on) {
+      e.stopPropagation();
+      if (e.type === 'pointerdown' || e.type === 'keydown') e.preventDefault();
+      swallowOn(); wakeAmbient(); return;
+    }
+    if (e.type === 'pointerdown' || e.type === 'keydown') amb.swallow = false;
+    noteActivity();
+  }
+  ['pointerdown', 'keydown', 'touchstart'].forEach(function (n) { document.addEventListener(n, gesture, { capture: true, passive: false }); });
+  ['pointermove', 'input', 'wheel', 'scroll', 'focusin'].forEach(function (n) { document.addEventListener(n, function () { if (!amb.on) noteActivity(); }, { capture: true, passive: true }); });
+  function eat(e) {
+    if (!amb.swallow) return;
+    e.stopPropagation(); e.stopImmediatePropagation();
+    if (e.cancelable) e.preventDefault();
+    if (e.type === 'click') amb.swallow = false;
+  }
+  ['click', 'auxclick', 'dblclick', 'mousedown', 'mouseup', 'keyup', 'keypress'].forEach(function (n) { document.addEventListener(n, eat, true); });
+  armIdle();
+}
+function segGroup(parent, label, opts, get, set) {
+  var id = 'lbl' + label.replace(/\W/g, ''), g = el('div', { class: 'seg', role: 'radiogroup', 'aria-labelledby': id }), bs = [];
+  parent.appendChild(el('div', { class: 'lbl', id: id, text: label }));
+  function paint() { bs.forEach(function (b, i) { b.setAttribute('aria-checked', opts[i][0] === get() ? 'true' : 'false'); }); }
+  opts.forEach(function (o) {
+    var b = el('button', { type: 'button', class: 'btn', role: 'radio', 'data-v': String(o[0]), text: o[1] });
+    b.addEventListener('click', function () { set(o[0]); paint(); });
+    bs.push(b); g.appendChild(b);
+  });
+  paint(); parent.appendChild(g);
+}
+function idleControls() {
+  var wrap = el('div', { class: 'fld', id: 'idleOpts' });
+  segGroup(wrap, 'Show wallpaper when idle', [[15, '15 s'], [30, '30 s'], [60, '1 min'], [300, '5 min'], [0, 'Never']], getIdle, function (v) { save('couch.idle', v); idleReset(); });
+  var sw = el('button', { type: 'button', class: 'switch', role: 'switch', id: 'idleAwake', 'aria-checked': String(getIdleAwake()) }, [el('span', { text: 'Keep screen on while idle' }), el('i')]);
+  sw.addEventListener('click', function () { var n = !getIdleAwake(); save('couch.idleAwake', n); sw.setAttribute('aria-checked', String(n)); syncWake(); });
+  wrap.appendChild(sw);
+  wrap.appendChild(el('p', { class: 'help', text: 'Needed so the TV keeps showing the wallpaper. Uses more battery.' }));
+  return wrap;
+}
+function sizeControls() {
+  var wrap = el('div', { class: 'fld', id: 'sizeOpts' });
+  segGroup(wrap, 'Interface size', [['compact', 'Compact'], ['large', 'Large']], getSize, function (v) { save('couch.size', v); applySize(); });
+  return wrap;
+}
+
 // ---------- router ----------
 function render() {
   var name = (location.hash || '#home').slice(1);
@@ -808,6 +1178,8 @@ function render() {
   var main = $('view'), pv = $('playerView');
   if (name === 'player' && !state.current) { location.replace('#home'); return; }
   document.documentElement.classList.toggle('playing', name === 'player'); bgSync();
+  if (name === 'player' && amb.on) wakeAmbient();
+  idleReset();
   if (name === 'player') {
     if (!state.current) { location.replace('#home'); return; }
     main.hidden = true; pv.hidden = false; $('hint').textContent = '';
@@ -844,9 +1216,12 @@ function init() {
   $('micBtn').appendChild(icon('mic'));
   $('cmd').addEventListener('submit', function (e) { e.preventDefault(); run($('cmdInput').value); $('cmdInput').blur(); });
   $('micBtn').addEventListener('click', onMic);
+  applySize();
   wirePlayer();
+  wireAmbient();
   window.addEventListener('hashchange', render);
   document.addEventListener('visibilitychange', bgSync);
+  document.addEventListener('visibilitychange', syncWake);
   window.addEventListener('online', phOnline);
   $('bgCredit').addEventListener('click', phOpenCredit);
   if (reduceMq.addEventListener) reduceMq.addEventListener('change', bgSync);
