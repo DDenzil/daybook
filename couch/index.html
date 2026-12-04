@@ -223,12 +223,36 @@ html[data-size=compact] .fld .lbl{font-size:.95rem}
 html[data-size=compact] .switch{min-height:52px;font-size:1rem}
 html[data-size=compact] .actions{margin-bottom:12px}
 html[data-size=compact] .stage{max-height:calc(100vh - 190px);max-height:calc(100dvh - 190px)}
+/* ---- full-screen web view ---- */
+html.webing,html.webing body{overflow:hidden;background:#000}
+html.webing .app,html.webing #bgCredit{display:none}
+#webView{position:fixed;inset:0;z-index:30;background:#000;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#webHost{width:100%;height:100%}
+#webFrame{display:block;width:100%;height:100%;border:0;background:#000}
+#webCorner{position:absolute;top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + 8px);z-index:3;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;background:rgba(24,26,33,.6);border:1px solid rgba(255,255,255,.4);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);opacity:1;transition:opacity .8s ease}
+#webCorner.dim{opacity:.12}
+#webCorner svg,#webBar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#webBar{position:absolute;left:calc(env(safe-area-inset-left) + 8px);right:calc(env(safe-area-inset-right) + 8px);top:calc(env(safe-area-inset-top) + 8px);z-index:4;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;border-radius:18px;color:#fff;background:rgba(24,26,33,.72);border:1px solid rgba(255,255,255,.22);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+#webBar .wb{min-height:44px;min-width:44px;padding:0 12px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:.95rem;font-weight:600;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18)}
+#webBar .wb:active{background:rgba(255,255,255,.22)}
+#webBar .whost{flex:1;min-width:80px;text-align:center;font-size:.95rem;color:#e8eaf0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#webPill{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:3;max-width:calc(100% - 24px);display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center;padding:8px 10px 8px 16px;border-radius:26px;color:#fff;font-size:.95rem;background:rgba(24,26,33,.78);border:1px solid rgba(255,255,255,.25);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+#webPill .wb{min-height:44px;padding:0 16px;border-radius:22px;font-weight:600;color:#06080d;background:#f4f5f7;border:0}
+.row .main small.opn{color:var(--dim);font-size:.72rem;opacity:.6;margin-top:2px;border:1px solid var(--edge);border-radius:6px;padding:0 5px;align-self:flex-start}
+.nfrow{display:flex;gap:10px;align-items:center;margin:6px 0}
+.nfrow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:1.05rem}
 </style>
 </head>
 <body>
 <div id="bg" aria-hidden="true"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div><div class="ph" id="ph0"></div><div class="ph" id="ph1"></div><div class="scrim"></div></div>
 <button id="bgCredit" type="button" hidden></button>
 <div id="amb" aria-hidden="true"><div class="aclock" id="aClock"></div><div class="adate" id="aDate"></div></div>
+<div id="webView" hidden>
+  <div id="webHost"></div>
+  <button type="button" id="webCorner" aria-label="Web controls"></button>
+  <div id="webBar" role="toolbar" aria-label="Web controls" hidden></div>
+  <div id="webPill" role="status" hidden></div>
+</div>
 <div class="app">
   <form class="bar" id="cmd" role="search" autocomplete="off">
     <div class="field">
@@ -314,25 +338,25 @@ function save(key, val) {
 }
 function wipe() {
   mem = {};
-  try { localStorage.removeItem('couch.settings'); localStorage.removeItem('couch.bookmarks'); localStorage.removeItem('couch.recent'); localStorage.removeItem('couch.seeded'); } catch (e) {}
-  seedStarter();
+  try { localStorage.removeItem('couch.settings'); localStorage.removeItem('couch.bookmarks'); localStorage.removeItem('couch.recent'); localStorage.removeItem('couch.seeded'); localStorage.removeItem('couch.migr7'); localStorage.removeItem('couch.noframe'); } catch (e) {}
+  seedStarter(); setMigr7();
 }
 var STARTER = [
-  { name: 'Netflix', url: 'https://www.netflix.com/', pinned: true, group: 'Subscription' },
-  { name: 'Shahid', url: 'https://shahid.mbc.net/', pinned: true, group: 'Subscription' },
-  { name: 'TOD', url: 'https://www.tod.tv/', pinned: true, group: 'Subscription' },
-  { name: 'OSN+', url: 'https://www.osnplus.com/', pinned: true, group: 'Subscription' },
+  { name: 'Netflix', url: 'https://www.netflix.com/', pinned: true, group: 'Subscription', open: 'safari' },
+  { name: 'Shahid', url: 'https://shahid.mbc.net/', pinned: true, group: 'Subscription', open: 'safari' },
+  { name: 'TOD', url: 'https://www.tod.tv/', pinned: true, group: 'Subscription', open: 'safari' },
+  { name: 'OSN+', url: 'https://www.osnplus.com/', pinned: true, group: 'Subscription', open: 'safari' },
   { name: 'Plex Free Movies', url: 'https://watch.plex.tv/', pinned: true, group: 'Free' },
   { name: 'Internet Archive Movies', url: 'https://archive.org/details/movies', pinned: true, group: 'Free' },
-  { name: 'Disney+', url: 'https://www.disneyplus.com/', pinned: false, group: 'Subscription' },
-  { name: 'Prime Video', url: 'https://www.primevideo.com/', pinned: false, group: 'Subscription' },
-  { name: 'Apple TV', url: 'https://tv.apple.com/', pinned: false, group: 'Subscription' },
-  { name: 'STARZPLAY', url: 'https://www.starzplay.com/', pinned: false, group: 'Subscription' },
+  { name: 'Disney+', url: 'https://www.disneyplus.com/', pinned: false, group: 'Subscription', open: 'safari' },
+  { name: 'Prime Video', url: 'https://www.primevideo.com/', pinned: false, group: 'Subscription', open: 'safari' },
+  { name: 'Apple TV', url: 'https://tv.apple.com/', pinned: false, group: 'Subscription', open: 'safari' },
+  { name: 'STARZPLAY', url: 'https://www.starzplay.com/', pinned: false, group: 'Subscription', open: 'safari' },
   { name: 'JustWatch (where to watch)', url: 'https://www.justwatch.com/qa', pinned: false, group: 'Guide' },
-  { name: 'YouTube Free Movies', url: 'https://www.youtube.com/feed/storefront', pinned: false, group: 'Free' },
-  { name: 'Viu', url: 'https://www.viu.com/', pinned: false, group: 'Free' },
-  { name: 'iQIYI', url: 'https://www.iq.com/', pinned: false, group: 'Free' },
-  { name: 'Rakuten Viki', url: 'https://www.viki.com/', pinned: false, group: 'Free' },
+  { name: 'YouTube Free Movies', url: 'https://www.youtube.com/feed/storefront', pinned: false, group: 'Free', open: 'safari' },
+  { name: 'Viu', url: 'https://www.viu.com/', pinned: false, group: 'Free', open: 'safari' },
+  { name: 'iQIYI', url: 'https://www.iq.com/', pinned: false, group: 'Free', open: 'safari' },
+  { name: 'Rakuten Viki', url: 'https://www.viki.com/', pinned: false, group: 'Free', open: 'safari' },
   { name: 'Red Bull TV', url: 'https://www.redbull.com/int-en/discover', pinned: false, group: 'Free' },
   { name: 'NASA+', url: 'https://plus.nasa.gov/', pinned: false, group: 'Free' },
   { name: 'TED Talks', url: 'https://www.ted.com/talks', pinned: false, group: 'Free' },
@@ -352,7 +376,7 @@ function mergeStarter() {
   STARTER.forEach(function (s) {
     var k = normKey(s.url); if (have[k]) return;
     have[k] = true; n++;
-    var o = { name: s.name, url: s.url, group: s.group }; if (s.pinned) o.pinned = true;
+    var o = { name: s.name, url: s.url, group: s.group }; if (s.pinned) o.pinned = true; if (s.open) o.open = s.open;
     list.push(o);
   });
   if (n) save('couch.bookmarks', list);
@@ -363,9 +387,41 @@ function isSeeded() {
   try { if (localStorage.getItem('couch.seeded') === '1') return true; } catch (e) {}
   return mem['couch.seeded'] === '1';
 }
+function setMigr7() { mem['couch.migr7'] = '1'; try { localStorage.setItem('couch.migr7', '1'); } catch (e) {} }
+function isMigr7() {
+  try { if (localStorage.getItem('couch.migr7') === '1') return true; } catch (e) {}
+  return mem['couch.migr7'] === '1';
+}
+// One-time: saved starter bookmarks for services that refuse framing get open:'safari'.
+function migrate7() {
+  if (isMigr7()) return;
+  var want = {};
+  STARTER.forEach(function (s) { if (s.open) want[normKey(s.url)] = s.open; });
+  var list = getBookmarks(), ch = false;
+  list.forEach(function (b) {
+    if (b && typeof b === 'object' && typeof b.url === 'string' && !b.open && want[normKey(b.url)]) { b.open = want[normKey(b.url)]; ch = true; }
+  });
+  if (ch) save('couch.bookmarks', list);
+  setMigr7();
+}
 function seedStarter() { if (isSeeded()) return; mergeStarter(); setSeeded(); }
 function getSettings() { var s = store('couch.settings', {}); return { apiKey: typeof s.apiKey === 'string' ? s.apiKey : '', server: typeof s.server === 'string' ? s.server : '' }; }
 function getBookmarks() { var b = store('couch.bookmarks', []); return Array.isArray(b) ? b : []; }
+var OPEN_MODES = ['frame', 'safari'];
+function getWebMode() { var v = store('couch.webMode', 'frame'); return OPEN_MODES.indexOf(v) >= 0 ? v : 'frame'; }
+function normHost(u) { try { return new URL(String(u).trim()).hostname.toLowerCase().replace(/^www\./, ''); } catch (e) { return ''; } }
+function cleanHost(h) {
+  if (typeof h !== 'string') return '';
+  h = h.trim().toLowerCase().replace(/^www\./, '');
+  return h && h.length <= 200 && /^[a-z0-9]([a-z0-9.\-]*[a-z0-9])?$/.test(h) ? h : '';
+}
+function cleanHosts(a) {
+  var out = [];
+  (Array.isArray(a) ? a : []).forEach(function (x) { var h = cleanHost(x); if (h && out.indexOf(h) < 0) out.push(h); });
+  return out.slice(-200);
+}
+function getNoframe() { return cleanHosts(store('couch.noframe', [])); }
+function addNoframe(h) { h = cleanHost(h); if (!h) return; var l = getNoframe(); if (l.indexOf(h) < 0) l.push(h); save('couch.noframe', l.slice(-200)); }
 function getRecent() { var r = store('couch.recent', []); return Array.isArray(r) ? r : []; }
 
 // ---------- helpers ----------
@@ -399,7 +455,9 @@ var ICONS = {
   ext: 'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
   edit: 'M4 20l4-1 11-11-3-3L5 16zM14 7l3 3',
-  play: 'M7 4l13 8-13 8z'
+  play: 'M7 4l13 8-13 8z',
+  close: 'M6 6l12 12M18 6L6 18',
+  menu: 'M5 7h14M5 12h14M5 17h14'
 };
 function icon(name) {
   var ns = 'http://www.w3.org/2000/svg';
@@ -434,13 +492,27 @@ function safeUrl(u) {
 function decodeEntities(t) {
   return String(t).replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 }
-function openSite(url) {
+// Pure decision: 'frame' (full screen in Couch) or 'safari'. st = { webMode, noframe }.
+function siteRoute(url, bookmark, st) {
+  var u; try { u = new URL(String(url).trim()); } catch (e) { return 'safari'; }
+  if (u.protocol !== 'https:') return 'safari';
+  if (bookmark && bookmark.open === 'safari') return 'safari';
+  if (bookmark && bookmark.open === 'frame') return 'frame';
+  var h = u.hostname.toLowerCase().replace(/^www\./, '');
+  if (st && Array.isArray(st.noframe) && st.noframe.indexOf(h) >= 0) return 'safari';
+  return st && st.webMode === 'safari' ? 'safari' : 'frame';
+}
+var openedWeb = false;
+function openSite(url, bookmark) {
   var u = safeUrl(url); if (!u) return;
-  window.open(u, '_blank', 'noopener');
+  if (siteRoute(u, bookmark, { webMode: getWebMode(), noframe: getNoframe() }) === 'safari') { window.open(u, '_blank', 'noopener'); return; }
+  state.web = { url: u }; openedWeb = true;
+  try { sessionStorage.setItem('couch.weburl', u); } catch (e) {}
+  if (location.hash === '#web') render(); else location.hash = '#web';
 }
 
 // ---------- state / recent ----------
-var state = { current: null, query: '', ytSeq: 0 };
+var state = { current: null, query: '', ytSeq: 0, web: null };
 function itemKey(i) { return i.type + '|' + (i.id || i.url); }
 function addRecent(item) {
   var list = getRecent().filter(function (r) { return itemKey(r) !== itemKey(item); });
@@ -455,7 +527,7 @@ function defaultTitle(i) {
 }
 function act(item) {
   item.title = defaultTitle(item);
-  if (item.type === 'site') { addRecent(item); openSite(item.url); return; }
+  if (item.type === 'site') { addRecent(item); openSite(item.url, item.open ? { open: item.open } : null); return; }
   if (item.type === 'search') { startSearch(item.query); return; }
   addRecent(item);
   state.current = item;
@@ -468,17 +540,19 @@ function startSearch(q) {
 function run(text) {
   var c = classify(text);
   if (c.type === 'search' && !c.query) { hint('Type something, paste a link, or tap the microphone.'); return; }
+  openedWeb = false;
   act(c);
+  if (openedWeb) { $('cmdInput').value = ''; $('cmdInput').blur(); }
 }
 
 // ---------- player ----------
-var wake = null, wakeReq = false, playerActive = false, vWant = false, plKind = '', plAudio = false, ytUrl = '';
+var webActive = false, wake = null, wakeReq = false, playerActive = false, vWant = false, plKind = '', plAudio = false, ytUrl = '';
 // All wireless (AirPlay) reads go through here so tests can stub the property.
 function isWireless(v) { try { return !!(v && v.webkitCurrentPlaybackTargetIsWireless); } catch (e) { return false; } }
 function wakeNeeded() {
   if (document.hidden) return false;
   if (amb.on && getIdleAwake()) return true;
-  return !!(playerActive && vWant);
+  return !!((playerActive && vWant) || webActive);
 }
 function syncWake() {
   try {
@@ -669,7 +743,7 @@ VIEWS.home = function (m) {
     ]));
   }
 };
-function openBookmark(b) { var c = classify(b.url); act({ type: c.type, id: c.id, url: c.url, title: b.name }); }
+function openBookmark(b) { var c = classify(b.url); act({ type: c.type, id: c.id, url: c.url, title: b.name, open: OPEN_MODES.indexOf(b.open) >= 0 ? b.open : '' }); }
 
 function ytCard(item) {
   var thumb = item.thumb && /^https:\/\//i.test(item.thumb) ? el('img', { src: item.thumb, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : el('div', { class: 'ph' });
@@ -732,7 +806,7 @@ VIEWS.bookmarks = function (m, editing) {
   var wrap = el('div', { style: 'margin-top:18px' }); m.appendChild(wrap);
   var list = getBookmarks(), filter = '';
   function form(idx) {
-    var cur = idx != null ? list[idx] : { name: '', url: '' }, pinned = cur.pinned === true;
+    var cur = idx != null ? list[idx] : { name: '', url: '' }, pinned = cur.pinned === true, openVal = OPEN_MODES.indexOf(cur.open) >= 0 ? cur.open : '';
     var grp = el('input', { id: 'bmGroup', type: 'text', maxlength: '20', placeholder: 'e.g. Free', value: cleanGroup(cur.group) }), name = el('input', { id: 'bmName', type: 'text', value: cur.name }), url = el('input', { id: 'bmUrl', type: 'url', inputmode: 'url', autocapitalize: 'none', value: cur.url });
     var err = el('div', { class: 'perr', role: 'alert' });
     var pinSw = el('button', { type: 'button', class: 'switch', role: 'switch', id: 'bmPin', 'aria-checked': String(pinned), on: { click: function () { pinned = !pinned; pinSw.setAttribute('aria-checked', String(pinned)); } } }, [el('span', { text: 'Show on home screen' }), el('i')]);
@@ -740,6 +814,7 @@ VIEWS.bookmarks = function (m, editing) {
       el('div', { class: 'fld' }, [el('label', { for: 'bmName', text: 'Name' }), name]),
       el('div', { class: 'fld' }, [el('label', { for: 'bmUrl', text: 'Link' }), url]),
       el('div', { class: 'fld' }, [el('label', { for: 'bmGroup', text: 'Group (optional)' }), grp]),
+      el('div', { class: 'fld', id: 'bmOpenFld' }, (function () { var f = el('div'); segGroup(f, 'Open with', [['', 'Default'], ['frame', 'Full screen in Couch'], ['safari', 'Safari']], function () { return openVal; }, function (v) { openVal = v; }); return [f]; })()),
       pinSw,
       err,
       el('div', { class: 'actions' }, [
@@ -751,6 +826,7 @@ VIEWS.bookmarks = function (m, editing) {
           var b = { name: nm, url: norm };
           if (pinned) b.pinned = true;
           var gv = cleanGroup(grp.value); if (gv) b.group = gv;
+          if (openVal) b.open = openVal;
           if (idx != null) list[idx] = b; else list.push(b);
           save('couch.bookmarks', list); renderBookmarkList();
         }),
@@ -788,7 +864,7 @@ VIEWS.bookmarks = function (m, editing) {
       if (filter && cleanGroup(b.group) !== filter) return;
       vi++; var vis = vi, c = classify(b.url), gl = cleanGroup(b.group);
       l.appendChild(el('div', { class: 'row' }, [
-        el('button', { type: 'button', class: 'main', 'aria-label': (c.type === 'site' ? 'Open ' : 'Play ') + b.name, on: { click: function () { openBookmark(b); } } }, [el('b', { text: b.name }), el('span', { text: b.url })].concat(gl ? [el('small', { class: 'grp', text: gl })] : [])),
+        el('button', { type: 'button', class: 'main', 'aria-label': (c.type === 'site' ? 'Open ' : 'Play ') + b.name, on: { click: function () { openBookmark(b); } } }, [el('b', { text: b.name }), el('span', { text: b.url })].concat(gl ? [el('small', { class: 'grp', text: gl })] : []).concat(b.open === 'safari' ? [el('small', { class: 'opn', text: 'Safari' })] : [])),
         pinBtn(b, i, vis),
         btn('', 'edit', '', function () { clear(wrap); wrap.appendChild(form(i)); $('bmName').focus(); }, 'Edit ' + b.name),
         btn('', 'trash', 'danger', function () { list.splice(i, 1); save('couch.bookmarks', list); renderBookmarkList(); }, 'Delete ' + b.name)
@@ -863,6 +939,9 @@ VIEWS.settings = function (m) {
         if (IDLE_OPTS.indexOf(d.idle) >= 0) save('couch.idle', d.idle);
         if (typeof d.idleAwake === 'boolean') save('couch.idleAwake', d.idleAwake);
         if (SIZES.indexOf(d.size) >= 0) save('couch.size', d.size);
+        if (OPEN_MODES.indexOf(d.webMode) >= 0) save('couch.webMode', d.webMode);
+        if (Array.isArray(d.noframe)) save('couch.noframe', cleanHosts(d.noframe));
+        setMigr7();
         applySize(); idleReset(); syncWake();
         bgSync();
         var n = 0; setSeeded();
@@ -874,6 +953,7 @@ VIEWS.settings = function (m) {
             var o = { name: b.name.trim().slice(0, 100) || u, url: u };
             if (b.pinned === true || b.pinned === 'true' || b.pinned === 1) o.pinned = true;
             var g = cleanGroup(b.group); if (g) o.group = g;
+            if (OPEN_MODES.indexOf(b.open) >= 0) o.open = b.open;
             out.push(o);
           });
           n = out.length; save('couch.bookmarks', out);
@@ -890,6 +970,7 @@ VIEWS.settings = function (m) {
     bgControls(),
     idleControls(),
     sizeControls(),
+    webControls(),
     el('div', { class: 'actions' }, [btn('Save', '', 'primary', function () {
       var sv = srv.value.trim(), safe = sv ? safeUrl(sv.indexOf('://') < 0 ? 'https://' + sv : sv) : '';
       if (sv && !safe) { msg.textContent = 'The server address must start with http:// or https://'; return; }
@@ -897,7 +978,7 @@ VIEWS.settings = function (m) {
     })]),
     el('div', { class: 'actions' }, [
       btn('Export', '', '', function () {
-        var data = JSON.stringify({ app: 'couch', version: 1, settings: getSettings(), bookmarks: getBookmarks(), animatedBackground: bgMode() !== 'plain', background: bgMode(), photoEvery: bgEvery(), idle: getIdle(), idleAwake: getIdleAwake(), size: getSize() }, null, 2);
+        var data = JSON.stringify({ app: 'couch', version: 1, settings: getSettings(), bookmarks: getBookmarks(), animatedBackground: bgMode() !== 'plain', background: bgMode(), photoEvery: bgEvery(), idle: getIdle(), idleAwake: getIdleAwake(), size: getSize(), webMode: getWebMode(), noframe: getNoframe() }, null, 2);
         var url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
         var a = el('a', { href: url, download: 'couch-backup.json' }); document.body.appendChild(a); a.click(); document.body.removeChild(a);
         setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
@@ -1142,7 +1223,7 @@ function idleReset() { amb.last = Date.now(); armIdle(); }
 function confirmOpen() { return !!document.querySelector('[role="alertdialog"]:not([hidden])'); }
 function canAmbient() {
   return !amb.on && getIdle() > 0 && !document.hidden && !rec && !confirmOpen() &&
-    (location.hash || '#home') !== '#player' && !document.documentElement.classList.contains('playing');
+    !webActive && (location.hash || '#home') !== '#player' && !document.documentElement.classList.contains('playing');
 }
 function idleFire() {
   amb.t = null;
@@ -1242,15 +1323,131 @@ function sizeControls() {
   return wrap;
 }
 
+function webControls() {
+  var wrap = el('div', { class: 'fld', id: 'webOpts' });
+  segGroup(wrap, 'Open websites', [['frame', 'Full screen in Couch'], ['safari', 'Safari']], getWebMode, function (v) { save('couch.webMode', v); });
+  wrap.appendChild(el('p', { class: 'help', text: 'Many big streaming sites refuse to load inside another app. Those open in Safari.' }));
+  wrap.appendChild(el('div', { class: 'lbl', id: 'nfLbl', text: 'Sites that always open in Safari' }));
+  var box = el('div', { id: 'nfList', role: 'list', 'aria-labelledby': 'nfLbl' });
+  function paint() {
+    clear(box); var l = getNoframe();
+    if (!l.length) { box.appendChild(el('p', { class: 'help', text: 'No sites yet. Sites that fail to open full screen can be added from the web view.' })); return; }
+    l.forEach(function (h) {
+      box.appendChild(el('div', { class: 'nfrow', role: 'listitem' }, [el('span', { text: h }), btn('', 'trash', 'danger', function () {
+        save('couch.noframe', getNoframe().filter(function (x) { return x !== h; })); paint();
+      }, 'Remove ' + h)]));
+    });
+  }
+  paint(); wrap.appendChild(box);
+  return wrap;
+}
+
+// ---------- full-screen web view ----------
+var web = { baseLen: 0, url: '', t5: null, t6: null, t12: null, frame: null, wired: false };
+function webTimers() { clearTimeout(web.t5); clearTimeout(web.t6); clearTimeout(web.t12); web.t5 = web.t6 = web.t12 = null; }
+function webBarShow(on) {
+  var bar = $('webBar'); clearTimeout(web.t6); web.t6 = null;
+  bar.hidden = !on; $('webCorner').hidden = on;
+  if (on) web.t6 = setTimeout(function () { webBarShow(false); }, 6000);
+  else if (!$('webCorner').hidden) $('webCorner').classList.add('dim');
+}
+function webBarPoke() { if (!$('webBar').hidden) { clearTimeout(web.t6); web.t6 = setTimeout(function () { webBarShow(false); }, 6000); } }
+function webArm() {
+  // fresh page: corner button fully visible for 5 s, refusal pill for 12 s
+  clearTimeout(web.t5); clearTimeout(web.t12);
+  var c = $('webCorner'); c.classList.remove('dim');
+  web.t5 = setTimeout(function () { c.classList.add('dim'); }, 5000);
+  $('webPill').hidden = false;
+  web.t12 = setTimeout(function () { $('webPill').hidden = true; }, 12000);
+}
+// Back to the previous Couch view. Pages inside the frame add joint-history entries
+// (links, reload), so step back over those too.
+function webBack() {
+  var added = Math.max(0, history.length - web.baseLen);
+  if (history.length - added <= 1) { location.hash = '#home'; return; }
+  history.go(-(added + 1));
+}
+function webToSafari(remember) {
+  var u = web.url; if (!u) return;
+  if (remember) addNoframe(normHost(u));
+  window.open(u, '_blank', 'noopener');
+  if (remember) webBack();
+}
+function webLoad() {
+  var host = $('webHost'); clear(host);
+  var f = document.createElement('iframe');
+  f.id = 'webFrame';
+  f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-presentation allow-orientation-lock allow-pointer-lock');
+  f.setAttribute('allow', 'autoplay; fullscreen; encrypted-media; picture-in-picture');
+  f.setAttribute('allowfullscreen', '');
+  f.setAttribute('title', normHost(web.url) || 'Website');
+  host.appendChild(f); web.frame = f;
+  f.src = web.url;
+  webArm();
+}
+function wireWeb() {
+  $('webCorner').appendChild(icon('menu'));
+  $('webCorner').addEventListener('click', function () { webBarShow(true); });
+  var pill = $('webPill');
+  pill.appendChild(el('span', { text: 'Blank page? This site may not allow full screen here.' }));
+  pill.appendChild(el('button', { type: 'button', class: 'wb', text: 'Open in Safari instead', on: { click: function () { webToSafari(true); } } }));
+  var bar = $('webBar');
+  function wb(label, ic, fn, aria) {
+    var b = el('button', { type: 'button', class: 'wb', 'aria-label': aria || label, on: { click: function () { fn(); webBarPoke(); } } });
+    if (ic) b.appendChild(icon(ic));
+    if (label) b.appendChild(document.createTextNode(label));
+    return b;
+  }
+  bar.appendChild(wb('Home', 'home', function () { location.hash = '#home'; }));
+  bar.appendChild(wb('Back', 'back', webBack));
+  bar.appendChild(wb('Reload', 'fwd', function () { if (web.frame) { web.frame.src = web.url; webArm(); } }));
+  bar.appendChild(wb('Open in Safari', 'ext', function () { webToSafari(false); }));
+  bar.appendChild(wb('Always open this site in Safari', '', function () { webToSafari(true); }));
+  bar.appendChild(el('span', { class: 'whost', id: 'webHostName' }));
+  bar.appendChild(wb('', 'close', function () { webBarShow(false); }, 'Close bar'));
+  ['pointerdown', 'focusin', 'keydown'].forEach(function (n) { bar.addEventListener(n, webBarPoke); });
+  document.addEventListener('keydown', function (e) {
+    if (webActive && (e.key === 'Escape' || e.key === 'Esc')) { e.preventDefault(); webBarShow($('webBar').hidden); }
+  });
+}
+function startWeb() {
+  if (!state.web) {
+    var u = ''; try { u = sessionStorage.getItem('couch.weburl') || ''; } catch (e) {}
+    u = safeUrl(u); if (u) state.web = { url: u };
+  }
+  if (!state.web) { location.replace('#home'); return false; }
+  web.url = state.web.url; webActive = true; web.baseLen = history.length;
+  $('webView').hidden = false;
+  $('webHostName').textContent = normHost(web.url);
+  webBarShow(false);
+  webLoad();
+  syncWake();
+  return true;
+}
+function stopWeb() {
+  if (!webActive && !web.frame) return;
+  webActive = false; webTimers();
+  if (web.frame) { try { web.frame.src = 'about:blank'; } catch (e) {} if (web.frame.parentNode) web.frame.parentNode.removeChild(web.frame); web.frame = null; }
+  $('webView').hidden = true; $('webBar').hidden = true; $('webPill').hidden = true; $('webCorner').hidden = false;
+  syncWake();
+}
+
 // ---------- router ----------
 function render() {
   var name = (location.hash || '#home').slice(1);
-  if (name !== 'player' && !VIEWS[name]) name = 'home';
+  if (name !== 'player' && name !== 'web' && !VIEWS[name]) name = 'home';
   var main = $('view'), pv = $('playerView');
   if (name === 'player' && !state.current) { location.replace('#home'); return; }
-  document.documentElement.classList.toggle('playing', name === 'player'); bgSync();
-  if (name === 'player' && amb.on) wakeAmbient();
+  if (name !== 'web') stopWeb();
+  document.documentElement.classList.toggle('playing', name === 'player' || name === 'web');
+  document.documentElement.classList.toggle('webing', name === 'web'); bgSync();
+  if ((name === 'player' || name === 'web') && amb.on) wakeAmbient();
   idleReset();
+  if (name === 'web') {
+    stopPlayer(); pv.hidden = true; main.hidden = true; $('hint').textContent = '';
+    if (!startWeb()) { document.documentElement.classList.remove('playing', 'webing'); bgSync(); }
+    return;
+  }
   if (name === 'player') {
     if (!state.current) { location.replace('#home'); return; }
     main.hidden = true; pv.hidden = false; $('hint').textContent = '';
@@ -1284,12 +1481,14 @@ function onMic() {
 
 // ---------- init ----------
 function init() {
-  seedStarter();
+  window.siteRoute = siteRoute; // pure routing decision, exposed for tests
+  seedStarter(); migrate7();
   $('micBtn').appendChild(icon('mic'));
   $('cmd').addEventListener('submit', function (e) { e.preventDefault(); run($('cmdInput').value); $('cmdInput').blur(); });
   $('micBtn').addEventListener('click', onMic);
   applySize();
   wirePlayer();
+  wireWeb();
   wireAmbient();
   window.addEventListener('hashchange', render);
   document.addEventListener('visibilitychange', bgSync);
