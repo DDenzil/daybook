@@ -7,6 +7,7 @@ import { patchMaterial } from '../core/materials.js';
 import { softSprite } from '../core/noise.js';
 import { mulberry } from '../env/seabed.js';
 import { PathAgent } from '../sim/obstacles.js';
+import { mantaMethods } from './manta.js';
 
 const tmpV2 = new THREE.Vector3(), tmpV = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpS = new THREE.Vector3(1, 1, 1), tmpM = new THREE.Matrix4();
 const headingOf = (dx, dz) => Math.atan2(-dx, -dz);
@@ -66,7 +67,7 @@ export class Marine {
     this.ctx = ctx;
     this.group = new THREE.Group();
     this.schools = []; this.residents = []; this.turtles = [];
-    this.sightings = { whaleshark: null, whale: null, bluewhale: null, hammerheads: null, dolphins: null, flyingfish: null };
+    this.sightings = { whaleshark: null, whale: null, bluewhale: null, hammerheads: null, dolphins: null, flyingfish: null, manta: null };
     this.podCentre = new THREE.Object3D();
     this.ffCentre = new THREE.Object3D();      // camera anchor that rides along with the shoal
     this.time = 0;
@@ -156,6 +157,7 @@ export class Marine {
     flatten(this.bluewhale).forEach((m) => { m.material = bodyWave(m.material, { axis: 'y', head: -12.4, tail: 12.1, amp: 0.55, k: 0.24, speed: 0.2 }); });
     this.bluewhale.visible = false; this.group.add(this.bluewhale);
     this.blueBlowhole = findNode(this.bluewhale, 'blowhole');
+    this.buildManta();
     const hh = await assets.get('hammerhead');
     const nH = { phone: 3, pc: 4, plus: 5 }[quality.tierName] || 4;
     this.hammers = [];
@@ -283,7 +285,7 @@ export class Marine {
     return true;
   }
 
-  target(name) { return name === 'whale' ? this.whale : name === 'bluewhale' ? this.bluewhale : name === 'hammerheads' ? this.hammers[0] : name === 'flyingfish' ? this.ffCentre : name === 'dolphins' ? this.podCentre : this.whaleshark; }
+  target(name) { return name === 'manta' ? this.manta : name === 'whale' ? this.whale : name === 'bluewhale' ? this.bluewhale : name === 'hammerheads' ? this.hammers[0] : name === 'flyingfish' ? this.ffCentre : name === 'dolphins' ? this.podCentre : this.whaleshark; }
 
   // ---------------------------------------------------------------- update
   update(dt, t, waves) {
@@ -402,6 +404,7 @@ export class Marine {
     if (this.sightings.whale) { const p = this.whale.position; out.push({ x: p.x, y: p.y, z: p.z, r: 9, owner: 'whale' }); }
     if (this.sightings.bluewhale) { const p = this.bluewhale.position; out.push({ x: p.x, y: p.y, z: p.z, r: 14, owner: 'bluewhale' }); }
     if (this.sightings.whaleshark) for (const m of this.sightings.whaleshark.members) { const p = m.sh.position; out.push({ x: p.x, y: p.y, z: p.z, r: 6, owner: 'whaleshark' }); }
+    if (this.sightings.manta) { const p = this.manta.position; out.push({ x: p.x, y: p.y, z: p.z, r: 3.6, owner: 'manta' }); }
     if (this.sightings.dolphins) { const p = this.podCentre.position; out.push({ x: p.x, y: -2, z: p.z, r: 5, owner: 'dolphins' }); }
     return out;
   }
@@ -481,6 +484,7 @@ export class Marine {
       if (a.done) { s.whale = null; this.whale.visible = false; }
     }
     this.updateBlue(dt, t, waves);
+    this.updateManta(dt, t, waves);
     this.updateHammers(dt, t, waves);
     // blow spray
     if (this.blowT >= 0 && this.blowhole) {
@@ -1187,4 +1191,4 @@ export class Marine {
   }
   catchFish(i) { const f = this.ff[i]; f.caught = true; f.landed = true; f.maxG = 0; }
 }
-
+Object.assign(Marine.prototype, mantaMethods);

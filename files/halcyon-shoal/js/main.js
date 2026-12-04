@@ -82,7 +82,7 @@ async function boot() {
   // placeholders until stage 2 arrives
   const idle = { root: new THREE.Group(), pos: new THREE.Vector3(), state: 'IDLE', status: () => 'Loading…', trigger: () => false, update() {}, foamSpots: () => [], heading: 0, yaw: 0 };
   ctx.vessel = idle; ctx.heli = { ...idle, root: new THREE.Group() };
-  ctx.marine = { sightings: {}, spawnWhaleShark: () => false, spawnWhale: () => false, spawnBlueWhale: () => false, spawnHammerheads: () => false, update() {}, target: () => new THREE.Object3D() };
+  ctx.marine = { sightings: {}, spawnWhaleShark: () => false, spawnWhale: () => false, spawnBlueWhale: () => false, spawnHammerheads: () => false, spawnManta: () => false, update() {}, target: () => new THREE.Object3D() };
 
   ctx.onFieldChanged = () => {
     ctx.seabed.setStructures(ctx.field.structures());
@@ -329,7 +329,7 @@ async function boot() {
     if (sightT < 0) {
       sightT = settings.marine.ambientSightingSeconds * (1.5 + Math.random());
       const r = Math.random();
-      if (r < 0.22) ctx.marine.spawnWhaleShark(); else if (r < 0.36) ctx.marine.spawnWhale(); else if (r < 0.44) ctx.marine.spawnBlueWhale(); else if (r < 0.58) ctx.marine.spawnHammerheads(); else if (r < 0.8) ctx.marine.spawnDolphins(); else ctx.marine.spawnFlyingFish();
+      if (r < 0.22) ctx.marine.spawnWhaleShark(); else if (r < 0.36) ctx.marine.spawnWhale(); else if (r < 0.44) ctx.marine.spawnBlueWhale(); else if (r < 0.58) ctx.marine.spawnHammerheads(); else if (r < 0.76) ctx.marine.spawnDolphins(); else if (r < 0.8) ctx.marine.spawnManta(); else ctx.marine.spawnFlyingFish();
     }
   }, 1000);
 }

@@ -56,7 +56,7 @@ export class AudioSystem {
       snd.setBuffer(buf); snd.setLoop(true); snd.setVolume(type.startsWith('uw') ? 0 : vol); snd.play();
       this.beds.push({ id, type, snd, vol });
     }
-    for (const id of ['heli_distant', 'heli_close', 'osv_engine', 'osv_thrusters', 'osv_hull_water', 'bluewhale_breach_impact', 'bluewhale_breach_exit', 'bluewhale_surface_wash', 'bluewhale_fluke_drip']) this.load(id);   // the breach crash must be decoded before it is needed
+    for (const id of ['heli_distant', 'heli_close', 'osv_engine', 'osv_thrusters', 'osv_hull_water', 'bluewhale_breach_impact', 'bluewhale_breach_exit', 'bluewhale_surface_wash', 'bluewhale_fluke_drip', 'manta_bellyflop']) this.load(id);   // the breach crash must be decoded before it is needed
   }
 
   async load(id) {

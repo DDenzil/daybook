@@ -8,7 +8,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const smooth = (x) => x * x * (3 - 2 * x);
 const clamp = THREE.MathUtils.clamp;
 const ZERO = V(0, 0, 0);
-const MARINE_KINDS = ['whaleshark', 'whale', 'bluewhale', 'hammerheads', 'dolphins', 'flyingfish'];
+const MARINE_KINDS = ['whaleshark', 'whale', 'bluewhale', 'hammerheads', 'dolphins', 'flyingfish', 'manta'];
 
 // Camera move per scene. keys / looks are offsets from the anchor (a world point, or a moving object).
 // Return null to skip the scene (e.g. an animal that could not be spawned).
@@ -352,7 +352,7 @@ export class GuidedTour {
   // ------------------------------------------------------------ helpers for scenes
   pos(obj) { return obj ? obj.getWorldPosition(new THREE.Vector3()) : ZERO; }
   spawn(kind) {
-    const m = this.ctx.marine, fn = { whaleshark: 'spawnWhaleShark', whale: 'spawnWhale', bluewhale: 'spawnBlueWhale', hammerheads: 'spawnHammerheads', dolphins: 'spawnDolphins', flyingfish: 'spawnFlyingFish' }[kind];
+    const m = this.ctx.marine, fn = { whaleshark: 'spawnWhaleShark', whale: 'spawnWhale', bluewhale: 'spawnBlueWhale', hammerheads: 'spawnHammerheads', dolphins: 'spawnDolphins', flyingfish: 'spawnFlyingFish', manta: 'spawnManta' }[kind];
     if (m[fn]) m[fn]();
     return !!(m.sightings && m.sightings[kind]);
   }

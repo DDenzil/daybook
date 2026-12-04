@@ -84,6 +84,7 @@ export class HUD {
     $('ev-shark').addEventListener('click', () => sighting('whaleshark', c.marine.spawnWhaleShark));
     $('ev-whale').addEventListener('click', () => sighting('whale', c.marine.spawnWhale));
     $('ev-blue').addEventListener('click', () => sighting('bluewhale', c.marine.spawnBlueWhale));
+    $('ev-manta').addEventListener('click', () => sighting('manta', c.marine.spawnManta));
     $('ev-hammer').addEventListener('click', () => sighting('hammerheads', c.marine.spawnHammerheads));
     $('ev-dolphin').addEventListener('click', () => sighting('dolphins', c.marine.spawnDolphins));
     $('ev-flyfish').addEventListener('click', () => sighting('flyingfish', c.marine.spawnFlyingFish));
@@ -298,6 +299,13 @@ export class HUD {
       sh.camDist = dist;
       c.rig.follow(c.marine.ffCentre, new THREE.Vector3(sh.side.x * sh.camSide * dist, sh.camUp, sh.side.z * sh.camSide * dist));
       $('follow-text').textContent = 'Following the flying fish';
+      return;
+    }
+    if (kind === 'manta' && c.marine.sightings.manta) {   // a wide, flat animal: from slightly above and behind
+      const mt = c.marine.sightings.manta, o = c.marine.manta, d = mt.agent.dir, p0 = o.getWorldPosition(new THREE.Vector3());
+      c.camera.position.set(p0.x - d.x * 13, Math.min(p0.y + 5.5, -2), p0.z - d.z * 13);
+      c.rig.controls.target.copy(p0); c.rig.follow(o);
+      $('follow-text').textContent = 'Following the manta ray';
       return;
     }
     const obj = c.marine.target(kind); if (!obj) return;
