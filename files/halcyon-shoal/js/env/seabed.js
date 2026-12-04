@@ -4,6 +4,9 @@ import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { patchMaterial } from '../core/materials.js';
 import { findNode, bakedMeshes } from '../core/assets.js';
+import { simplifyGeometry, cullInstances } from '../core/lod.js';
+
+const _pv = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _fr = new THREE.Frustum();
 
 export class Seabed {
   constructor(ctx) {
@@ -51,7 +54,23 @@ export class Seabed {
     this.center.set(cx, cz);
   }
 
+  // draw only the props / grass blades that are in view and inside the fog distance (the far ones as a simplified mesh)
+  cullProps(camera) {
+    const ctx = this.ctx, under = ctx.underwater && ctx.underwater.active;
+    const meshes = [...(this.props || []), ...(this.grass ? [this.grass] : [])];
+    if (!under) { for (const m of meshes) { m.visible = false; if (m.userData.far) m.userData.far.visible = false; } return; }
+    camera.updateMatrixWorld();
+    _pv.multiplyMatrices(camera.projectionMatrix, _inv.copy(camera.matrixWorld).invert()); _fr.setFromProjectionMatrix(_pv);
+    const tier = ctx.quality.tierName, maxD = Math.sqrt(Math.log(50)) / CONFIG.fogBelowDensity * ({ phone: 0.8, pc: 1, plus: 1.05 }[tier] || 1);
+    const K = 540 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), nearPx = 60 * ({ phone: 2.5, pc: 1, plus: 0.7 }[tier] || 1);
+    for (const m of meshes) {
+      const u = m.userData; if (!u.master) continue;
+      cullInstances({ master: u.master, n: u.n, geoR: u.geoR, planes: _fr.planes, cam: camera.position, maxD, nearPx, K, near: m, far: u.far || null });
+    }
+  }
+
   update(camera) {
+    this.cullProps(camera);
     const snap = 40;
     const cx = Math.round(camera.position.x / snap) * snap, cz = Math.round(camera.position.z / snap) * snap;
     if (cx !== this.center.x || cz !== this.center.y) this.rebuild(cx, cz);
@@ -61,7 +80,7 @@ export class Seabed {
   async scatter(assets, sites, count) {
     const g = await assets.get('seabed_props');
     const variants = ['rock_0', 'rock_1', 'rock_2', 'coral_0', 'coral_1', 'sponge_0'].map((n) => findNode(g.scene, n)).filter(Boolean);
-    if (this.props) { this.props.forEach((m) => this.group.remove(m)); }
+    if (this.props) { this.props.forEach((m) => { this.group.remove(m); if (m.userData.far) this.group.remove(m.userData.far); }); }
     this.props = [];
     const per = Math.ceil(count / Math.max(1, sites.length));
     for (const v of variants) {
@@ -84,7 +103,16 @@ export class Seabed {
         });
         im.count = k;
         im.instanceMatrix.needsUpdate = true;
-        im.computeBoundingSphere();
+        // static instances: keep the originals and refill the visible ones every frame (near mesh, or a simplified far copy)
+        const g = im.geometry; g.computeBoundingSphere();
+        im.userData.master = im.instanceMatrix.array.slice(0, k * 16); im.userData.n = k; im.userData.geoR = g.boundingSphere.radius + g.boundingSphere.center.length();
+        im.frustumCulled = false; im.count = 0; im.visible = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        const tris = (g.index ? g.index.count : g.attributes.position.count) / 3;
+        if (tris > 150) {
+          const imf = new THREE.InstancedMesh(simplifyGeometry(g, Math.max(0.06, 40 / tris)), src.material, Math.max(1, k));
+          imf.receiveShadow = true; imf.frustumCulled = false; imf.count = 0; imf.visible = false; imf.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+          im.userData.far = imf; this.group.add(imf);
+        }
         this.group.add(im); this.props.push(im);
       }
     }
@@ -119,7 +147,9 @@ export class Seabed {
         }
       }
     }
-    im.count = k; im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere();
+    im.count = k; im.instanceMatrix.needsUpdate = true;
+    im.userData.master = im.instanceMatrix.array.slice(0, k * 16); im.userData.n = k; im.userData.geoR = 0.75;
+    im.frustumCulled = false; im.count = 0; im.visible = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.grass = im; this.group.add(im);
   }
 }

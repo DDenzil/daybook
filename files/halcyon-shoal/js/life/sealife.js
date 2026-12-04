@@ -9,6 +9,13 @@ import { patchMaterial } from '../core/materials.js';
 import { mulberry } from '../env/seabed.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
+const _pv = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _fr = new THREE.Frustum();
+const CELL = 12;           // metres: chunk edge for culling and LOD selection
+// LOD switch points as the object's apparent radius in pixels (1080 px reference screen): below the last one it is not drawn
+const LOD_PX = [70, 28, 10, 3.5, 2.4];
+const SHARE_LOD = 2;       // from this LOD on, all variants of a species share one mesh
+// per-species multiplier on those thresholds (small, high-detail-per-pixel things switch earlier or later)
+const LOD_Q = { star: 1, urchin: 1, fish: 0.45 };
 const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpQ2 = new THREE.Quaternion(), tmpS = new THREE.Vector3(), tmpP = new THREE.Vector3(), tmpN = new THREE.Vector3(), tmpC = new THREE.Color();
 
 // ---------------------------------------------------------------- geometry helpers
@@ -27,37 +34,53 @@ function part(geo, { matrix, tint = [1, 1, 1], tip, h = 1 } = {}) {
 }
 export const orient = (from, to, pos) => new THREE.Matrix4().compose(pos, new THREE.Quaternion().setFromUnitVectors(from, to.clone().normalize()), new THREE.Vector3(1, 1, 1));
 
-// recursive branching: depth-first list of tapered tubes
-function branching(rnd, o) {
-  const parts = [];
+// recursive branching: depth-first list of tapered tubes. The random layout is drawn ONCE into a spec (same random
+// sequence as before, so level 0 is unchanged); lower LODs are built from the same spec with fewer sides, no polyp caps
+// and the finest branch generations cut away, so the silhouette stays the same across LOD switches.
+function branchSpec(rnd, o) {
+  const nodes = [];
   const grow = (base, dir, len, rad, depth) => {
-    const tube = new THREE.CylinderGeometry(rad * 0.62, rad, len, 5, 1, true);
-    tube.translate(0, len / 2, 0);
-    const m = orient(UP, dir, base);
     const top = base.clone().addScaledVector(dir, len);
-    const k = Math.min(1, top.y / o.h);
-    parts.push(part(tube, { matrix: m, tint: o.base, tip: o.tip, h: Math.max(0.01, 1) }));   // tip tint by absolute height (below)
+    const node = { base, dir, len, rad, depth, top, leaf: depth === 0 };
+    nodes.push(node);
     if (depth > 0) {
       const n = depth === o.depth ? o.trunkKids : 2 + (rnd() < 0.5 ? 1 : 0);
       for (let i = 0; i < n; i++) {
         const d = dir.clone().add(new THREE.Vector3((rnd() - 0.5) * o.spread, (rnd() - 0.3) * o.spread * 0.4 + o.lift, (rnd() - 0.5) * o.spread)).normalize();
         grow(top, d, len * (0.62 + rnd() * 0.18), rad * 0.66, depth - 1);
       }
-    } else {   // rounded polyp tip
-      const cap = new THREE.IcosahedronGeometry(rad * 0.7, 0); cap.translate(top.x, top.y, top.z);
-      parts.push(part(cap, { tint: o.tip }));
     }
-    void k;
   };
   grow(new THREE.Vector3(0, -0.02, 0), UP.clone(), o.len, o.rad, o.depth);
+  return nodes;
+}
+// lod: { sides, cut (generations removed from the tips), caps (polyp tip blobs) }
+function branchGeo(nodes, o, lod = { sides: 5, cut: 0, caps: true }) {
+  const parts = [];
+  const lastKept = lod.cut;      // generations below this are dropped (depth counts down to 0 at the twig tips)
+  for (const nd of nodes) {
+    if (nd.depth < lastKept) continue;
+    const isTip = nd.leaf || nd.depth === lastKept;
+    const grow = isTip && lod.cut > 0 ? 1 + 0.32 * lod.cut : 1;     // stubs stand in for the dropped twigs
+    const len = nd.len * grow, rad = nd.rad * (isTip && lod.cut > 0 ? 1.18 : 1);
+    const tube = new THREE.CylinderGeometry(rad * 0.62, rad, len, lod.sides, 1, true);
+    tube.translate(0, len / 2, 0);
+    parts.push(part(tube, { matrix: orient(UP, nd.dir, nd.base), tint: o.base, tip: o.tip, h: 1 }));
+    if (isTip && lod.caps) {
+      const top = nd.base.clone().addScaledVector(nd.dir, len);
+      const cap = new THREE.IcosahedronGeometry(nd.rad * 0.7, 0); cap.translate(top.x, top.y, top.z);
+      parts.push(part(cap, { tint: o.tip }));
+    }
+  }
   return mergeGeometries(parts);
 }
+const BR_LODS = [{ sides: 5, cut: 0, caps: true }, { sides: 4, cut: 0, caps: false }, { sides: 3, cut: 1, caps: false }, { sides: 3, cut: 2, caps: false }];
+function branching(rnd, o) { const sp = branchSpec(rnd, o); return BR_LODS.map((l) => branchGeo(sp, o, l)); }
 
-function boulderGeo(rnd, ridges, detail = 4) {
+function boulderGeo(ph, ridges, detail = 4) {
   let g = new THREE.IcosahedronGeometry(0.5, detail);
   g.deleteAttribute('normal'); g.deleteAttribute('uv'); g = mergeVertices(g, 1e-4);
   const p = g.attributes.position, col = new Float32Array(p.count * 3), v = new THREE.Vector3();
-  const ph = rnd() * 6;
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i).normalize();
     // brain-like meanders: contours of a warped field
@@ -74,9 +97,10 @@ function boulderGeo(rnd, ridges, detail = 4) {
   g.computeVertexNormals();
   return g.toNonIndexed();
 }
+// one random phase, several resolutions of the same dome (the groove pattern is a function of position, so it matches)
+const boulderLods = (rnd, ridges, details) => { const ph = rnd() * 6; return details.map((d) => boulderGeo(ph, ridges, d)); };
 
-function starGeo(rnd) {
-  const A = 40, R = 7;
+function starGeo(A = 40, R = 7) {
   const pos = [], col = [], idx = [];
   const armR = (th) => 0.42 + 0.58 * Math.pow(Math.max(0, Math.cos(th * 2.5)), 1.6);
   pos.push(0, 0.2, 0); col.push(1, 1, 1);
@@ -97,66 +121,84 @@ function starGeo(rnd) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.setIndex(idx); g.computeVertexNormals();
-  void rnd;
   return g.toNonIndexed();
 }
 
-function urchinGeo(rnd) {
-  const body = new THREE.IcosahedronGeometry(0.3, 2);
-  const parts = [part(body, { tint: [0.55, 0.5, 0.55] })];
-  const dirs = new THREE.IcosahedronGeometry(1, 2).attributes.position, seen = new Set(), v = new THREE.Vector3();
+function urchinLods(rnd) {
+  const dirs = new THREE.IcosahedronGeometry(1, 2).attributes.position, seen = new Set(), v = new THREE.Vector3(), sp = [];
   for (let i = 0; i < dirs.count; i++) {
     v.fromBufferAttribute(dirs, i).normalize();
     if (v.y < -0.35) continue;
     const key = v.toArray().map((x) => x.toFixed(3)).join(); if (seen.has(key)) continue; seen.add(key);
-    const len = 0.5 + rnd() * 0.35;
-    const cone = new THREE.ConeGeometry(0.028, len, 4, 1, true); cone.translate(0, len / 2, 0);
-    parts.push(part(cone, { matrix: orient(UP, v.clone(), v.clone().multiplyScalar(0.27)), tint: [0.7, 0.65, 0.7], tip: [1.25, 1.2, 1.25], h: 1 }));
+    sp.push({ v: v.clone(), len: 0.5 + rnd() * 0.35 });
   }
-  return mergeGeometries(parts);
+  // [body detail, keep every nth spine, spine width factor]
+  return [[2, 1, 1], [1, 2, 1.4], [1, 4, 1.8], [1, 0, 1]].map(([bd, step, wf]) => {
+    const parts = [part(new THREE.IcosahedronGeometry(0.3, bd), { tint: [0.55, 0.5, 0.55] })];
+    if (step) sp.forEach((q, i) => {
+      if (i % step) return;
+      const cone = new THREE.ConeGeometry(0.028 * wf, q.len, 4, 1, true); cone.translate(0, q.len / 2, 0);
+      parts.push(part(cone, { matrix: orient(UP, q.v.clone(), q.v.clone().multiplyScalar(0.27)), tint: [0.7, 0.65, 0.7], tip: [1.25, 1.2, 1.25], h: 1 }));
+    });
+    return mergeGeometries(parts);
+  });
 }
 
-function anemoneGeo(rnd) {
-  const parts = [];
-  const col = new THREE.CylinderGeometry(0.065, 0.09, 0.15, 10, 1, true); col.translate(0, 0.075, 0);
-  parts.push(part(col, { tint: [0.55, 0.5, 0.5] }));
-  const disc = new THREE.CylinderGeometry(0.17, 0.07, 0.04, 12); disc.translate(0, 0.16, 0);
-  parts.push(part(disc, { tint: [0.7, 0.65, 0.65] }));
-  const rings = [[0.04, 8, 0.12], [0.09, 15, 0.25], [0.14, 22, 0.4]];
+function anemoneLods(rnd) {
+  // draw the tentacle layout once (same random sequence as always), then build several resolutions from it
+  const rings = [[0.04, 8, 0.12], [0.09, 15, 0.25], [0.14, 22, 0.4]], tents = [];
   for (const [rr, n, lean] of rings) for (let i = 0; i < n; i++) {
     const a = i / n * Math.PI * 2 + rnd() * 0.2, len = 0.26 + rnd() * 0.08;
-    const t = new THREE.CylinderGeometry(0.005, 0.02, len, 4, 4, true); t.translate(0, len / 2, 0);
     const bend = new THREE.Vector3(Math.cos(a) * (lean + rnd() * 0.2), 1, Math.sin(a) * (lean + rnd() * 0.2));
-    const pp = t.attributes.position;
-    for (let k = 0; k < pp.count; k++) { const y = pp.getY(k) / len; pp.setX(k, pp.getX(k) + y * y * len * 0.25 * Math.cos(a)); pp.setZ(k, pp.getZ(k) + y * y * len * 0.25 * Math.sin(a)); }
-    const tip = new THREE.IcosahedronGeometry(0.014, 0); tip.translate(0, len, 0);
-    const m = orient(UP, bend, new THREE.Vector3(Math.cos(a) * rr, 0.17, Math.sin(a) * rr));
-    parts.push(part(t, { matrix: m, tint: [0.62, 0.62, 0.62], tip: [1.0, 1.0, 1.0], h: len }));
-    parts.push(part(tip, { matrix: m, tint: [1.25, 1.2, 1.1] }));
+    tents.push({ a, len, bend, rr });
   }
-  return mergeGeometries(parts);
+  // [column sides, disc sides, tentacle: keep every nth, width factor, radial sides, height segments, tip blob]
+  const L = [[10, 12, 1, 1, 4, 2, true], [7, 9, 2, 1.45, 3, 2, false], [6, 7, 4, 2.2, 3, 1, false], [6, 6, 0, 1, 3, 1, false]];
+  return L.map(([cs, ds, step, wf, sides, hs, tipB]) => {
+    const parts = [];
+    const col = new THREE.CylinderGeometry(0.065, 0.09, 0.15, cs, 1, true); col.translate(0, 0.075, 0);
+    parts.push(part(col, { tint: [0.55, 0.5, 0.5] }));
+    const disc = new THREE.CylinderGeometry(0.17, 0.07, 0.04, ds); disc.translate(0, 0.16, 0);
+    parts.push(part(disc, { tint: [0.7, 0.65, 0.65] }));
+    if (step) tents.forEach((q, i) => {
+      if (i % step) return;
+      const t = new THREE.CylinderGeometry(0.005 * wf, 0.02 * wf, q.len, sides, hs, true); t.translate(0, q.len / 2, 0);
+      const pp = t.attributes.position;
+      for (let k = 0; k < pp.count; k++) { const y = pp.getY(k) / q.len; pp.setX(k, pp.getX(k) + y * y * q.len * 0.25 * Math.cos(q.a)); pp.setZ(k, pp.getZ(k) + y * y * q.len * 0.25 * Math.sin(q.a)); }
+      const m = orient(UP, q.bend, new THREE.Vector3(Math.cos(q.a) * q.rr, 0.17, Math.sin(q.a) * q.rr));
+      parts.push(part(t, { matrix: m, tint: [0.62, 0.62, 0.62], tip: [1.0, 1.0, 1.0], h: q.len }));
+      if (tipB) { const tip = new THREE.OctahedronGeometry(0.016, 0); tip.translate(0, q.len, 0); parts.push(part(tip, { matrix: m, tint: [1.25, 1.2, 1.1] })); }
+    });
+    return mergeGeometries(parts);
+  });
 }
 
-function spongeGeo(rnd) {
-  const parts = [];
-  const n = 5;
+function spongeLods(rnd) {
+  const n = 5, tubes = [];
   for (let i = 0; i < n; i++) {
     const a = i / n * 6.28 + rnd(), r = i === 0 ? 0 : 0.12 + rnd() * 0.06, h = 0.4 + rnd() * 0.5, w = 0.045 + rnd() * 0.03;
-    const tube = new THREE.CylinderGeometry(w * 1.0, w * 1.35, h, 9, 1, true); tube.translate(Math.cos(a) * r, h / 2 - 0.02, Math.sin(a) * r);
-    const lean = new THREE.Vector3((rnd() - 0.5) * 0.3, 1, (rnd() - 0.5) * 0.3);
-    parts.push(part(tube, { matrix: orient(UP, lean, new THREE.Vector3()), tint: [0.78, 0.78, 0.78], tip: [1.05, 1.05, 1.05], h: 0.7 }));
-    const inner = new THREE.CylinderGeometry(w * 0.7, w * 0.7, h * 0.9, 9, 1, true); inner.scale(1, 1, 1); inner.translate(Math.cos(a) * r, h * 0.55 - 0.02, Math.sin(a) * r);
-    parts.push(part(inner, { matrix: orient(UP, lean, new THREE.Vector3()), tint: [0.4, 0.4, 0.4] }));
+    tubes.push({ a, r, h, w, lean: new THREE.Vector3((rnd() - 0.5) * 0.3, 1, (rnd() - 0.5) * 0.3) });
   }
-  return mergeGeometries(parts);
+  return [[9, true], [6, true], [4, false]].map(([sides, inner]) => {
+    const parts = [];
+    for (const { a, r, h, w, lean } of tubes) {
+      const tube = new THREE.CylinderGeometry(w * 1.0, w * 1.35, h, sides, 1, true); tube.translate(Math.cos(a) * r, h / 2 - 0.02, Math.sin(a) * r);
+      parts.push(part(tube, { matrix: orient(UP, lean, new THREE.Vector3()), tint: [0.78, 0.78, 0.78], tip: [1.05, 1.05, 1.05], h: 0.7 }));
+      if (inner) {
+        const ig = new THREE.CylinderGeometry(w * 0.7, w * 0.7, h * 0.9, sides, 1, true); ig.translate(Math.cos(a) * r, h * 0.55 - 0.02, Math.sin(a) * r);
+        parts.push(part(ig, { matrix: orient(UP, lean, new THREE.Vector3()), tint: [0.4, 0.4, 0.4] }));
+      }
+    }
+    return mergeGeometries(parts);
+  });
 }
 
 // Fish, head toward +z. o: body width/height/half-length, tail and dorsal size, and a colour pattern fn(nx, ny, nz) where
 // ny is -1 belly .. 1 back and nz is -1 tail .. 1 snout. Species are variations on this one lens-shaped body.
-function fishGeo(o = {}) {
+function fishGeo(o = {}, seg = [12, 8]) {
   const { w = 0.2, h = 0.3, l = 0.36, tail = 1, tailSpan = 0.26, dorsal = 1, dh = 0.2, pat = null, tailCol = [0.9, 0.9, 0.9], fin = [0.95, 0.95, 0.95], taper = 0.55 } = o;
   const parts = [];
-  const body = new THREE.SphereGeometry(0.5, 12, 8); body.scale(w, h, l * 2);
+  const body = new THREE.SphereGeometry(0.5, seg[0], seg[1]); body.scale(w, h, l * 2);
   body.deleteAttribute('uv');
   const bp = body.attributes.position, bc = new Float32Array(bp.count * 3);
   for (let i = 0; i < bp.count; i++) {
@@ -227,11 +269,11 @@ const blob = (r, x, y, z, sx, sy, sz, tint, detail = 1) => {
   return part(g, { tint });
 };
 
-function tableGeo(rnd) {
-  const parts = [], rings = 4, A = 22;
-  const stem = new THREE.CylinderGeometry(0.05, 0.09, 0.3, 6, 1, true); stem.translate(0, 0.13, 0);
+function tableGeo(ph, rings = 4, A = 22, stemSides = 6) {
+  const parts = [];
+  const stem = new THREE.CylinderGeometry(0.05, 0.09, 0.3, stemSides, 1, true); stem.translate(0, 0.13, 0);
   parts.push(part(stem, { tint: [0.6, 0.6, 0.6] }));
-  const pos = [], col = [], idx = [], ph = rnd() * 6;
+  const pos = [], col = [], idx = [];
   pos.push(0, 0.3, 0); col.push(0.65, 0.65, 0.65);
   for (let r = 1; r <= rings; r++) for (let a = 0; a < A; a++) {
     const th = a / A * 6.2832, s = r / rings, rad = 0.85 * s * (1 + 0.12 * Math.sin(th * 5 + ph));
@@ -249,6 +291,8 @@ function tableGeo(rnd) {
   g.setIndex(idx); g.computeVertexNormals(); parts.push(g.toNonIndexed());
   return mergeGeometries(parts);
 }
+
+const tableLods = (rnd) => { const ph = rnd() * 6; return [[4, 22, 6], [3, 14, 5], [2, 10, 4], [1, 8, 3]].map(([r, A, st]) => tableGeo(ph, r, A, st)); };
 
 function rockGeo(rnd, detail) {
   let g = new THREE.IcosahedronGeometry(0.5, detail);
@@ -269,24 +313,25 @@ function rockGeo(rnd, detail) {
 }
 
 // patch of marine growth: barnacle cones, soft mounds and a few worm tubes
-function crustGeo(rnd) {
-  const parts = [];
-  parts.push(blob(0.2, 0, 0.0, 0, 1, 0.16, 1, [0.5, 0.5, 0.48], 1));
-  for (let i = 0; i < 11; i++) {
-    const a = rnd() * 6.283, r = Math.sqrt(rnd()) * 0.3, h = 0.04 + rnd() * 0.07;
-    const c = new THREE.ConeGeometry(0.03 + rnd() * 0.025, h, 6, 1, true); c.translate(Math.cos(a) * r, h / 2, Math.sin(a) * r);
-    parts.push(part(c, { tint: [0.95, 0.92, 0.85], tip: [1.2, 1.15, 1.1], h: 0.09 }));
-  }
-  for (let i = 0; i < 5; i++) {
-    const a = rnd() * 6.283, r = Math.sqrt(rnd()) * 0.27;
-    parts.push(blob(0.05 + rnd() * 0.05, Math.cos(a) * r, 0.04, Math.sin(a) * r, 1, 0.8, 1, i % 2 ? [0.75, 1.0, 0.55] : [1.1, 0.6, 0.45], 1));
-  }
-  for (let i = 0; i < 3; i++) {
-    const a = rnd() * 6.283, r = 0.1 + rnd() * 0.17, h = 0.1 + rnd() * 0.12;
-    const t = new THREE.CylinderGeometry(0.012, 0.016, h, 5, 1, true); t.translate(Math.cos(a) * r, h / 2, Math.sin(a) * r);
-    parts.push(part(t, { tint: [0.8, 0.75, 0.7] }));
-  }
-  return mergeGeometries(parts);
+function crustLods(rnd) {
+  const cones = [], mounds = [], worms = [];
+  for (let i = 0; i < 11; i++) { const a = rnd() * 6.283, r = Math.sqrt(rnd()) * 0.3, h = 0.04 + rnd() * 0.07; cones.push({ a, r, h, rad: 0.03 + rnd() * 0.025 }); }
+  for (let i = 0; i < 5; i++) { const a = rnd() * 6.283, r = Math.sqrt(rnd()) * 0.27; mounds.push({ a, r, rad: 0.05 + rnd() * 0.05 }); }
+  for (let i = 0; i < 3; i++) { const a = rnd() * 6.283, r = 0.1 + rnd() * 0.17, h = 0.1 + rnd() * 0.12; worms.push({ a, r, h }); }
+  // [base blob detail, cone count, cone sides, mound blob detail (-1 none), worms]
+  return [[1, 11, 6, 1, true], [1, 11, 4, 0, false], [0, 6, 4, -1, false]].map(([bd, nc, cs, md, w]) => {
+    const parts = [blob(0.2, 0, 0.0, 0, 1, 0.16, 1, [0.5, 0.5, 0.48], bd)];
+    cones.slice(0, nc).forEach(({ a, r, h, rad }) => {
+      const c = new THREE.ConeGeometry(rad, h, cs, 1, true); c.translate(Math.cos(a) * r, h / 2, Math.sin(a) * r);
+      parts.push(part(c, { tint: [0.95, 0.92, 0.85], tip: [1.2, 1.15, 1.1], h: 0.09 }));
+    });
+    if (md >= 0) mounds.forEach(({ a, r, rad }, i) => parts.push(blob(rad, Math.cos(a) * r, 0.04, Math.sin(a) * r, 1, 0.8, 1, i % 2 ? [0.75, 1.0, 0.55] : [1.1, 0.6, 0.45], md)));
+    if (w) worms.forEach(({ a, r, h }) => {
+      const t = new THREE.CylinderGeometry(0.012, 0.016, h, 5, 1, true); t.translate(Math.cos(a) * r, h / 2, Math.sin(a) * r);
+      parts.push(part(t, { tint: [0.8, 0.75, 0.7] }));
+    });
+    return mergeGeometries(parts);
+  });
 }
 
 function eelGeo() {
@@ -424,6 +469,11 @@ export class SeaLife {
     this.keys = new Set();
     this.tier = ctx.quality.tierName;
     this.mult = { phone: 0.45, pc: 1, plus: 1.5 }[this.tier] || 1;
+    // underwater fog is exp2: beyond the distance where it has swallowed 98 % of the scene nothing is worth drawing
+    this.fogReach = Math.sqrt(Math.log(50)) / CONFIG.fogBelowDensity;
+    this.maxDist = this.fogReach * ({ phone: 0.8, pc: 1, plus: 1.05 }[this.tier] || 1);
+    this.lodBias = { phone: 3, pc: 1, plus: 0.7 }[this.tier] || 1;   // bigger = coarser LODs sooner
+    this.drawn = 0;
     this.t = 0;
     this.lastCheck = -9;
     this.building = false;
@@ -432,23 +482,25 @@ export class SeaLife {
 
   makeAssets() {
     const rnd = mulberry(4242);
+    const bph = this.tier === 'phone' ? [9, 5, 3, 1] : [14, 6, 3, 1];
+    // every species: array of variants, each an array of LODs (index 0 = full detail)
     const G = {
       hard: [branching(rnd, { len: 0.28, rad: 0.065, depth: 3, trunkKids: 3, spread: 1.2, lift: 0.25, base: [0.85, 0.85, 0.85], tip: [1.15, 1.12, 1.0], h: 1 }),
              branching(rnd, { len: 0.22, rad: 0.05, depth: 3, trunkKids: 4, spread: 1.6, lift: 0.05, base: [0.8, 0.8, 0.8], tip: [1.2, 1.2, 1.1], h: 1 })],
       soft: [branching(rnd, { len: 0.34, rad: 0.032, depth: 3, trunkKids: 2, spread: 0.9, lift: 0.3, base: [0.7, 0.7, 0.7], tip: [1.25, 1.25, 1.2], h: 1 })],
-      brain: [boulderGeo(rnd, true, this.tier === 'phone' ? 9 : 14), boulderGeo(rnd, false, 8)],
-      star: [starGeo(rnd)],
-      urchin: [urchinGeo(rnd)],
-      anem: [anemoneGeo(rnd)],
-      sponge: [spongeGeo(rnd)],
-      table: [tableGeo(rnd), tableGeo(rnd)],
-      rock: [rockGeo(rnd, 1), rockGeo(rnd, 1), rockGeo(rnd, 2)],
-      crust: [crustGeo(rnd), crustGeo(rnd)],
-      eel: [eelGeo()],
-      octo: [octoGeo()],
-      fan: [(() => { const g = new THREE.PlaneGeometry(1, 1, 6, 6); g.translate(0, 0.5, 0); return g; })()]
+      brain: [boulderLods(rnd, true, bph), boulderLods(rnd, false, [8, 4, 2, 1])],
+      star: [[[40, 7], [28, 4], [18, 3], [10, 2]].map(([A, R]) => starGeo(A, R))],
+      urchin: [urchinLods(rnd)],
+      anem: [anemoneLods(rnd)],
+      sponge: [spongeLods(rnd)],
+      table: [tableLods(rnd), tableLods(rnd)],
+      rock: [[rockGeo(rnd, 1)], [rockGeo(rnd, 1)], [rockGeo(rnd, 2)]].map((v, i) => { const r2 = mulberry(31 + i); return i === 2 ? [v[0], rockGeo(r2, 1), rockGeo(r2, 0)] : [v[0], rockGeo(r2, 0)]; }),
+      crust: [crustLods(rnd), crustLods(rnd)],
+      eel: [[eelGeo()]],
+      octo: [[octoGeo()]],
+      fan: [[[6, 6], [3, 3], [2, 2]].map(([w, h]) => { const g = new THREE.PlaneGeometry(1, 1, w, h); g.translate(0, 0.5, 0); return g; })]
     };
-    this.geos = G; this.fishG = {}; for (const [k, o] of Object.entries(FISH_DEF)) this.fishG[k] = fishGeo(o);
+    this.geos = G; this.fishG = {}; for (const [k, o] of Object.entries(FISH_DEF)) this.fishG[k] = [[12, 8], [6, 3]].map((sg) => fishGeo(o, sg));
     const fanTex = fanTexture();
     this.mats = {};
     for (const [k, t] of Object.entries(TYPES)) {
@@ -639,37 +691,101 @@ export class SeaLife {
       addFish('reef', anchors[i % anchors.length], sc, rad, (0.3 + rnd() * 0.4) * (rnd() < 0.5 ? -1 : 1), rnd() * 6.283, (rnd() - 0.5) * 2.2, pick(PAL.fish).clone().offsetHSL(0, 0, (rnd() - 0.5) * 0.1));
     }
 
-    // build instanced meshes
+    // ---- chunked, LOD'd instance storage. Every species/variant keeps its instances sorted by spatial cell in plain typed arrays;
+    // each frame the cells that are in view are copied into a few per-LOD InstancedMeshes (see update()), so off-screen and
+    // far-away cells cost nothing and distant ones are drawn with coarser geometry.
     const grp = new THREE.Group(); grp.name = 'sealife-site';
-    const meshes = [];
-    const mkInst = (geo, mat, list, extra) => {
-      if (!list.length) return null;
-      const im = new THREE.InstancedMesh(geo, mat, list.length);
-      list.forEach((o, i) => { im.setMatrixAt(i, o.m); im.setColorAt(i, o.c); });
-      im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true;
-      im.castShadow = false; im.receiveShadow = true;
-      if (extra) extra(im);
-      im.computeBoundingSphere(); im.boundingSphere.radius += 6;
-      grp.add(im); meshes.push(im); return im;
+    const groups = [], recs = [];
+    // one group per species. Variants (different random shapes) only keep their own mesh at the two finest LODs; further out
+    // they share one mesh, which saves draw calls where nobody can tell the shapes apart.
+    const mkGroup = (variantGeos, mat, list, o = {}) => {
+      if (!list.length) return;
+      const n = list.length, gi = groups.length, V = variantGeos.length;
+      const cells = new Map();
+      for (const it of list) {
+        const e = it.m.elements;
+        it.x = e[12]; it.y = e[13]; it.z = e[14];
+        const key = Math.floor((it.x - site.x) / CELL) + ',' + Math.floor(it.y / CELL) + ',' + Math.floor((it.z - site.z) / CELL) + '|' + (it.vi || 0);
+        let c = cells.get(key); if (!c) cells.set(key, c = []); c.push(it);
+      }
+      const mats = new Float32Array(n * 16), cols = new Float32Array(n * 3), orb = o.fish ? new Float32Array(n * 4) : null;
+      const exts = variantGeos.map((gs) => { gs[0].computeBoundingSphere(); return gs[0].boundingSphere.radius + gs[0].boundingSphere.center.length(); });
+      const lodN = Math.max(...variantGeos.map((gs) => gs.length));
+      const g = { variantGeos, mat, n, mats, cols, orb, recs: [], mesh: [], q: o.q ?? 1, lodN };
+      let at = 0;
+      for (const list2 of cells.values()) {
+        const vi = list2[0].vi || 0, ext0 = exts[vi];
+        let cx = 0, cy = 0, cz = 0, sc = 0;
+        for (const it of list2) { cx += it.x; cy += it.y; cz += it.z; sc += it.sc; }
+        const k = list2.length; cx /= k; cy /= k; cz /= k; sc /= k;
+        const rec = { g: gi, vi, lodN: variantGeos[vi].length, start: at, count: k, cx, cy, cz, r: 0, ext: ext0 * sc, lod: -2 };
+        for (const it of list2) {
+          mats.set(it.m.elements, at * 16); cols[at * 3] = it.c.r; cols[at * 3 + 1] = it.c.g; cols[at * 3 + 2] = it.c.b;
+          let pad = ext0 * it.sc * 1.05 + 0.1 * it.sc + 0.15;
+          if (orb) { orb.set(it.orb, at * 4); pad += it.orb[0] * it.sc + Math.abs(it.orb[3]) * it.sc + 0.25 * it.sc + 6; }
+          rec.r = Math.max(rec.r, Math.hypot(it.x - cx, it.y - cy, it.z - cz) + pad);
+          at++;
+        }
+        g.recs.push(rec); recs.push(rec);
+      }
+      // meshes, filled on demand: mesh[lod][slot]
+      for (let l = 0; l < lodN; l++) {
+        g.mesh[l] = [];
+        const slots = l >= SHARE_LOD ? 1 : V;
+        for (let sl = 0; sl < slots; sl++) {
+          const gs = variantGeos[sl], geo = gs[Math.min(l, gs.length - 1)];
+          let gg = geo;
+          if (orb) { gg = geo.clone(); gg.setAttribute('aOrb', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage)); }
+          const im = new THREE.InstancedMesh(gg, mat, n);
+          im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+          im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage);
+          im.castShadow = false; im.receiveShadow = true; im.frustumCulled = false; im.visible = false; im.count = 0;
+          grp.add(im); g.mesh[l].push(im);
+        }
+      }
+      groups.push(g);
     };
     for (const [k, list] of Object.entries(inst)) {
       if (!list.length) continue;
       const variants = this.geos[k];
-      variants.forEach((geo, vi) => mkInst(geo, this.mats[k], list.filter((o) => o.v % variants.length === vi)));
+      for (const it of list) it.vi = it.v % variants.length;
+      mkGroup(variants, this.mats[k], list, { q: LOD_Q[k] ?? 1 });
     }
     for (const sp of Object.keys(this.fishG)) {
       const fl = fish.filter((f) => f.sp === sp); if (!fl.length) continue;
-      const g = this.fishG[sp].clone();
-      const orb = new Float32Array(fl.length * 4);
-      fl.forEach((f, i) => orb.set(f.orb, i * 4));
-      g.setAttribute('aOrb', new THREE.InstancedBufferAttribute(orb, 4));
-      const list = fl.map((f) => ({ m: new THREE.Matrix4().compose(new THREE.Vector3(...f.p), new THREE.Quaternion(), new THREE.Vector3(f.sc, f.sc, f.sc)), c: f.c }));
-      const im = mkInst(g, this.mats.fish, list);
-      im.boundingSphere.radius += 30;
+      const list = fl.map((f) => ({ m: new THREE.Matrix4().compose(new THREE.Vector3(...f.p), new THREE.Quaternion(), new THREE.Vector3(f.sc, f.sc, f.sc)), c: f.c, sc: f.sc, orb: f.orb, vi: 0 }));
+      mkGroup([this.fishG[sp]], this.mats.fish, list, { fish: true, q: LOD_Q.fish });
     }
-    const centre = new THREE.Vector3(site.x, -20, site.z);
+    // site-level bounds for the cheap early-out
+    let sx = 0, sy = 0, sz = 0; for (const r of recs) { sx += r.cx; sy += r.cy; sz += r.cz; }
+    sx /= Math.max(1, recs.length); sy /= Math.max(1, recs.length); sz /= Math.max(1, recs.length);
+    let sr = 0; for (const r of recs) sr = Math.max(sr, Math.hypot(r.cx - sx, r.cy - sy, r.cz - sz) + r.r);
     grp.visible = false;
-    return { group: grp, centre, site, meshes, schools: schoolAnchors.map((a) => ({ a, cool: 0 })), radius: site.kind === 'jacket' ? 220 : 130 };
+    return { group: grp, centre: new THREE.Vector3(sx, sy, sz), site, groups, recs, schools: schoolAnchors.map((a) => ({ a, cool: 0 })), radius: sr };
+  }
+
+  // Copy the instances of every chunk that is in view into the per-LOD meshes of its species
+  refill(g, s) {
+    const slotOf = (l, vi) => (l >= SHARE_LOD ? 0 : vi);
+    const cnt = g.mesh.map((m) => new Int32Array(m.length)), off = g.mesh.map((m) => new Int32Array(m.length));
+    for (const r of g.recs) if (r.lod >= 0) cnt[r.lod][slotOf(r.lod, r.vi)] += r.count;
+    for (const r of g.recs) {
+      if (r.lod < 0) continue;
+      const sl = slotOf(r.lod, r.vi), im = g.mesh[r.lod][sl], o = off[r.lod][sl];
+      im.instanceMatrix.array.set(g.mats.subarray(r.start * 16, (r.start + r.count) * 16), o * 16);
+      im.instanceColor.array.set(g.cols.subarray(r.start * 3, (r.start + r.count) * 3), o * 3);
+      if (g.orb) im.geometry.attributes.aOrb.array.set(g.orb.subarray(r.start * 4, (r.start + r.count) * 4), o * 4);
+      off[r.lod][sl] += r.count;
+    }
+    for (let l = 0; l < g.mesh.length; l++) for (let sl = 0; sl < g.mesh[l].length; sl++) {
+      const im = g.mesh[l][sl], c = cnt[l][sl];
+      im.count = c; im.visible = c > 0;
+      if (!c) continue;
+      for (const at of [im.instanceMatrix, im.instanceColor, g.orb ? im.geometry.attributes.aOrb : null]) {
+        if (!at) continue;
+        at.clearUpdateRanges(); at.addUpdateRange(0, c * at.itemSize); at.needsUpdate = true;
+      }
+    }
   }
 
   update(dt, t, camera) {
@@ -677,17 +793,49 @@ export class SeaLife {
     const c = camera.position;
     scareCam.value.copy(c);
     const uw = this.ctx.underwater && this.ctx.underwater.active;
+    // the sea is opaque from above: nothing down here can be seen, so do no work at all
+    if (!uw) { this.group.visible = false; this.drawn = 0; return; }
+    this.group.visible = true;
+    camera.updateMatrixWorld();
+    _pv.multiplyMatrices(camera.projectionMatrix, _inv.copy(camera.matrixWorld).invert());
+    _fr.setFromProjectionMatrix(_pv);
+    const pl = _fr.planes;
+    const K = 540 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));    // px per metre at 1 m, 1080 px reference height
+    const maxD = this.maxDist, bias = this.lodBias;
+    let drawn = 0;
     for (const s of this.sites) {
-      s.group.visible = Math.hypot(c.x - s.centre.x, c.z - s.centre.z) < s.radius;
-      if (s.group.visible && uw) for (const q of s.schools) {      // whoosh when a school darts away from the camera
+      const sd = Math.hypot(c.x - s.centre.x, c.y - s.centre.y, c.z - s.centre.z);
+      const near = sd < maxD + s.radius;
+      s.group.visible = near;
+      if (!near) { if (s.shown) { for (const r of s.recs) r.lod = -2; for (const g of s.groups) this.refill(g, s); s.shown = false; } continue; }
+      s.shown = true;
+      const dirty = new Set();
+      for (const r of s.recs) {
+        const dx = r.cx - c.x, dy = r.cy - c.y, dz = r.cz - c.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        let lod = -1;
+        if (d - r.r < maxD) {
+          let vis = true;
+          for (let i = 0; i < 6; i++) { const p = pl[i]; if (p.normal.x * r.cx + p.normal.y * r.cy + p.normal.z * r.cz + p.constant < -r.r) { vis = false; break; } }
+          if (vis) {
+            const g = s.groups[r.g], de = Math.max(0.3, d - 0.6 * r.r), rp = r.ext * K / de, q = bias * g.q;
+            if (rp > LOD_PX[4] * q) lod = Math.min(r.lodN - 1, rp > LOD_PX[0] * q ? 0 : rp > LOD_PX[1] * q ? 1 : rp > LOD_PX[2] * q ? 2 : 3);
+            if (de > maxD) lod = -1;
+          }
+        }
+        if (r.lod !== lod) { r.lod = lod; dirty.add(r.g); }
+        if (lod >= 0) drawn += r.count;
+      }
+      for (const gi of dirty) this.refill(s.groups[gi], s);
+      if (uw) for (const q of s.schools) {      // whoosh when a school darts away from the camera
         const d = Math.hypot(c.x - q.a[0], c.y - q.a[1], c.z - q.a[2]);
         if (d < 9 && t > q.cool) { q.cool = t + 12; this.ctx.events.emit('sound', { id: 'fish_school_scatter', at: new THREE.Vector3(q.a[0], q.a[1], q.a[2]), vol: 0.6 }); }
       }
     }
+    this.drawn = drawn;
   }
 
   // how many draw calls are in play for the sites currently shown
-  stats() { let n = 0; for (const s of this.sites) if (s.group.visible) n += s.meshes.length; return n; }
+  stats() { let n = 0; for (const s of this.sites) if (s.group.visible) for (const g of s.groups) for (const ms of g.mesh) for (const m of ms) if (m.visible) n++; return n; }
 }
 
 // Collect the underwater meshes of the field near a site (jacket members and risers) for surface sampling.

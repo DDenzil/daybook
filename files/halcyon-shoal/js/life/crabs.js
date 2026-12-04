@@ -8,9 +8,13 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mulberry } from '../env/seabed.js';
 import { patchMaterial } from '../core/materials.js';
 import { orient } from './sealife.js';
+import { CONFIG } from '../config.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
+// geometry detail switch used by the builders below: lod 0 = full, lod 1 = distant (fewer sides, no teeth/joint balls/finger detail)
+let LOD = 0;
+const _fr = new THREE.Frustum(), _pv = new THREE.Matrix4(), _inv = new THREE.Matrix4();
 
 // ------------------------------------------------------------ geometry. aJ = (part type, leg phase, side, weight 0 root..1 tip)
 // types: 0 body, 1 leg, 2 claw arm, 3 movable finger
@@ -30,15 +34,15 @@ function piece(geo, { type = 0, ph = 0, side = 1, w0 = 0, w1 = 0, tint = [1, 1, 
 // tapered cylinder from a to b (weights wa..wb along the segment)
 function seg(a, b, r0, r1, o) {
   const d = b.clone().sub(a), len = d.length();
-  const g = new THREE.CylinderGeometry(r1, r0, len, 5, 1, true); g.translate(0, len / 2, 0);
+  const g = new THREE.CylinderGeometry(r1, r0, len, LOD ? 3 : 5, 1, true); g.translate(0, len / 2, 0);
   return piece(g, { ...o, len, w0: o.w0, w1: o.w1, matrix: orient(UP, d, a) });
 }
-const ball = (c, r, o, sy = 1, sx = 1, sz = 1) => { const g = new THREE.IcosahedronGeometry(r, 0); g.scale(sx, sy, sz); g.translate(c.x, c.y, c.z); return piece(g, { ...o, lenAxis: 0 }); };
+const ball = (c, r, o, sy = 1, sx = 1, sz = 1) => { const g = LOD ? new THREE.TetrahedronGeometry(r, 0) : new THREE.IcosahedronGeometry(r, 0); g.scale(sx, sy, sz); g.translate(c.x, c.y, c.z); return piece(g, { ...o, lenAxis: 0 }); };
 
 function crabGeo() {
   const parts = [];
   // carapace: wide flattened shell with a rear ridge, pale belly, lateral spines
-  const sh = new THREE.SphereGeometry(1, 14, 8); sh.scale(0.5, 0.17, 0.31); sh.translate(0, 0.17, 0);
+  const sh = LOD ? new THREE.SphereGeometry(1, 8, 5) : new THREE.SphereGeometry(1, 14, 8); sh.scale(0.5, 0.17, 0.31); sh.translate(0, 0.17, 0);
   const sp = sh.attributes.position;
   for (let i = 0; i < sp.count; i++) { const y = sp.getY(i); if (y < 0.14) sp.setY(i, 0.14 + (y - 0.14) * 0.35); sp.setZ(i, sp.getZ(i) * (sp.getZ(i) > 0 ? 0.9 : 1)); }
   sh.computeVertexNormals();
@@ -47,9 +51,9 @@ function crabGeo() {
   for (let i = 0; i < pp.count; i++) { const y = pp.getY(i), k = y < 0.16 ? 1.5 : 0.82 + 0.3 * Math.max(0, y - 0.2) * 5 + 0.1 * Math.sin(pp.getX(i) * 20) * Math.sin(pp.getZ(i) * 17); col.setXYZ(i, k, k, k * (y < 0.16 ? 1.05 : 1)); }
   parts.push(shg);
   for (const s of [-1, 1]) {
-    const sg = new THREE.ConeGeometry(0.03, 0.17, 5); sg.rotateZ(-s * Math.PI / 2); sg.translate(s * 0.55, 0.17, 0.02);
+    const sg = new THREE.ConeGeometry(0.03, 0.17, LOD ? 3 : 5); sg.rotateZ(-s * Math.PI / 2); sg.translate(s * 0.55, 0.17, 0.02);
     parts.push(piece(sg, { lenAxis: 0, tint: [1.15, 0.9, 0.8] }));
-    for (let k = 0; k < 4; k++) {   // frontal teeth between the eyes
+    for (let k = 0; k < (LOD ? 0 : 4); k++) {   // frontal teeth between the eyes
       const t = new THREE.ConeGeometry(0.014, 0.05, 4); t.rotateX(Math.PI / 2); t.translate(s * (0.03 + k * 0.045 - 0.0), 0.2, 0.3);
       parts.push(piece(t, { lenAxis: 0, tint: [1.2, 1.1, 1.0] }));
     }
@@ -73,11 +77,11 @@ function crabGeo() {
     const o = { type: 2, side: s, tint: [1, 1, 1] };
     const sh0 = V(s * 0.3, 0.16, 0.24), el = V(s * 0.56, 0.2, 0.42), wr = V(s * 0.46, 0.2, 0.68);
     parts.push(seg(sh0, el, 0.05, 0.04, { ...o, w0: 0, w1: 0.4 }), seg(el, wr, 0.04, 0.045, { ...o, w0: 0.4, w1: 0.7 }));
-    const pg = new THREE.IcosahedronGeometry(0.095, 1); pg.scale(0.85, 0.8, 1.35); pg.translate(s * 0.45, 0.2, 0.78);
+    const pg = new THREE.IcosahedronGeometry(0.095, LOD ? 0 : 1); pg.scale(0.85, 0.8, 1.35); pg.translate(s * 0.45, 0.2, 0.78);
     parts.push(piece(pg, { ...o, w0: 0.85, w1: 0.85, lenAxis: 0, tint: [1.05, 1.05, 1.1] }));
-    const fg = new THREE.ConeGeometry(0.04, 0.22, 5); fg.rotateX(Math.PI / 2); fg.translate(s * 0.42, 0.2, 0.95);
+    const fg = new THREE.ConeGeometry(0.04, 0.22, LOD ? 3 : 5); fg.rotateX(Math.PI / 2); fg.translate(s * 0.42, 0.2, 0.95);
     parts.push(piece(fg, { ...o, w0: 1, w1: 1, lenAxis: 0, tint: [1.45, 0.85, 0.7] }));
-    const mg = new THREE.ConeGeometry(0.034, 0.21, 5); mg.rotateX(Math.PI / 2); mg.translate(s * 0.5, 0.18, 0.95);
+    const mg = new THREE.ConeGeometry(0.034, 0.21, LOD ? 3 : 5); mg.rotateX(Math.PI / 2); mg.translate(s * 0.5, 0.18, 0.95);
     parts.push(piece(mg, { ...o, type: 3, w0: 1, w1: 1, lenAxis: 0, tint: [1.45, 0.85, 0.7] }));
   }
   return mergeGeometries(parts);
@@ -90,15 +94,15 @@ function hermitGeo() {
   for (let i = 0; i < N; i++) {
     const t = i / (N - 1), r = 0.15 - 0.11 * t, ang = t * 7.0, hr = 0.12 * (1 - t) + 0.02;
     const c = V(Math.cos(ang) * hr, 0.17 + t * 0.34, -0.1 + Math.sin(ang) * hr * 0.8 - t * 0.1);
-    const g = new THREE.IcosahedronGeometry(r, 1); g.scale(1, 0.95, 1); g.translate(c.x, c.y, c.z);
+    const g = new THREE.IcosahedronGeometry(r, LOD ? 0 : 1); g.scale(1, 0.95, 1); g.translate(c.x, c.y, c.z);
     const pg = piece(g, { lenAxis: 0, tint: [1, 1, 1] }); const cc = pg.attributes.color, pos = pg.attributes.position;
     for (let k = 0; k < pos.count; k++) { const b = Math.sin((pos.getY(k) - c.y) * 40 + i * 2) > 0.2 ? 0.55 : 1.15; cc.setXYZ(k, b, b * 0.97, b * 0.92); }
     parts.push(pg);
   }
-  const ap = new THREE.IcosahedronGeometry(0.1, 1); ap.scale(1, 0.85, 1.15); ap.translate(0, 0.15, 0.0);
+  const ap = new THREE.IcosahedronGeometry(0.1, LOD ? 0 : 1); ap.scale(1, 0.85, 1.15); ap.translate(0, 0.15, 0.0);
   parts.push(piece(ap, { lenAxis: 0, tint: [1.15, 1.1, 1.0] }));
   // body peeking out: soft red-orange
-  const body = new THREE.IcosahedronGeometry(0.07, 1); body.scale(1, 0.9, 1.4); body.translate(0, 0.1, 0.17);
+  const body = new THREE.IcosahedronGeometry(0.07, LOD ? 0 : 1); body.scale(1, 0.9, 1.4); body.translate(0, 0.1, 0.17);
   parts.push(piece(body, { lenAxis: 0, tint: [1.0, 0.55, 0.35] }));
   for (const s of [-1, 1]) {
     parts.push(seg(V(s * 0.04, 0.12, 0.22), V(s * 0.05, 0.19, 0.27), 0.01, 0.008, { lenAxis: 0, tint: [1, 0.7, 0.5] }), ball(V(s * 0.05, 0.2, 0.275), 0.015, { tint: [0.03, 0.03, 0.03] }));
@@ -160,22 +164,29 @@ export class Crabs {
     this.n = 0; this.homes = new Set(); this.sites = 0;
     const cap = this.cap, hcap = Math.max(6, Math.round(cap * 0.2));
     this.kinds = [
-      this.makeKind(crabGeo(), crabMaterial(false), cap - hcap, false),
-      this.makeKind(hermitGeo(), crabMaterial(true), hcap, true)
+      this.makeKind(crabGeo(), (LOD = 1, crabGeo()), crabMaterial(false), cap - hcap, false),
+      this.makeKind(hermitGeo(), hermitGeo(), crabMaterial(true), hcap, true)
     ];
+    LOD = 0;
+    this.maxDist = Math.sqrt(Math.log(50)) / CONFIG.fogBelowDensity * ({ phone: 0.8, pc: 1, plus: 1.05 }[tier] || 1);
+    this.lodBias = { phone: 1.6, pc: 1, plus: 0.7 }[tier] || 1;
     this.rnd = mulberry(8123);
     this.acc = 0; this.t = 0; this.pos = new THREE.Vector3();
   }
 
-  makeKind(geo, mat, cap, hermit) {
-    const im = new THREE.InstancedMesh(geo, mat, cap);
-    const aW = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); aW.setUsage(THREE.DynamicDrawUsage);
-    geo.setAttribute('aW', aW);
-    im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    im.count = 0; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = true;
-    im.setColorAt(0, new THREE.Color(1, 1, 1));
-    this.group.add(im);
-    const k = { im, cap, hermit, aW, n: 0, x: new Float32Array(cap), z: new Float32Array(cap), hx: new Float32Array(cap), hz: new Float32Array(cap), yaw: new Float32Array(cap), head: new Float32Array(cap), sc: new Float32Array(cap), st: new Uint8Array(cap), tm: new Float32Array(cap), spd: new Float32Array(cap), dir: new Float32Array(cap), claw: new Float32Array(cap), bur: new Float32Array(cap), burT: new Float32Array(cap), ph: new Float32Array(cap), walk: new Float32Array(cap), ny: new Float32Array(cap), nx: new Float32Array(cap), nz: new Float32Array(cap), gy: new Float32Array(cap), dirty: new Uint8Array(cap), legs: [] };
+  makeKind(geo, geoF, mat, cap, hermit) {
+    // two LODs: each is its own mesh, refilled every frame with the crabs that are in view at that distance
+    const mk = (g) => {
+      const aW = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); aW.setUsage(THREE.DynamicDrawUsage);
+      g.setAttribute('aW', aW);
+      const im = new THREE.InstancedMesh(g, mat, cap);
+      im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3).setUsage(THREE.DynamicDrawUsage);
+      im.count = 0; im.visible = false; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = true;
+      this.group.add(im); return im;
+    };
+    const im = mk(geo), imF = mk(geoF), aW = im.geometry.attributes.aW;
+    const k = { im, imF, arr: new Float32Array(cap * 16), awm: new Float32Array(cap * 4), col: new Float32Array(cap * 3), cap, hermit, aW, n: 0, x: new Float32Array(cap), z: new Float32Array(cap), hx: new Float32Array(cap), hz: new Float32Array(cap), yaw: new Float32Array(cap), head: new Float32Array(cap), sc: new Float32Array(cap), st: new Uint8Array(cap), tm: new Float32Array(cap), spd: new Float32Array(cap), dir: new Float32Array(cap), claw: new Float32Array(cap), bur: new Float32Array(cap), burT: new Float32Array(cap), ph: new Float32Array(cap), walk: new Float32Array(cap), ny: new Float32Array(cap), nx: new Float32Array(cap), nz: new Float32Array(cap), gy: new Float32Array(cap), dirty: new Uint8Array(cap), legs: [] };
     return k;
   }
 
@@ -202,10 +213,9 @@ export class Crabs {
     k.nx[i] = 0; k.ny[i] = 1; k.nz[i] = 0; k.dirty[i] = 1;
     const pal = k.hermit ? PAL_HERM : PAL_CRAB;
     const c = pal[Math.floor(rnd() * pal.length)];
-    k.im.setColorAt(i, c.clone().offsetHSL((rnd() - 0.5) * 0.03, (rnd() - 0.5) * 0.12, (rnd() - 0.5) * 0.1));
-    k.im.instanceColor.needsUpdate = true;
+    const cc = c.clone().offsetHSL((rnd() - 0.5) * 0.03, (rnd() - 0.5) * 0.12, (rnd() - 0.5) * 0.1);
+    k.col[i * 3] = cc.r; k.col[i * 3 + 1] = cc.g; k.col[i * 3 + 2] = cc.b;
     k.gy[i] = this.ctx.seabed.heightAt(x, z);
-    k.im.count = k.n;
     return i;
   }
 
@@ -235,25 +245,45 @@ export class Crabs {
         this.addSite(st, share);
       }
     }
-    const under = this.ctx.underwater.active || camera.position.y < 8;
+    const under = this.ctx.underwater.active;   // the sea is opaque from above
     this.snd = (this.snd ?? 4) - dt;
     const cx = camera.position.x, cz = camera.position.z, R2 = 70 * 70;
-    let any = false;
+    camera.updateMatrixWorld();
+    _pv.multiplyMatrices(camera.projectionMatrix, _inv.copy(camera.matrixWorld).invert()); _fr.setFromProjectionMatrix(_pv);
+    const pl = _fr.planes, K = 540 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), maxD = this.maxDist, bias = this.lodBias;
     for (const k of this.kinds) {
-      k.im.visible = under && k.n > 0;
-      if (!k.im.visible) continue;
-      const arr = k.im.instanceMatrix.array, aw = k.aW.array;
+      const vis = under && k.n > 0;
+      if (!vis) { k.im.visible = k.imF.visible = false; continue; }
+      const arr = k.arr, aw = k.awm;
+      let nN = 0, nF = 0;
+      const mN = k.im.instanceMatrix.array, mF = k.imF.instanceMatrix.array, cN = k.im.instanceColor.array, cF = k.imF.instanceColor.array, wN = k.aW.array, wF = k.imF.geometry.attributes.aW.array;
       for (let i = 0; i < k.n; i++) {
         const dx = k.x[i] - cx, dz = k.z[i] - cz;
-        if (dx * dx + dz * dz > R2) continue;
-        any = true;
-        this.step(k, i, Math.min(dt, 0.1), arr, aw);
-        if (this.snd < 0 && k.st[i] === 1 && dx * dx + dz * dz < 64 && this.ctx.underwater.active) {   // quiet scuttle from a walking crab close by
-          this.snd = 6 + Math.random() * 9;
-          this.pos.set(k.x[i], k.gy[i] + 0.1, k.z[i]); this.ctx.events.emit('sound', { id: 'crab_scuttle', at: this.pos.clone(), vol: 0.35 });
+        if (dx * dx + dz * dz <= R2) {
+          this.step(k, i, Math.min(dt, 0.1), arr, aw);
+          if (this.snd < 0 && k.st[i] === 1 && dx * dx + dz * dz < 64 && this.ctx.underwater.active) {   // quiet scuttle from a walking crab close by
+            this.snd = 6 + Math.random() * 9;
+            this.pos.set(k.x[i], k.gy[i] + 0.1, k.z[i]); this.ctx.events.emit('sound', { id: 'crab_scuttle', at: this.pos.clone(), vol: 0.35 });
+          }
         }
+        const o = i * 16;
+        if (arr[o + 15] === 0) continue;     // never stepped yet
+        const sc = k.sc[i], x = arr[o + 12], y = arr[o + 13], z = arr[o + 14], rad = sc * 0.95;
+        const jx = x - camera.position.x, jy = y - camera.position.y, jz = z - camera.position.z, d = Math.sqrt(jx * jx + jy * jy + jz * jz);
+        if (d - rad > maxD) continue;
+        let seen = true;
+        for (let q = 0; q < 6; q++) { const p = pl[q]; if (p.normal.x * x + p.normal.y * y + p.normal.z * z + p.constant < -rad) { seen = false; break; } }
+        if (!seen) continue;
+        const px = sc * K / Math.max(0.3, d) / bias;
+        if (px < 1.5) continue;
+        if (px > 40) { mN.set(arr.subarray(o, o + 16), nN * 16); cN.set(k.col.subarray(i * 3, i * 3 + 3), nN * 3); wN.set(aw.subarray(i * 4, i * 4 + 4), nN * 4); nN++; }
+        else { mF.set(arr.subarray(o, o + 16), nF * 16); cF.set(k.col.subarray(i * 3, i * 3 + 3), nF * 3); wF.set(aw.subarray(i * 4, i * 4 + 4), nF * 4); nF++; }
       }
-      k.im.instanceMatrix.needsUpdate = true; k.aW.needsUpdate = true;
+      for (const [m, c] of [[k.im, nN], [k.imF, nF]]) {
+        m.count = c; m.visible = c > 0;
+        if (!c) continue;
+        for (const at of [m.instanceMatrix, m.instanceColor, m.geometry.attributes.aW]) { at.clearUpdateRanges(); at.addUpdateRange(0, c * at.itemSize); at.needsUpdate = true; }
+      }
     }
   }
 
