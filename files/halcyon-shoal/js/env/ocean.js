@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { waterNormalTexture } from '../core/noise.js';
 
-const MAXW = 10, MAXSPOTS = 48, MAXTRAIL = 40, MAXLIGHTS = 10;
+const MAXW = 10, MAXSPOTS = 48, MAXRINGS = 3, MAXTRAIL = 40, MAXLIGHTS = 10;
 const BASE_WAVES = [ // wavelength m, amplitude m, direction deg (relative to wind), steepness
   [64, 0.42, 0, 0.55], [42, 0.27, -18, 0.55], [27, 0.17, 26, 0.5], [17, 0.1, -38, 0.5], [11, 0.062, 12, 0.45],
   [7.1, 0.04, 55, 0.4], [4.6, 0.025, -62, 0.35], [3.1, 0.016, 33, 0.3], [2.0, 0.01, -24, 0.3], [1.3, 0.006, 80, 0.25]];
@@ -118,6 +118,7 @@ uniform samplerCube uEnv; uniform sampler2D uNormalTex;
 uniform vec3 uSunDir, uSunColor, uDeep, uScatter, uFogColor, uUwFog;
 uniform float uFogDensity, uUwDensity, uTime, uFoam, uEnvIntensity, uExposureFix, uAmp;
 uniform vec4 uSpots[${MAXSPOTS}]; uniform int uSpotCount;
+uniform vec4 uRings[${MAXRINGS}]; uniform vec2 uRingK[${MAXRINGS}]; uniform int uRingCount;
 uniform vec4 uTrail[${MAXTRAIL}]; uniform int uTrailCount;
 uniform vec4 uLights[${MAXLIGHTS}]; uniform vec3 uLightCol[${MAXLIGHTS}]; uniform int uLightCount;
 uniform vec4 uHull; uniform float uHullOn; uniform vec3 uMoonDir, uMoonCol;
@@ -181,6 +182,15 @@ void main() {
       float d = length(vWorld.xz - uSpots[i].xy);
       foam += smoothstep(uSpots[i].z, uSpots[i].z * 0.25, d) * uSpots[i].w * (0.35 + fnoise * 0.9);
     }
+    // expanding foam rings (whale breach): a bright front, two trailing ripples and a fading foam patch inside
+    for (int i = 0; i < ${MAXRINGS}; i++) {
+      if (i >= uRingCount) break;
+      vec4 R = uRings[i]; float d = length(vWorld.xz - R.xy);
+      float front = smoothstep(R.w, 0.0, abs(d - R.z));
+      float rip = smoothstep(R.w * 0.6, 0.0, abs(d - R.z * 0.8)) * 0.55 + smoothstep(R.w * 0.5, 0.0, abs(d - R.z * 0.62)) * 0.35;
+      float fill = smoothstep(R.z * 0.85, R.z * 0.2, d) * uRingK[i].y;
+      foam += (front * (0.45 + fnoise * 0.8) + rip * smoothstep(0.1, 0.8, fnoise) + fill * (0.2 + fnoise * 0.9)) * uRingK[i].x;
+    }
     for (int i = 0; i < ${MAXTRAIL} - 1; i++) {
       if (i >= uTrailCount - 1) break;
       vec4 a = uTrail[i], b = uTrail[i + 1];
@@ -233,6 +243,7 @@ export class Ocean {
       uFogDensity: { value: CONFIG.fogAboveDensity }, uUwDensity: { value: CONFIG.fogBelowDensity },
       uFoam: { value: 0.5 }, uEnvIntensity: { value: 1 }, uExposureFix: { value: 1 },
       uSpots: { value: Array.from({ length: MAXSPOTS }, () => new THREE.Vector4()) }, uSpotCount: { value: 0 },
+      uRings: { value: Array.from({ length: MAXRINGS }, () => new THREE.Vector4()) }, uRingK: { value: Array.from({ length: MAXRINGS }, () => new THREE.Vector2()) }, uRingCount: { value: 0 },
       uTrail: { value: Array.from({ length: MAXTRAIL }, () => new THREE.Vector4()) }, uTrailCount: { value: 0 },
       uLights: { value: Array.from({ length: MAXLIGHTS }, () => new THREE.Vector4()) },
       uLightCol: { value: Array.from({ length: MAXLIGHTS }, () => new THREE.Color()) }, uLightCount: { value: 0 },
@@ -281,6 +292,17 @@ export class Ocean {
     const u = this.uniforms; const n = Math.min(spots.length, MAXSPOTS);
     for (let i = 0; i < n; i++) u.uSpots.value[i].set(spots[i][0], spots[i][1], spots[i][2], spots[i][3]);
     u.uSpotCount.value = n;
+  }
+  // rings: [{x, z, r0, rMax, ttl, s, age}] -> expanding foam rings (ease-out growth, slow fade)
+  setRings(rings) {
+    const u = this.uniforms, n = Math.min(rings.length, MAXRINGS);
+    for (let i = 0; i < n; i++) {
+      const q = rings[i], k = Math.min(1, q.age / q.ttl), e = 1 - (1 - k) * (1 - k);
+      const r = q.r0 + (q.rMax - q.r0) * e;
+      u.uRings.value[i].set(q.x, q.z, r, 1.0 + r * 0.07);
+      u.uRingK.value[i].set(q.s * (1 - k) * Math.min(1, q.age * 4), (1 - k) * (1 - k) * 0.3);
+    }
+    u.uRingCount.value = n;
   }
   setHull(on, x, z, heading) {
     const u = this.uniforms; u.uHullOn.value = on ? 1 : 0;

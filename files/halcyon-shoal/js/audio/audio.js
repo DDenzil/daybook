@@ -55,7 +55,7 @@ export class AudioSystem {
       snd.setBuffer(buf); snd.setLoop(true); snd.setVolume(type.startsWith('uw') ? 0 : vol); snd.play();
       this.beds.push({ id, type, snd, vol });
     }
-    for (const id of ['heli_distant', 'heli_close', 'osv_engine', 'osv_thrusters', 'osv_hull_water']) this.load(id);
+    for (const id of ['heli_distant', 'heli_close', 'osv_engine', 'osv_thrusters', 'osv_hull_water', 'bluewhale_breach_impact', 'bluewhale_breach_exit', 'bluewhale_surface_wash', 'bluewhale_fluke_drip']) this.load(id);   // the breach crash must be decoded before it is needed
   }
 
   async load(id) {
@@ -97,7 +97,7 @@ export class AudioSystem {
 
   ui(id) { if (this.started && this.enabled) this.play(id, null, 0.5); }
 
-  async play(id, at, vol = 1, loopKey = null) {
+  async play(id, at, vol = 1, loopKey = null, rate = 1) {
     if (!this.started) return;
     const buf = await this.load(id); if (!buf) return;
     let snd;
@@ -106,7 +106,7 @@ export class AudioSystem {
       const h = new THREE.Object3D(); h.position.copy(at); h.add(snd); this.ctx.scene.add(h);
       snd.userData.holder = h;
     } else snd = new THREE.Audio(this.listener);
-    snd.setBuffer(buf); snd.setVolume(vol);
+    snd.setBuffer(buf); snd.setVolume(vol); if (rate !== 1) snd.setPlaybackRate(rate);
     if (loopKey) { snd.setLoop(true); this.stop(loopKey); this.loops[loopKey] = snd; }
     else snd.onEnded = () => { snd.isPlaying = false; if (snd.userData.holder) this.ctx.scene.remove(snd.userData.holder); };
     snd.play();
@@ -120,7 +120,7 @@ export class AudioSystem {
 
   handle(ev) {
     if (ev.stop) return this.stop(ev.stop);
-    this.play(ev.id, ev.at || null, ev.vol ?? 1, ev.loop ? ev.key : null);
+    this.play(ev.id, ev.at || null, ev.vol ?? 1, ev.loop ? ev.key : null, ev.rate ?? 1);   // ev.rate: playback rate (pitch), e.g. 0.4 for a heavy boom
   }
 
   // Attach engine sounds to the moving vehicles and switch beds above / below water
