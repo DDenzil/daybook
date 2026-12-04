@@ -56,7 +56,7 @@ export class AudioSystem {
       snd.setBuffer(buf); snd.setLoop(true); snd.setVolume(type.startsWith('uw') ? 0 : vol); snd.play();
       this.beds.push({ id, type, snd, vol });
     }
-    for (const id of ['heli_distant', 'heli_close', 'osv_engine', 'osv_thrusters', 'osv_hull_water', 'bluewhale_breach_impact', 'bluewhale_breach_exit', 'bluewhale_surface_wash', 'bluewhale_fluke_drip']) this.load(id);   // the breach crash must be decoded before it is needed
+    for (const id of ['heli_distant', 'heli_close', 'osv_engine', 'osv_thrusters', 'osv_hull_water', 'bluewhale_breach_impact', 'bluewhale_breach_exit', 'bluewhale_surface_wash', 'bluewhale_fluke_drip', 'footsteps_grating']) this.load(id);   // the breach crash must be decoded before it is needed
   }
 
   async load(id) {
@@ -149,6 +149,7 @@ export class AudioSystem {
     this.vehicle('heli', this.ctx.heli.root, this.ctx.heli.root.visible, this.ctx.heli.state);
     this.vehicle('osv', this.ctx.vessel.root, this.ctx.vessel.root.visible, this.ctx.vessel.state);
     this.vehicle('osvhull', this.ctx.vessel.root, this.ctx.vessel.root.visible && this.ctx.vessel.speed > 1.5, 'HULL');
+    this.footsteps(dt, uw);
     // gulls squabbling on the bridge (daytime, within earshot)
     const night = this.ctx.sky.presetName === 'night';
     const cam = this.ctx.camera.position;
@@ -161,6 +162,40 @@ export class AudioSystem {
       if (id === 'amb_gulls' && night) return;
       const p = this.ctx.camera.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 60, 10, (Math.random() - 0.5) * 60));
       this.play(id, p, vol);
+    }
+  }
+
+  // Work boots on grating: up to two positional loops ride on the nearest walking crew within 15 m of the camera
+  // (platform crew and supply-vessel crew); they fade with distance, follow walk speed and fade out when the person stops.
+  footsteps(dt, uw) {
+    const fs = this.fs || (this.fs = { slots: [null, null], best: [null, null], bd: [1e9, 1e9], v: new THREE.Vector3() });
+    if (!this.buffers.footsteps_grating) return;
+    const cam = this.ctx.camera.position, R2 = 15 * 15; fs.best[0] = fs.best[1] = null; fs.bd[0] = fs.bd[1] = 1e9;
+    const consider = (p, x, y, z) => {
+      if (p.state !== 'walk' || !(p.sf > 0.1)) return;
+      const d2 = (x - cam.x) ** 2 + (y - cam.y) ** 2 + (z - cam.z) ** 2; if (d2 > R2) return;
+      if (d2 < fs.bd[0]) { fs.best[1] = fs.best[0]; fs.bd[1] = fs.bd[0]; fs.best[0] = p; fs.bd[0] = d2; } else if (d2 < fs.bd[1]) { fs.best[1] = p; fs.bd[1] = d2; }
+    };
+    if (!uw && cam.y > 0) {
+      const pe = this.ctx.people; if (pe && pe.ready && pe.group.visible) for (const p of pe.persons) if (p.on) consider(p, p.x, p.y, p.z);
+      const sc = this.ctx.shipCrew; if (sc && sc.list.length && this.ctx.vessel.root.visible) for (const p of sc.list) { p.c.obj.getWorldPosition(fs.v); consider(p, fs.v.x, fs.v.y, fs.v.z); }
+    }
+    for (let i = 0; i < 2; i++) {
+      let sl = fs.slots[i];
+      if (sl && sl.who !== fs.best[0] && sl.who !== fs.best[1]) sl.want = 0;                 // no longer one of the two nearest walkers: fade out
+      if (sl && sl.want === 0 && sl.vol < 0.02) { try { sl.snd.stop(); } catch (e) { /* idle */ } sl.who.c.obj.remove(sl.snd); fs.slots[i] = sl = null; }
+      if (!sl) {
+        const cand = fs.best[0] && !fs.slots.some((q) => q && q.who === fs.best[0]) ? fs.best[0] : fs.best[1] && !fs.slots.some((q) => q && q.who === fs.best[1]) ? fs.best[1] : null;
+        if (!cand) continue;
+        const snd = new THREE.PositionalAudio(this.listener); snd.setRefDistance(3); snd.setRolloffFactor(1.6); snd.setDistanceModel('inverse');
+        snd.setBuffer(this.buffers.footsteps_grating); snd.setLoop(true); snd.setVolume(0); snd.position.set(0, 0.1, 0);
+        cand.c.obj.add(snd); snd.play(); fs.slots[i] = sl = { snd, who: cand, vol: 0, want: 1 };
+      }
+      if (sl.who !== fs.best[0] && sl.who !== fs.best[1]) sl.want = 0; else sl.want = 1;
+      if (sl.want && !(sl.who.state === 'walk' && sl.who.sf > 0.1)) sl.want = 0;            // stopped walking
+      sl.vol += ((sl.want ? 0.9 : 0) - sl.vol) * Math.min(1, dt * 5);
+      sl.snd.setVolume(sl.vol);
+      if (sl.snd.isPlaying && sl.snd.source) sl.snd.setPlaybackRate(Math.min(1.15, Math.max(0.85, 0.85 + 0.3 * (sl.who.c.speed - 1) / 0.6)));
     }
   }
 

@@ -57,6 +57,130 @@ export class CrewFactory {
   }
 }
 
+
+// =============================================================================== crowd: person-to-person avoidance
+// Shared by the platform crew, the supply-vessel crew and the helicopter passengers. Every person is an "agent"
+// (a disc on the deck plane); a coarse spatial hash per space gives O(n) neighbour queries, local steering keeps
+// walkers out of everybody (sidestep / slow down / wait and yield) and a hard positional constraint guarantees no
+// overlap, never moving anyone onto a cell that the space's walkable test refuses.
+export const bodyRadius = (c) => (0.3 + 0.09 * c.g) * (0.92 + 0.08 * c.h);   // 0.37 m (slim) .. 0.45 m (heavy, tall)
+export function turnYaw(yaw, want, k, maxStep) {         // damped, rate-limited heading change
+  let d = want - yaw; d -= Math.PI * 2 * Math.round(d / (Math.PI * 2));
+  let s = d * k; if (s > maxStep) s = maxStep; else if (s < -maxStep) s = -maxStep;
+  return yaw + s;
+}
+// the steering state every agent carries (same shape for all, so the JIT stays monomorphic)
+export function agentFields(id, r) {
+  return { id, r, vx: 0, vz: 0, mv: false, side: 1, sideT: 0, wait: 0, sx: 0, sz: 1, sInit: false, blk: null, sf: 1, dx: 0, dz: 1 };
+}
+
+export class CrewSpace {
+  constructor(x0, z0, w, d, cell = 2) {
+    this.x0 = x0; this.z0 = z0; this.cell = cell; this.nx = Math.ceil(w / cell); this.nz = Math.ceil(d / cell);
+    this.head = new Int32Array(this.nx * this.nz).fill(-1); this.next = new Int32Array(128);
+    this.ag = []; this.n = 0; this.nb = []; this.nn = 0;
+    this.ok = null;            // (agent, x, z) => may this agent stand here? (set by the owner of the space)
+  }
+  begin() { this.head.fill(-1); this.n = 0; }
+  add(a) {
+    if (this.n >= this.next.length) { const m = new Int32Array(this.next.length * 2); m.set(this.next); this.next = m; }
+    const i = this.n++; this.ag[i] = a;
+    const c = this.cellOf(a.x, a.z); this.next[i] = this.head[c]; this.head[c] = i;
+  }
+  cellOf(x, z) {
+    let i = Math.floor((x - this.x0) / this.cell), j = Math.floor((z - this.z0) / this.cell);
+    i = i < 0 ? 0 : i >= this.nx ? this.nx - 1 : i; j = j < 0 ? 0 : j >= this.nz ? this.nz - 1 : j;
+    return j * this.nx + i;
+  }
+  // everyone within `range` of (x, z) on roughly the same floor, into this.nb[0..nn)
+  gather(a, x, z, range) {
+    this.nn = 0;
+    const c = this.cell, i0 = Math.max(0, Math.floor((x - range - this.x0) / c)), i1 = Math.min(this.nx - 1, Math.floor((x + range - this.x0) / c));
+    const j0 = Math.max(0, Math.floor((z - range - this.z0) / c)), j1 = Math.min(this.nz - 1, Math.floor((z + range - this.z0) / c));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      for (let k = this.head[j * this.nx + i]; k >= 0; k = this.next[k]) {
+        const n = this.ag[k]; if (n === a || Math.abs(n.y - a.y) > 1.5) continue;
+        this.nb[this.nn++] = n;
+      }
+    }
+    return this.nn;
+  }
+  // someone standing (not walking) on or right next to (x, z)
+  occupant(a, x, z) {
+    this.gather(a, x, z, 1.6);
+    for (let k = 0; k < this.nn; k++) { const n = this.nb[k]; if (n.mv || n === a.partner) continue; const dx = n.x - x, dz = n.z - z; const m = a.r + n.r + 0.1; if (dx * dx + dz * dz < m * m) return n; }
+    return null;
+  }
+
+  // move to (nx, nz) unless the space refuses it; slides along a refused edge; an agent that is already off the
+  // walkable area may move freely (so it can get back)
+  tryMove(a, nx, nz) {
+    const ok = this.ok;
+    if (!ok || ok(a, nx, nz)) { a.x = nx; a.z = nz; return true; }
+    if (!ok(a, a.x, a.z)) { a.x = nx; a.z = nz; return true; }
+    if (ok(a, nx, a.z)) { a.x = nx; return true; }
+    if (ok(a, a.x, nz)) { a.z = nz; return true; }
+    return false;
+  }
+
+  // Local steering for a walker that wants to go in direction (dx, dz) (unit). Writes a.dx/a.dz (smoothed, adjusted
+  // heading), a.sf (speed factor 0..1), a.wait (seconds spent blocked) and a.blk (who is in the way).
+  steer(a, dx, dz, dt) {
+    this.gather(a, a.x, a.z, 2.8);
+    const px = -dz, pz = dx, ok = this.ok;
+    let ax = dx, az = dz, sf = 1, sepx = 0, sepz = 0, blk = null, stopped = false;
+    for (let k = 0; k < this.nn; k++) {
+      const n = this.nb[k]; if (n === a.partner) continue;
+      const rx = n.x - a.x, rz = n.z - a.z, d = Math.sqrt(rx * rx + rz * rz) || 1e-3, sum = a.r + n.r;
+      const soft = sum + 0.22;
+      if (d < soft) { const w = (soft - d) / soft * (n.mv ? 1 : 1.6); sepx -= rx / d * w; sepz -= rz / d * w; }   // personal space
+      const ahead = rx * dx + rz * dz;
+      if (ahead < 0 || ahead > 2.4) continue;
+      const lat = rx * px + rz * pz;
+      if (Math.abs(lat) >= sum + 0.18) continue;                       // not in my way
+      const nv = n.vx * dx + n.vz * dz;
+      if (n.mv && nv > 0.25) { const g = (ahead - sum - 0.3) / 1.0; if (g < sf) sf = g < 0 ? 0 : g; continue; }   // same way: keep a gap
+      const head = n.mv && nv < -0.25;                                  // coming towards me
+      const str = 1 - ahead / 2.4;
+      if (a.sideT <= 0) a.side = head ? 1 : lat > 0 ? -1 : lat < 0 ? 1 : (a.id & 1) ? 1 : -1;   // head-on: both pass on the same hand; else away from it
+      a.sideT = 1.0;                                                    // hysteresis: keep the chosen side
+      let side = a.side;
+      if (ok && !ok(a, a.x + px * side * 0.8 + dx * 0.6, a.z + pz * side * 0.8 + dz * 0.6)) {
+        if (ok(a, a.x - px * side * 0.8 + dx * 0.6, a.z - pz * side * 0.8 + dz * 0.6)) { side = a.side = -side; }
+        else {                                                          // no room either side: wait / yield
+          stopped = true; blk = n;
+          const g = head && a.id > n.id ? 0.3 : 0; if (g < sf) sf = g;
+          continue;
+        }
+      }
+      ax += px * side * str * 1.8; az += pz * side * str * 1.8;
+      if (Math.abs(lat) < sum * 0.9) { let g = (ahead - sum) / 1.6 + 0.25; g = g < 0.15 ? 0.15 : g > 1 ? 1 : g; if (g < sf) sf = g; }
+      if (!blk) blk = n;
+    }
+    ax += sepx * 1.4; az += sepz * 1.4;
+    let l = Math.hypot(ax, az) || 1; ax /= l; az /= l;
+    if (!a.sInit) { a.sx = ax; a.sz = az; a.sInit = true; }
+    else { const k = dt * 6 > 1 ? 1 : dt * 6; a.sx += (ax - a.sx) * k; a.sz += (az - a.sz) * k; l = Math.hypot(a.sx, a.sz) || 1; a.sx /= l; a.sz /= l; }
+    a.dx = a.sx; a.dz = a.sz; a.sf = sf; a.blk = blk; a.sideT -= dt;
+    if (stopped || sf < 0.05) a.wait += dt; else a.wait = a.wait > dt * 1.5 ? a.wait - dt * 1.5 : 0;
+  }
+
+  // hard constraint: nobody stays overlapped (movers give way to standers; two movers share the correction)
+  resolve(a, dt) {
+    this.gather(a, a.x, a.z, 1.3);
+    for (let k = 0; k < this.nn; k++) {
+      const n = this.nb[k]; if (n === a.partner) continue;
+      const rx = n.x - a.x, rz = n.z - a.z, d = Math.sqrt(rx * rx + rz * rz), sum = (a.r + n.r) * 0.97;
+      if (d >= sum) continue;
+      const ov = sum - d;
+      let ux, uz; if (d > 1e-4) { ux = -rx / d; uz = -rz / d; } else { ux = Math.cos(a.id * 2.4); uz = Math.sin(a.id * 2.4); }
+      let push;
+      if (a.mv && n.mv) push = ov * 0.5; else if (a.mv) push = ov; else if (n.mv) continue; else push = Math.min(ov * 0.5, 0.5 * dt);   // two standers drift apart slowly
+      if (!this.tryMove(a, a.x + ux * push, a.z + uz * push) && !n.mv && a.mv) this.tryMove(n, n.x - ux * ov * 0.5, n.z - uz * ov * 0.5);
+    }
+  }
+}
+
 // walking cycle on a spawned person
 export function walkPose(c, phase, amount = 1) {
   const sw = Math.sin(phase) * 0.55 * amount;
@@ -93,7 +217,7 @@ function collectTris(roots) {
 }
 
 // does triangle t overlap the xz box (cx, cz, half m)? separating-axis test, tolerant of vertical triangles
-function triBox(T, o, cx, cz, m) {
+export function triBox(T, o, cx, cz, m) {
   const x0 = T[o] - cx, z0 = T[o + 2] - cz, x1 = T[o + 3] - cx, z1 = T[o + 5] - cz, x2 = T[o + 6] - cx, z2 = T[o + 8] - cz;
   if (Math.min(x0, x1, x2) > m || Math.max(x0, x1, x2) < -m || Math.min(z0, z1, z2) > m || Math.max(z0, z1, z2) < -m) return false;
   const ed = [[x1 - x0, z1 - z0], [x2 - x1, z2 - z1], [x0 - x2, z0 - z2]];
@@ -276,6 +400,9 @@ export class People {
     this.factory = ctx.crewFactory || (ctx.crewFactory = new CrewFactory(crewModel));
     this.nav = new DeckNav([f.cpp, f.lq, f.bridge]);
     this.nodes = []; this.persons = []; this.pairs = []; this.frame = 0; this.active = -1; this.ready = false;
+    // crowd space (world xz of the platform); other crews that share it (helicopter passengers) list their agents in `ext`
+    this.space = new CrewSpace(-118, -40, 160, 120, 2); this.ext = [];
+    this.space.ok = (a, x, z) => { if (a.li === undefined) return true; const nav = this.nav, c = nav.cellAt(x, z); return c >= 0 && nav.levels[a.li].walk[c] === 1; };
   }
 
   finish() {
@@ -293,7 +420,8 @@ export class People {
     const pick = (plat) => { const l = byPlat[plat].length ? byPlat[plat] : this.nodes; let n; for (let k = 0; k < 8; k++) { n = l[Math.floor(Math.random() * l.length)]; if (!used.has(n)) break; } used.add(n); return n; };
     const mk = (node) => {
       const c = this.factory.spawn(shadow);
-      const p = { c, node, x: node.x, y: node.y, z: node.z, yaw: rnd(0, 6.28), state: 'stand', timer: rnd(0.5, 6), route: [], ri: 0, from: node, segT: 0, segLen: 1, gest: 0, gestT: rnd(1, 4), gestArm: 1, gestAmp: 0, kind: 'roam', acc: 0, prev: null };
+      const p = { c, node, x: node.x, y: node.y, z: node.z, yaw: rnd(0, 6.28), state: 'stand', timer: rnd(0.5, 6), route: [], ri: 0, from: node, segT: 0, segLen: 1, gest: 0, gestT: rnd(1, 4), gestArm: 1, gestAmp: 0, kind: 'roam', acc: 0, prev: null, li: node.li };
+      Object.assign(p, agentFields(this.persons.length, bodyRadius(c))); p.y = node.y;
       this.group.add(c.obj); this.persons.push(p); return p;
     };
     // crane/laydown crew first (they join the nearest group to the laydown slots when the vessel is alongside)
@@ -398,7 +526,10 @@ export class People {
     this.frame++;
     // laydown crew while the vessel is alongside
     const alongside = ctx.vessel && ctx.vessel.state === 'ALONGSIDE';
-    const cam = ctx.camera.position;
+    const cam = ctx.camera.position, sp = this.space;
+    sp.begin();
+    for (const p of this.persons) if (p.on) sp.add(p);
+    for (const a of this.ext) sp.add(a);
     for (const p of this.persons) {
       if (!p.on) continue;
       if (p.crane) {
@@ -412,8 +543,8 @@ export class People {
       const near = d2 < 90 * 90, mid = d2 < 220 * 220;
       p.acc += dt;
       if (!near && (p.acc < (mid ? 0.25 : 1.0))) continue;     // distance throttling: far people step coarsely
-      const step = Math.min(p.acc, 2); p.acc = 0;
-      this.step(p, step, near);
+      let rem = Math.min(p.acc, 2); p.acc = 0;
+      do { const s = rem > 0.1 ? 0.1 : rem; this.step(p, s, near); rem -= s; } while (rem > 1e-4);   // small sub-steps keep avoidance stable at high sim speed
       p.c.obj.visible = mid;
       if (mid) this.place(p);
     }
@@ -429,28 +560,45 @@ export class People {
   }
 
   step(p, dt, near) {
-    const c = p.c;
+    const c = p.c, sp = this.space, ox = p.x, oz = p.z;
     if (p.state === 'walk') {
       const tgt = p.toSite ? { x: p.siteX, z: p.siteZ, y: p.node.y } : p.route[p.ri];
       if (!tgt) { this.arrive(p); return; }
-      const ddx = tgt.x - p.x, ddz = tgt.z - p.z, dist = Math.hypot(ddx, ddz);
-      const move = c.speed * dt;
-      if (dist > 0.02) p.yaw = angLerp(p.yaw, headingOf(ddx, ddz), Math.min(1, dt * 6));
-      if (move >= dist) {
+      p.mv = true;
+      let ddx = tgt.x - p.x, ddz = tgt.z - p.z, dist = Math.hypot(ddx, ddz);
+      // the spot I was heading for is taken by someone standing there: stop here instead of walking into them
+      if (!p.toSite && p.kind === 'roam' && dist < 1.6 && dist > 0.05 && p.ri >= p.route.length - 1 && sp.occupant(p, tgt.x, tgt.z)) { p.node = tgt; p.ri++; p.mv = false; p.vx = p.vz = 0; this.arrive(p); return; }
+      if (dist > 0.02) sp.steer(p, ddx / dist, ddz / dist, dt); else { p.dx = 0; p.dz = 1; p.sf = 1; }
+      const move = c.speed * dt * p.sf;
+      if (c.speed * dt >= dist && p.sf > 0.5) {
         p.x = tgt.x; p.z = tgt.z; p.y = tgt.y;
+        if (dist > 0.02) p.yaw = turnYaw(p.yaw, headingOf(ddx, ddz), Math.min(1, dt * 6), 6 * dt);
         if (p.toSite) { p.toSite = false; p.arrivedAtSite = true; p.state = 'stand'; p.timer = 1e9; p.face = p.siteFace; p.gestKind = 'talk'; }
         else { p.node = tgt; p.ri++; if (p.ri >= p.route.length) this.arrive(p); else this.nextSeg(p); }
       } else {
-        p.x += ddx / dist * move; p.z += ddz / dist * move;
+        sp.tryMove(p, p.x + p.dx * move, p.z + p.dz * move);
+        if (move > 0.002) p.yaw = turnYaw(p.yaw, headingOf(p.dx, p.dz), Math.min(1, dt * 6), 6 * dt);
         const k = Math.min(1, Math.hypot(p.x - p.sx, p.z - p.sz) / p.segLen); p.y = p.y0 + (tgt.y - p.y0) * k;
       }
-      if (near) { c.phase += dt * c.speed * 5.2; walkPose(c, c.phase, 1); }
+      if (p.wait > 3) this.unstick(p);
+      if (near) { if (p.sf > 0.05) { c.phase += dt * c.speed * 5.2 * p.sf; walkPose(c, c.phase, Math.min(1, p.sf * 1.3)); } else if (c.legs[0]) { c.legs[0].rotation.x *= 0.85; c.legs[1].rotation.x *= 0.85; } }
     } else {
-      if (p.face !== undefined) p.yaw = angLerp(p.yaw, p.face, Math.min(1, dt * 4));
+      p.mv = false; p.sInit = false; p.wait = 0;
+      if (p.face !== undefined) p.yaw = turnYaw(p.yaw, p.face, Math.min(1, dt * 4), 4 * dt);
       p.timer -= dt;
       if (p.timer <= 0 && p.kind !== 'talk') { if (p.job === 'crane') p.timer = 4; else this.wander(p); }
       if (near) this.gesture(p, dt);
     }
+    sp.resolve(p, dt);
+    if (dt > 1e-4) { p.vx = (p.x - ox) / dt; p.vz = (p.z - oz) / dt; }
+  }
+
+  // a walker has been blocked for a while: ask an idle blocker to move on, otherwise take another way
+  unstick(p) {
+    p.wait = 0; const b = p.blk; p.sideT = 0;
+    if (b && !b.mv && b.state === 'stand' && b.kind === 'roam' && !b.job && !b.crane && b.timer > 1) { b.timer = 0; return; }
+    if (p.toSite || p.kind === 'talk' || p.job === 'crane' || b && b.mv) return;
+    p.prev = p.route[p.ri] || p.prev; this.wander(p);
   }
 
   // standing: arms and legs relax, with occasional pointing / talking gestures
