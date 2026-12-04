@@ -32,7 +32,7 @@
     "ambientSightingSeconds": 45
   },
   "defaults": {
-    "timeOfDay": "golden",
+    "timeOfDay": "cycle",
     "seaState": "moderate",
     "simSpeed": 1,
     "labels": true,

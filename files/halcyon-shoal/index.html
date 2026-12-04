@@ -34,6 +34,7 @@
           <div class="sub">Offshore gas field <span class="tag">Fictional · Simulated data</span></div>
         </div>
         <span id="depth-badge" class="badge">+0 m</span>
+        <span id="clock-badge" class="badge hidden" title="Simulated time of day">--:--</span>
       </div>
       <div class="telemetry panel" id="telemetry">
         <div><label>Gas export</label><b id="m-gas">0</b><small>MMSCFD</small></div>
@@ -54,7 +55,7 @@
       <div class="row"><label>Quality</label>
         <select id="set-tier"><option value="auto">Automatic</option><option value="phone">Phone</option><option value="pc">PC (integrated graphics)</option><option value="plus">Plus</option></select></div>
       <div class="row"><label>Time of day</label><div class="seg" id="set-tod">
-        <button data-v="midday">Midday</button><button data-v="golden">Golden</button><button data-v="dusk">Dusk</button><button data-v="night">Night</button></div></div>
+        <button data-v="cycle">Auto</button><button data-v="midday">Midday</button><button data-v="golden">Golden</button><button data-v="dusk">Dusk</button><button data-v="night">Night</button></div></div>
       <div class="row"><label>Sea state</label><div class="seg" id="set-sea">
         <button data-v="calm">Calm</button><button data-v="moderate">Moderate</button><button data-v="rough">Rough</button></div></div>
       <div class="row"><label>Simulation speed</label><div class="seg" id="set-speed">

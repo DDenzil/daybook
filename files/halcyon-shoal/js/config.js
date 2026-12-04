@@ -31,11 +31,14 @@ export const CONFIG = {
   camera: { fov: 50, near: 0.3, far: 160000 },
 
   timeOfDay: {
-    midday:  { elevation: 62, azimuth: 160, turbidity: 3.8, rayleigh: 1.1, mie: 0.005, exposure: 0.2, sun: 5.5, hemi: 0.5, env: 0.6, fog: 0xc9c2b0, lightsOn: false, uwFog: 0x2a7d86 },
-    golden:  { elevation: 9,  azimuth: 248, turbidity: 8.0, rayleigh: 2.2, mie: 0.008, exposure: 0.55, sun: 2.4, hemi: 0.25, env: 0.25, fog: 0xd8b48c, lightsOn: false, uwFog: 0x23666f },
-    dusk:    { elevation: 1.2, azimuth: 258, turbidity: 9.0, rayleigh: 3.0, mie: 0.01, exposure: 0.95, sun: 0.9, hemi: 0.15, env: 0.22, fog: 0x8a6f68, lightsOn: true, uwFog: 0x123a44 },
-    night:   { elevation: -14, azimuth: 270, turbidity: 2.0, rayleigh: 0.6, mie: 0.004, exposure: 1.1, sun: 0.0, hemi: 0.05, env: 0.12, fog: 0x0d131c, lightsOn: true, uwFog: 0x03101a, moon: 0.12 }
+    midday:  { nightF: 0, stars: 0, milky: 0, moonN: 0, envN: 0, cloud: 0.26, elevation: 62, azimuth: 160, turbidity: 3.8, rayleigh: 1.1, mie: 0.005, exposure: 0.2, sun: 5.5, hemi: 0.5, env: 0.6, fog: 0xc9c2b0, lightsOn: false, uwFog: 0x2a7d86 },
+    golden:  { nightF: 0, stars: 0, milky: 0, moonN: 0, envN: 0, cloud: 0.26, elevation: 9,  azimuth: 248, turbidity: 8.0, rayleigh: 2.2, mie: 0.008, exposure: 0.55, sun: 2.4, hemi: 0.25, env: 0.25, fog: 0xd8b48c, lightsOn: false, uwFog: 0x23666f },
+    dusk:    { nightF: 0.65, stars: 0.12, milky: 0.08, moonN: 0.25, envN: 0, cloud: 0.26, elevation: 1.2, azimuth: 258, turbidity: 9.0, rayleigh: 3.0, mie: 0.01, exposure: 0.95, sun: 0.9, hemi: 0.15, env: 0.22, fog: 0x8a6f68, lightsOn: true, uwFog: 0x123a44 },
+    night:   { nightF: 1, stars: 1, milky: 1, moonN: 1, envN: 1, cloud: 0.12, elevation: -14, azimuth: 270, turbidity: 2.0, rayleigh: 0.6, mie: 0.004, exposure: 1.1, sun: 0.0, hemi: 0.05, env: 0.12, fog: 0x0d131c, lightsOn: true, uwFog: 0x03101a, moon: 0.12 }
   },
+
+  // Automatic day-night cycle: one whole day in dayMinutes real minutes (at 1x speed)
+  dayCycle: { dayMinutes: 6, startHour: 16.5, latitude: 25, declination: -23, sunrise: 6.0, sunset: 17.25 },
 
   seaStates: {
     calm:     { amp: 0.45, choppy: 0.6, foam: 0.25, wind: 4 },
@@ -67,7 +70,7 @@ export async function loadSettings() {
     telemetry: { trunklinePressureBase: 112, trunklinePressurePerWell: 1.3, newWellFlowMin: 240, newWellFlowMax: 325 },
     logistics: { helicopterFirstFlightSeconds: 25, helicopterTurnaroundSeconds: 70, helicopterIdleSeconds: 120, vesselFirstVoyageSeconds: 6, vesselCargoSeconds: 60, vesselIdleSeconds: 140 },
     marine: { ambientSightingSeconds: 45 },
-    defaults: { timeOfDay: 'golden', seaState: 'moderate', simSpeed: 1, labels: true, volume: 0.8 }
+    defaults: { timeOfDay: 'cycle', seaState: 'moderate', simSpeed: 1, labels: true, volume: 0.8 }
   };
   let s = fallback;
   try {

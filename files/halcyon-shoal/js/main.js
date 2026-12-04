@@ -6,6 +6,7 @@ import { Assets } from './core/assets.js';
 import { initMaterials, shared, setNight } from './core/materials.js';
 import { Post } from './core/post.js';
 import { SkySystem } from './env/sky.js';
+import { DayClock, sunAt, paramsAt, nearestPreset } from './env/daycycle.js';
 import { Waves, Ocean } from './env/ocean.js';
 import { Underwater } from './env/underwater.js';
 import { Seabed } from './env/seabed.js';
@@ -51,7 +52,7 @@ async function boot() {
   const d = settings.defaults;
   const ctx = {
     renderer, camera, scene, quality, settings, events: new Events(),
-    state: { timeOfDay: safeGet('hs.tod') || d.timeOfDay, seaState: safeGet('hs.sea') || d.seaState, simSpeed: d.simSpeed, labels: (safeGet('hs.labels') || (d.labels ? 'on' : 'off')) === 'on', selected: null, addMode: false },
+    state: { timeOfDay: [safeGet('hs.tod'), d.timeOfDay].find((n) => n === 'cycle' || CONFIG.timeOfDay[n]) || 'cycle', seaState: safeGet('hs.sea') || d.seaState, simSpeed: d.simSpeed, labels: (safeGet('hs.labels') || (d.labels ? 'on' : 'off')) === 'on', selected: null, addMode: false },
     wind: { dir: THREE.MathUtils.degToRad(135), speed: 9 }, night: 0, timeUniform: shared.uTime
   };
   window.HS = ctx;  // handy for debugging in the console
@@ -110,28 +111,62 @@ async function boot() {
   ctx.tour = new GuidedTour(ctx);
 
   // look and feel
-  ctx.setTimeOfDay = (name) => {
-    ctx.state.timeOfDay = name; safeSet('hs.tod', name);
-    const p = CONFIG.timeOfDay[name];
+  ctx.dayClock = new DayClock();
+  const cyc = { elevation: 0, azimuth: 0 }, cycP = {};
+  let envT = 0, lastNightF = -1;
+  const envInterval = quality.tierName === 'phone' ? 4 : 2;   // seconds between sky-reflection refreshes in cycle mode
+  const lampBase = 450;
+  const shoreScene = () => ctx.shore && ctx.shore.scene;
+  // point every scene at the current reflection map
+  const syncEnv = () => {
+    const rt = ctx.sky.envRT; if (!rt) return;
+    for (const s of [scene, shoreScene()]) if (s) { s.environment = rt.texture; s.environmentIntensity = ctx.sky.preset.env; }
+  };
+  // Apply the current look: a fixed preset, or the cycle at the clock's hour. envNow: refresh the reflection map too.
+  const applyLook = (envNow, fresh) => {
+    const name = ctx.state.timeOfDay, cycle = name === 'cycle';
+    let p, pn = name;
+    if (cycle) { sunAt(ctx.dayClock.hour, cyc); p = paramsAt(cyc.elevation, cyc.azimuth, cycP); pn = nearestPreset(p.elevation); }
+    else p = CONFIG.timeOfDay[name];
     const active = ctx.activeScene || scene;
-    ctx.sky.apply(name, active);
-    if (active !== scene) { scene.environment = active.environment; scene.environmentIntensity = active.environmentIntensity; }
+    ctx.sky.applyParams(p, pn, active, envNow, fresh);
+    if (envNow) { envT = 0; syncEnv(); } else { for (const s of [scene, shoreScene()]) if (s) s.environmentIntensity = p.env; }
     ctx.ocean.setLook(p, ctx.sky);
     ctx.night = ctx.sky.night;
-    setNight(ctx.night);
-    for (const s of [scene, ctx.shore && ctx.shore.scene].filter(Boolean)) { s.fog.color.setHex(p.fog); }
+    if (Math.abs(ctx.night - lastNightF) > 0.005 || envNow) { lastNightF = ctx.night; setNight(ctx.night); }
+    for (const s of [scene, shoreScene()].filter(Boolean)) { s.fog.color.setHex(p.fog); }
     if (ctx.underwater.active) ctx.underwater.setActive(true, scene, ctx.sky, p);
-    ctx.lampLights.forEach((l) => { l.visible = ctx.night > 0.3; });
+    // deck lamps: real lights switch on early (invisible while still at zero), then fade in with the dusk
+    const lampK = THREE.MathUtils.smoothstep(ctx.night, 0.25, 0.7);
+    ctx.lampLights.forEach((l) => { l.visible = ctx.night > 0.2; l.intensity = lampBase * lampK; });
     ctx.ocean.setMoon(ctx.sky.moonDir, ctx.sky.moonGlitter);
-    const night = name === 'night';
+    const night = pn === 'night';
     const evh = document.getElementById('ev-heli');
-    if (evh) { evh.classList.toggle('disabled', night); evh.title = night ? 'Helicopter operations are suspended at night' : ''; }
-    if (night && ctx.prevTod !== 'night') {
+    if (evh && night !== ctx.wasNight) { evh.classList.toggle('disabled', night); evh.title = night ? 'Helicopter operations are suspended at night' : ''; }
+    if (night && !ctx.wasNight) {
       const m = ctx.sky.moonInfo;
       ctx.hud.log(`[SKY] Moon: ${m.name}, ${Math.round(m.illum * 100)} % lit${ctx.sky.moonVisible ? (m.later ? ' (shown as it appears later tonight)' : '') : ' (not visible)'}.`);
       ctx.heli.onNight && ctx.heli.onNight();
     }
-    ctx.prevTod = name;
+    ctx.wasNight = night;
+    ctx.prevTod = pn;
+  };
+  ctx.setTimeOfDay = (name) => {
+    ctx.state.timeOfDay = name; safeSet('hs.tod', name);
+    applyLook(true, true);
+    document.getElementById('clock-badge').classList.toggle('hidden', name !== 'cycle');
+  };
+  // per frame: the clock always runs; in cycle mode the look follows it (cheap), the sky reflection refreshes every few seconds
+  ctx.tickDayCycle = (dt, rdt) => {
+    const clk = ctx.dayClock;
+    clk.advance(dt);
+    if (ctx.state.timeOfDay !== 'cycle') return;
+    envT += rdt;
+    const sk = ctx.sky, moved = sk.envSunDir ? sk.sunDir.angleTo(sk.envSunDir) / THREE.MathUtils.DEG2RAD : 99;
+    const jump = moved > 8 || Math.abs(sk.night - (sk.envNight ?? 0)) > 0.5;   // big time jump: refresh the reflections at once
+    const refresh = !sk.envRT || jump || (envT >= envInterval && moved > 0.4);
+    if (clk.dirty || refresh) { applyLook(refresh, false); clk.dirty = false; }
+    document.getElementById('clock-badge').textContent = clk.text;
   };
   ctx.setSeaState = (name) => {
     ctx.state.seaState = name; safeSet('hs.sea', name);
@@ -171,8 +206,8 @@ async function boot() {
     if (ctx.rig.scene !== e.detail) return;   // the user moved on while it loaded
     const target = toShore ? ctx.shore.scene : scene;
     for (const o of [ctx.sky.group, ctx.ocean.mesh]) target.add(o);
-    target.environment = ctx.sky.envRT.texture; target.environmentIntensity = CONFIG.timeOfDay[ctx.state.timeOfDay].env;
-    if (ctx.underwater.active) ctx.underwater.setActive(false, scene, ctx.sky, CONFIG.timeOfDay[ctx.state.timeOfDay]);
+    target.environment = ctx.sky.envRT.texture; target.environmentIntensity = ctx.sky.preset.env;
+    if (ctx.underwater.active) ctx.underwater.setActive(false, scene, ctx.sky, ctx.sky.preset);
     target.add(camera);
     ctx.activeScene = target; ctx.post.render.scene = target;
     ctx.ocean.setTrail([]); ctx.ocean.setSpots([]);
@@ -193,6 +228,7 @@ async function boot() {
     clock.update(); const rdt = Math.min(clock.getDelta(), 0.1);
     const dt = rdt * ctx.state.simSpeed;
     simT += dt;
+    ctx.tickDayCycle(dt, rdt);
     shared.uTime.value = simT;
     const onField = ctx.activeScene === scene;
 
@@ -201,7 +237,7 @@ async function boot() {
     if (ctx.rig.scene === 'shore' && camera.position.y < 4) camera.position.y = 4;
     const surfaceY = ctx.waves.heightAt(camera.position.x, camera.position.z, simT);
     const under = onField && camera.position.y < surfaceY - 0.05;
-    if (under !== wasUnder) { ctx.underwater.setActive(under, scene, ctx.sky, CONFIG.timeOfDay[ctx.state.timeOfDay]); }
+    if (under !== wasUnder) { ctx.underwater.setActive(under, scene, ctx.sky, ctx.sky.preset); }
     const surfaced = wasUnder && !under; wasUnder = under;
 
     ctx.sky.update(dt, camera, ctx.rig.controls.target);

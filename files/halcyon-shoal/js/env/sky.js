@@ -47,6 +47,7 @@ export class SkySystem {
     this.moonDir = new THREE.Vector3(0, -1, 0); this.moonInfo = moonPhase(new Date());
     this.preset = null;
     this.night = 0;
+    this.moonShift = 0; this.moonShiftValid = false; this.moonLater = false;
   }
 
   setShadowSize(size) {
@@ -58,8 +59,16 @@ export class SkySystem {
     }
   }
 
+  // A fixed preset by name.
   apply(name, scene) {
-    const p = CONFIG.timeOfDay[name] || CONFIG.timeOfDay.golden;
+    const p = CONFIG.timeOfDay[name] ? name : 'golden';
+    this.applyParams(CONFIG.timeOfDay[p], p, scene, true, true);
+  }
+
+  // Shared path for presets and the day cycle: p holds elevation/azimuth, the sky and light numbers,
+  // fog colours and the continuous night factors (nightF, stars, milky, moonN, envN, cloud).
+  // env: re-render the reflection cube map + PMREM (expensive); fresh: re-place the moon from scratch.
+  applyParams(p, name, scene, env = true, fresh = false) {
     this.preset = p; this.presetName = name;
     const el = THREE.MathUtils.degToRad(p.elevation), az = THREE.MathUtils.degToRad(p.azimuth);
     this.sunDir.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)).normalize();
@@ -67,56 +76,65 @@ export class SkySystem {
       const u = s.material.uniforms;
       u.turbidity.value = p.turbidity; u.rayleigh.value = p.rayleigh; u.mieCoefficient.value = p.mie;
       u.mieDirectionalG.value = 0.82; u.sunPosition.value.copy(this.sunDir);
-      u.cloudCoverage.value = name === 'night' ? 0.12 : 0.26; u.cloudDensity.value = 0.32; u.cloudScale.value = 0.00022; u.cloudElevation.value = 1.0;
+      u.cloudCoverage.value = p.cloud; u.cloudDensity.value = 0.32; u.cloudScale.value = 0.00022; u.cloudElevation.value = 1.0;
     }
-    const sunCol = new THREE.Color().setHSL(0.09, 0.55, 0.5 + Math.min(1, Math.max(0, p.elevation) / 40) * 0.5);
-    if (p.elevation < 12) sunCol.lerp(new THREE.Color(1.0, 0.62, 0.38), 1 - Math.max(0, p.elevation) / 12);
-    this.sun.color.copy(sunCol); this.sun.intensity = p.sun;
+    const sunCol = this.sun.color.setHSL(0.09, 0.55, 0.5 + Math.min(1, Math.max(0, p.elevation) / 40) * 0.5);
+    if (p.elevation < 12) sunCol.lerp(WARM, 1 - Math.max(0, p.elevation) / 12);
+    this.sun.intensity = p.sun;
     this.sun.visible = p.sun > 0.01;
-    this.moon.intensity = p.moon || 0;
     this.hemi.intensity = p.hemi;
-    this.night = name === 'night' ? 1 : name === 'dusk' ? 0.65 : 0;
-    this.stars.material.opacity = name === 'night' ? 1 : name === 'dusk' ? 0.12 : 0;
+    this.night = p.nightF;
+    this.stars.material.opacity = p.stars;
     this.stars.visible = this.stars.material.opacity > 0;
-    this.setupNight(name, p);
+    this.setupNight(p, fresh);
     this.ctx.renderer.toneMappingExposure = p.exposure;
     shared.uSunDir.value.copy(this.sunDir);
     shared.uSunColor.value.copy(this.sun.color).multiplyScalar(Math.max(p.sun, (p.moon || 0) * 2) * 0.35);
-    this.updateEnvironment(scene);
+    if (env) this.updateEnvironment(scene);
   }
 
   // Moon placed from today's phase: its elongation from the sun, rotated about the celestial pole
-  // (latitude ~25 N). A moon that is not yet up at this hour is shown as it appears later tonight.
-  setupNight(name, p) {
+  // (latitude ~25 N). A moon that is not yet up when night begins is shown as it appears later tonight:
+  // that extra turn of the sky (moonShift) is chosen once per night, so the moon then drifts smoothly.
+  setupNight(p, fresh) {
+    const nightF = p.moonN;
     const info = this.moonInfo = this.forceMoon != null ? phaseFromF(this.forceMoon) : moonPhase(new Date());
-    const nightF = name === 'night' ? 1 : name === 'dusk' ? 0.25 : 0;
-    this.milky.material.uniforms.uOpacity.value = name === 'night' ? 1 : name === 'dusk' ? 0.08 : 0;
-    this.milky.visible = name === 'night' || name === 'dusk';
-    this.envMilky.material.uniforms.uOpacity.value = name === 'night' ? 1 : 0; this.envMilky.visible = name === 'night';
-    this.envStars.material.uniforms.uOpacity.value = this.envStars.material.opacity = name === 'night' ? 1 : 0; this.envStars.visible = name === 'night';
-    const pole = new THREE.Vector3(0, Math.sin(THREE.MathUtils.degToRad(25)), -Math.cos(THREE.MathUtils.degToRad(25)));
-    let sun = this.sunDir.clone(), m = sun.clone().applyAxisAngle(pole, info.elong);
-    info.later = false;
-    if (Math.asin(m.y) < THREE.MathUtils.degToRad(18)) {
-      for (let h = 0; h < 360; h += 2) {          // let the sky turn (westward) until the moon is well up
-        const r = -THREE.MathUtils.degToRad(h), mm = m.clone().applyAxisAngle(pole, r);
-        if (Math.asin(mm.y) > THREE.MathUtils.degToRad(32)) { m = mm; sun = sun.applyAxisAngle(pole, r); info.later = h > 0; break; }
+    this.milky.material.uniforms.uOpacity.value = p.milky;
+    this.milky.visible = p.milky > 0.003;
+    this.envMilky.material.uniforms.uOpacity.value = p.envN; this.envMilky.visible = p.envN > 0.003;
+    this.envStars.material.uniforms.uOpacity.value = this.envStars.material.opacity = p.envN; this.envStars.visible = p.envN > 0.003;
+    const D = THREE.MathUtils.degToRad;
+    const pole = POLE.set(0, Math.sin(D(25)), -Math.cos(D(25)));
+    if (fresh || p.nightF < 0.5) this.moonShiftValid = false;
+    if (!this.moonShiftValid && (fresh || p.nightF >= 0.5)) {
+      this.moonShiftValid = true; this.moonShift = 0; this.moonLater = false;
+      const m0 = _m.copy(this.sunDir).applyAxisAngle(pole, info.elong);
+      if (Math.asin(m0.y) < D(18)) {
+        for (let h = 0; h < 360; h += 2) {          // let the sky turn (westward) until the moon is well up
+          const r = -D(h);
+          if (Math.asin(_mm.copy(m0).applyAxisAngle(pole, r).y) > D(32)) { this.moonShift = r; this.moonLater = h > 0; break; }
+        }
       }
     }
-    this.moonDir.copy(m);
-    const visible = nightF > 0 && info.illum > 0.03 && m.y > 0;
+    info.later = this.moonLater;
+    const sun = _sun.copy(this.sunDir).applyAxisAngle(pole, this.moonShift || 0);
+    const m = this.moonDir.copy(this.sunDir).applyAxisAngle(pole, info.elong).applyAxisAngle(pole, this.moonShift || 0);
+    const up = m.y > 0 ? Math.min(1, m.y / 0.1) : 0;       // fades in as it clears the horizon
+    const visible = nightF > 0.05 && info.illum > 0.03 && m.y > 0;
     const mm = this.moonMesh;
     mm.mesh.visible = mm.halo.visible = visible;
     // light direction on the moon: in the plane of moon and sun, at the true phase angle
     const phaseAng = Math.PI - info.elong;
-    const sp = sun.clone().addScaledVector(m, -sun.dot(m)).normalize();
-    const L = m.clone().multiplyScalar(-Math.cos(phaseAng)).addScaledVector(sp, Math.sin(phaseAng)).normalize();
+    const sp = _sp.copy(sun).addScaledVector(m, -sun.dot(m)).normalize();
+    const L = _L.copy(m).multiplyScalar(-Math.cos(phaseAng)).addScaledVector(sp, Math.sin(phaseAng)).normalize();
     mm.mesh.material.uniforms.uLight.value.copy(L);
-    mm.mesh.material.uniforms.uBright.value = (name === 'night' ? 0.62 : 0.3) / p.exposure;    // below the bloom threshold so the phase stays readable
-    mm.halo.material.opacity = 0.3 * Math.pow(info.illum, 0.8) * nightF;
-    this.moon.intensity = visible ? (p.moon || 0.04) * (0.25 + 0.75 * info.illum) * 1.6 : 0;
+    // below the bloom threshold so the phase stays readable
+    mm.mesh.material.uniforms.uBright.value = (0.3 + 0.32 * THREE.MathUtils.smoothstep(nightF, 0.25, 1)) * THREE.MathUtils.smoothstep(nightF, 0, 0.25) / p.exposure;
+    mm.halo.material.opacity = 0.3 * Math.pow(info.illum, 0.8) * nightF * up;
+    const base = Math.max(p.moon || 0, 0.04 * Math.min(1, nightF * 4));
+    this.moon.intensity = visible ? base * (0.25 + 0.75 * info.illum) * 1.6 * up : 0;
     this.moonVisible = visible;
-    this.moonGlitter = new THREE.Color(0.75, 0.82, 1.0).multiplyScalar(visible ? info.illum * 0.6 * nightF : 0);
+    this.moonGlitter = (this.moonGlitter || new THREE.Color()).setRGB(0.75, 0.82, 1.0).multiplyScalar(visible ? info.illum * 0.6 * nightF * up : 0);
   }
 
   updateEnvironment(scene) {
@@ -127,6 +145,8 @@ export class SkySystem {
     scene.environment = this.envRT.texture;
     scene.environmentIntensity = this.preset.env;
     this.envNeedsTime = 0;
+    this.envSunDir = (this.envSunDir || new THREE.Vector3()).copy(this.sunDir);
+    this.envNight = this.preset.nightF;
   }
 
   update(dt, camera, target) {
@@ -139,7 +159,9 @@ export class SkySystem {
     const t = this.sky.material.uniforms.time; t.value += dt;
     this.envSky.material.uniforms.time.value = t.value;
     // keep the shadow camera on the area being looked at (snapped to texels to avoid shimmer)
-    const s = this.sun, d = this.sunDir.y > 0.05 ? this.sunDir : new THREE.Vector3(0.3, 0.8, 0.2).normalize();
+    // light direction follows the sun but never drops below ~8 deg (smooth through sunset), for stable shadows
+    const s = this.sun, d = _d.copy(this.sunDir);
+    if (d.y < 0.14) { const h = Math.hypot(d.x, d.z) || 1; d.set(d.x / h * 0.99, 0.14, d.z / h * 0.99).normalize(); }
     const size = s.shadow.mapSize.x || 2048;
     const span = (s.shadow.camera.right - s.shadow.camera.left) / size;
     const tx = Math.round(target.x / span) * span, tz = Math.round(target.z / span) * span;
@@ -153,6 +175,9 @@ export class SkySystem {
     mm.halo.position.copy(this.moonDir).multiplyScalar(29800);
   }
 }
+
+const WARM = new THREE.Color(1.0, 0.62, 0.38);
+const POLE = new THREE.Vector3(), _m = new THREE.Vector3(), _mm = new THREE.Vector3(), _sun = new THREE.Vector3(), _sp = new THREE.Vector3(), _L = new THREE.Vector3(), _d = new THREE.Vector3();
 
 function phaseFromF(f) {
   const names = ['new moon', 'waxing crescent', 'first quarter', 'waxing gibbous', 'full moon', 'waning gibbous', 'last quarter', 'waning crescent'];
