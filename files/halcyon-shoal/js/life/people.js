@@ -42,9 +42,18 @@ export class CrewFactory {
       else if (o.material && o.material.name === 'hardhat' && this.hat[hi]) o.material = this.hat[hi];
     });
     const obj = new THREE.Group(); obj.add(body);
-    const h = rnd(0.9, 1.1), g = rnd(0.85, 1.3);
-    obj.scale.set(g * rnd(0.95, 1.05), h, g * rnd(0.9, 1.1));
-    return { obj, legs: [findNode(body, 'leg_l'), findNode(body, 'leg_r')], arms: [findNode(body, 'arm_l'), findNode(body, 'arm_r')], h, g, speed: 1.15 * h * rnd(0.9, 1.15), phase: Math.random() * 6 };
+    // height: short (~1.55 m) to tall (~1.95 m); build: thin, average, stocky or heavy
+    const h = Math.random() < 0.5 ? rnd(0.86, 1.0) : rnd(1.0, 1.1) + (Math.random() < 0.25 ? rnd(0, 0.05) : 0);
+    const builds = [[0.78, 0.8, 0.82], [1, 1, 1], [1.22, 1.2, 1.16], [1.5, 1.75, 1.3]];   // torso width, torso depth (belly), limb girth
+    const b = builds[Math.random() < 0.2 ? 0 : Math.random() < 0.55 ? 1 : Math.random() < 0.6 ? 2 : 3];
+    const jit = rnd(0.96, 1.04);
+    const torso = findNode(body, 'crew_body'), legs = [findNode(body, 'leg_l'), findNode(body, 'leg_r')], arms = [findNode(body, 'arm_l'), findNode(body, 'arm_r')];
+    if (torso) torso.scale.set(b[0] * jit, 1, b[1] * jit);
+    for (const a of arms) if (a) { a.scale.set(b[2], 1, b[2]); a.position.x *= 0.15 + 0.85 * b[0] * jit; }   // shoulders follow the torso width
+    for (const l of legs) if (l) { l.scale.set(b[2], 1, b[2]); l.position.x *= 0.3 + 0.7 * b[0]; }
+    obj.scale.set(1, h, 1);
+    const g = b[0];
+    return { obj, legs, arms, h, g, speed: 1.15 * h * rnd(0.9, 1.15) / Math.sqrt(b[1]), phase: Math.random() * 6 };
   }
 }
 
