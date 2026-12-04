@@ -37,7 +37,7 @@ export class HUD {
     if (this.phone && !keep && this.tab === name && !sheet.classList.contains('collapsed')) { sheet.classList.add('collapsed'); return; }
     if (!keep) sheet.classList.remove('collapsed');
     this.tab = name;
-    document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === name));
+    document.querySelectorAll('.tabs button[data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === name));
     const panes = { field: $('pane-field'), events: $('pane-events'), views: $('pane-views'), map: $('pane-map') };
     for (const [k, el] of Object.entries(panes)) {
       if (!this.phone && (k === 'views' || k === 'map')) { el.classList.remove('hidden'); continue; }
@@ -49,7 +49,7 @@ export class HUD {
   // ------------------------------------------------------------ bindings
   bind() {
     const c = this.ctx;
-    document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => { this.showTab(b.dataset.tab); c.audio.ui('ui_click'); }));
+    document.querySelectorAll('.tabs button[data-tab]').forEach((b) => b.addEventListener('click', () => { this.showTab(b.dataset.tab); c.audio.ui('ui_click'); }));
     if (window.matchMedia('(max-width: 760px)').matches) $('sheet').classList.add('collapsed');
     document.querySelectorAll('[data-cam]').forEach((b) => b.addEventListener('click', () => {
       document.querySelectorAll('[data-cam]').forEach((x) => x.classList.toggle('on', x === b));
@@ -57,7 +57,8 @@ export class HUD {
       if (this.phone) $('sheet').classList.add('collapsed');
     }));
     $('btn-tour').addEventListener('click', () => { c.tour.toggle(); if (this.phone) $('sheet').classList.add('collapsed'); });
-    c.rig.addEventListener('tour', (e) => { $('btn-tour').textContent = e.detail ? '■ Stop tour' : '▶ Tour'; });
+    $('btn-tour-tab').addEventListener('click', () => { c.tour.toggle(); $('sheet').classList.add('collapsed'); });
+    c.rig.addEventListener('tour', (e) => { $('btn-tour').textContent = e.detail ? '■ Stop tour' : '▶ Tour'; $('btn-tour-tab').textContent = e.detail ? '■ Stop' : '▶ Tour'; });
     c.rig.addEventListener('preset', (e) => {
       document.querySelectorAll('[data-cam]').forEach((x) => x.classList.toggle('on', x.dataset.cam === e.detail.key));
       this.caption(e.detail.caption);

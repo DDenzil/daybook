@@ -21,7 +21,7 @@ const SCENES = {
     return { anchor: g.anchor, keys: g.keys, looks: [V(0, 1.1, 0), V(0, 1.1, 0), V(0, 1.1, 0), V(0, 1.1, 0)] };
   } },
   // The crew-change helicopter is started here, 140 m out on final approach, so it is seen coming in, hovering, landing and
-  // its rotors running down. The scene lasts until the rotors have stopped (state driven, not clock driven).
+  // settling to ground idle. The scene lasts until the rotors are at idle and the door starts to open (state driven, not clock driven).
   helideck: { min: 36, build: (T) => {
     const c = T.ctx, h = c.heli, d = c.field.helideck;
     T.heliPrime(140);
@@ -30,9 +30,9 @@ const SCENES = {
     const o = V(0, 0, 0);
     return { anchor: () => d, keys: [k(60, 38, 22), k(30, 40, 15), k(2, 34, 12), k(-26, 30, 14)], looks: [V(0, 8, 0), V(0, 6, 0), V(0, 4, 0), V(0, 3, 0)],
       lookFn: () => (h && h.root.visible && h.state !== 'OUTBOUND') ? o.copy(h.pos).add(V(0, 2.2, 0)) : null,
-      until: () => !h || h.state === 'IDLE' || h.state === 'OUTBOUND' || (h.state === 'ONDECK' && h.rpm < 0.04) || h.state === 'LIFTOFF', cap: 30 };
+      until: () => !h || h.state === 'IDLE' || h.state === 'OUTBOUND' || (h.state === 'ONDECK' && h.phase !== 'spooldown') || h.state === 'LIFTOFF', cap: 30 };
   } },
-  // The cabin door seen from the side: the camera stands 14-18 m out on the door side, a little above deck level, so the stopped
+  // The cabin door seen from the side: the camera stands 14-18 m out on the door side, a little above deck level, so the idling
   // rotor, the sliding door and the crew walking between the door and the helideck stairs are all in frame. It is anchored to the
   // helicopter (not the deck), so even if the scene begins while it is still settling the lens never ends up under the belly.
   crewchange: { min: 15, build: (T) => {
@@ -183,6 +183,7 @@ export class GuidedTour {
     const seg = this.segments[this.idx], tok = this.token, s = this.scene;
     this.showCaption(seg);
     this.stopVoice();
+    if (seg.silent) return;
     const clip = await this.loadClip(seg.id);
     if (tok !== this.token || !this.active || this.scene !== s) return;
     this.syncSoundBtn();
@@ -191,7 +192,8 @@ export class GuidedTour {
 
   showCaption(seg) {
     const v = this.voice_, t = this.textEl;
-    t.textContent = (v.lang !== 'en' && seg.i18n && seg.i18n[v.lang]) || seg.text;
+    t.textContent = seg.silent ? '' : ((v.lang !== 'en' && seg.i18n && seg.i18n[v.lang]) || seg.text);
+    this.bar.classList.toggle('silent', !!seg.silent);
     t.lang = v.lang; t.dir = v.dir === 'rtl' ? 'rtl' : 'ltr'; t.classList.toggle('rtl', v.dir === 'rtl');
   }
 
@@ -274,11 +276,11 @@ export class GuidedTour {
     }
     if (!plan) { this.begin(i + 1); return; }   // nothing to show here: carry on
     // narration
-    const clip = await this.loadClip(seg.id);
+    const clip = seg.silent ? null : await this.loadClip(seg.id);   // silent segments: pictures only
     if (tok !== this.token || !this.active) return;
     const words = ((this.voice_.lang !== 'en' && seg.i18n && seg.i18n[this.voice_.lang]) || seg.text).split(/\s+/).length;
     const audioDur = clip ? clip.duration + 1.2 : 0;
-    const dur = Math.max(spec.min, clip ? audioDur : words / (this.voice_.lang === 'en' ? 2.6 : 2.0) + 1.5);
+    const dur = seg.silent ? spec.min : Math.max(spec.min, clip ? audioDur : words / (this.voice_.lang === 'en' ? 2.6 : 2.0) + 1.5);
     if (this.segments[i + 1]) this.loadClip(this.segments[i + 1].id);   // preload the next
     this.scene = { plan, dur, t: 0, curve: null, lcurve: null, startPos: this.ctx.camera.position.clone(), startLook: this.ctx.rig.controls.target.clone() };
     const keys = plan.keys, looks = plan.looks;

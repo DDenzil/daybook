@@ -10,7 +10,7 @@ import { CrewFactory, walkPose } from '../life/people.js';
 
 const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
 const smooth = (t) => t * t * (3 - 2 * t);
-const SPOOL_DOWN = 16, SPOOL_UP = 11, DOOR_TIME = 3.5;   // seconds
+const SPOOL_DOWN = 5, SPOOL_UP = 6, DOOR_TIME = 3.5, GROUND_IDLE = 0.62;   // seconds; rotors stay at ground idle during the crew change
 const headingOf = (dx, dz) => Math.atan2(-dx, -dz);     // model bow/nose is -Z
 function angLerp(a, b, k) { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return a + d * k; }
 
@@ -408,15 +408,15 @@ export class Helicopter {
         this.timer += dt;
         const k = smooth(Math.min(1, this.timer / 9));
         this.pos.set(d.x, d.y + 15 * (1 - k), d.z);
-        if (k >= 1) { this.state = 'ONDECK'; this.timer = 0; this.phase = 'spooldown'; this.pt = 0; this.ctx.events.emit('log', '[HELI] Touchdown on HS-LQ. Rotors spooling down.'); this.ctx.events.emit('sound', { id: 'heli_touchdown', at: this.pos }); this.ctx.events.emit('sound', { id: 'heli_spool_down', at: this.pos.clone(), vol: 0.7 }); }
+        if (k >= 1) { this.state = 'ONDECK'; this.timer = 0; this.phase = 'spooldown'; this.pt = 0; this.ctx.events.emit('log', '[HELI] Touchdown on HS-LQ. Rotors to ground idle.'); this.ctx.events.emit('sound', { id: 'heli_touchdown', at: this.pos }); }
         break;
       }
       case 'ONDECK':
         this.timer += dt; this.pt += dt;
         this.pos.set(d.x, d.y - 0.03, d.z);
-        if (this.phase === 'spooldown') {               // rotors run down to a full stop before anyone moves
-          this.rpm = Math.max(0, this.rpm - dt / SPOOL_DOWN);
-          if (this.rpm <= 0) { this.phase = 'dooropen'; this.pt = 0; this.ctx.events.emit('log', '[HELI] Rotors stopped. Cabin door opening.'); }
+        if (this.phase === 'spooldown') {               // rotors settle at ground idle (they keep turning while the crew change happens)
+          this.rpm = Math.max(GROUND_IDLE, this.rpm - dt * (1 - GROUND_IDLE) / SPOOL_DOWN);
+          if (this.rpm <= GROUND_IDLE) { this.phase = 'dooropen'; this.pt = 0; this.ctx.events.emit('log', '[HELI] Rotors at ground idle. Cabin door opening.'); }
         } else if (this.phase === 'dooropen') {
           this.door = smooth(Math.min(1, this.pt / DOOR_TIME));
           if (this.pt >= DOOR_TIME) { this.phase = 'pax'; this.pt = 0; this.startCrew(); this.ctx.events.emit('log', '[HELI] Crew change under way.'); }
@@ -425,9 +425,9 @@ export class Helicopter {
           if (this.crewDone && this.timer >= L.helicopterTurnaroundSeconds - SPOOL_UP - DOOR_TIME) { this.phase = 'doorclose'; this.pt = 0; this.endCrew(); this.ctx.events.emit('log', '[HELI] Crew change complete. Closing door.'); }
         } else if (this.phase === 'doorclose') {
           this.door = 1 - smooth(Math.min(1, this.pt / DOOR_TIME));
-          if (this.pt >= DOOR_TIME) { this.phase = 'spoolup'; this.pt = 0; this.door = 0; this.ctx.events.emit('sound', { id: 'heli_spool_up', at: this.pos.clone(), vol: 0.8 }); this.ctx.events.emit('log', '[HELI] Door closed. Rotors spooling up.'); }
+          if (this.pt >= DOOR_TIME) { this.phase = 'spoolup'; this.pt = 0; this.door = 0; this.ctx.events.emit('sound', { id: 'heli_spool_up', at: this.pos.clone(), vol: 0.6 }); this.ctx.events.emit('log', '[HELI] Door closed. Rotors to flight power.'); }
         } else {
-          this.rpm = Math.min(1, this.rpm + dt / SPOOL_UP);
+          this.rpm = Math.min(1, this.rpm + dt * (1 - GROUND_IDLE) / SPOOL_UP);
           if (this.rpm >= 1) { this.state = 'LIFTOFF'; this.timer = 0; this.ctx.events.emit('log', '[HELI] Lifting off from HS-LQ.'); }
         }
         break;
