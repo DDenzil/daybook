@@ -1,9 +1,14 @@
 # Couch
+A lean, ad-free-looking TV launcher and media player (PWA). Cast or mirror it from a phone or tablet to a TV. No build step, no dependencies. Type, paste or speak into the top bar: YouTube links play in-app, direct media links play in the built-in player.
 
-A lean TV launcher and media player for iPhone/iPad, shown on a TV over AirPlay.
-Plays YouTube, direct video links and your own server, with bookmarks for websites.
+## Publish on GitHub Pages
+Push these files to a repo (e.g. `couch`), then Settings > Pages > deploy from the `main` branch root. Open `https://USER.github.io/couch/`.
 
-Lives at `https://ddenzil.github.io/daybook/couch/`. Open that address in Safari and
-choose Share > Add to Home Screen to install it.
+## Install on iPhone/iPad
+Open the URL in Safari, tap Share, then "Add to Home Screen". In-app YouTube search needs a free YouTube Data API v3 key (Settings).
 
-Settings (YouTube API key, server address, bookmarks, background) stay on the device.
+## Install on Android
+Open the URL in Chrome, then menu > Install app (or Add to Home screen). Settings also shows an "Install app" button when Chrome offers it.
+
+## Casting
+iPhone/iPad: "Send to TV" uses AirPlay. Android (Chrome): it uses Chrome's cast picker, so a Chromecast / Android TV box on the same network appears. Use the YouTube app to cast YouTube.
