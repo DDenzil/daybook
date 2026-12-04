@@ -18,11 +18,13 @@
     "cam_splash_in",
     "cam_splash_out",
     "cargo_set_down",
+    "crab_scuttle",
     "crane_alarm",
     "crane_winch",
     "dolphin_blow",
     "dolphin_splash",
     "dolphin_whistle",
+    "fish_school_scatter",
     "flyingfish_splash",
     "gull_perched",
     "heli_close",
@@ -37,6 +39,7 @@
     "osv_horn",
     "osv_hull_water",
     "osv_thrusters",
+    "reef_ambience",
     "ui_alert",
     "ui_click",
     "ui_deploy",
@@ -192,6 +195,10 @@
       "pad": 0
     },
     "amb_night_sea": {
+      "frames": 1632000,
+      "pad": 4800
+    },
+    "reef_ambience": {
       "frames": 1632000,
       "pad": 4800
     }

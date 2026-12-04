@@ -25,7 +25,7 @@ function part(geo, { matrix, tint = [1, 1, 1], tip, h = 1 } = {}) {
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return g;
 }
-const orient = (from, to, pos) => new THREE.Matrix4().compose(pos, new THREE.Quaternion().setFromUnitVectors(from, to.clone().normalize()), new THREE.Vector3(1, 1, 1));
+export const orient = (from, to, pos) => new THREE.Matrix4().compose(pos, new THREE.Quaternion().setFromUnitVectors(from, to.clone().normalize()), new THREE.Vector3(1, 1, 1));
 
 // recursive branching: depth-first list of tapered tubes
 function branching(rnd, o) {
@@ -151,31 +151,186 @@ function spongeGeo(rnd) {
   return mergeGeometries(parts);
 }
 
-function fishGeo() {
-  // head toward +z, length 1: lens-shaped body, forked tail, dorsal and pectoral fin, stripe bands
+// Fish, head toward +z. o: body width/height/half-length, tail and dorsal size, and a colour pattern fn(nx, ny, nz) where
+// ny is -1 belly .. 1 back and nz is -1 tail .. 1 snout. Species are variations on this one lens-shaped body.
+function fishGeo(o = {}) {
+  const { w = 0.2, h = 0.3, l = 0.36, tail = 1, tailSpan = 0.26, dorsal = 1, dh = 0.2, pat = null, tailCol = [0.9, 0.9, 0.9], fin = [0.95, 0.95, 0.95], taper = 0.55 } = o;
   const parts = [];
-  const body = new THREE.SphereGeometry(0.5, 12, 8); body.scale(0.17, 0.3, 0.5); body.translate(0, 0, 0.02);
+  const body = new THREE.SphereGeometry(0.5, 12, 8); body.scale(w, h, l * 2);
+  body.deleteAttribute('uv');
   const bp = body.attributes.position, bc = new Float32Array(bp.count * 3);
   for (let i = 0; i < bp.count; i++) {
-    const z = bp.getZ(i), band = Math.abs(Math.sin(z * 9 + 0.4)) > 0.86 ? 0.35 : 1, belly = bp.getY(i) < -0.05 ? 1.2 : 1;
-    const v = band * belly;
-    bc[i * 3] = v; bc[i * 3 + 1] = v; bc[i * 3 + 2] = v;
+    const z = bp.getZ(i), nz = z / l;
+    if (nz < 0) { const k = 1 - taper * Math.pow(-nz, 1.6); bp.setX(i, bp.getX(i) * k); bp.setY(i, bp.getY(i) * (0.35 + 0.65 * k)); }
+    const ny = bp.getY(i) / (h * 0.5), nx = bp.getX(i) / (w * 0.5);
+    const c = pat ? pat(nx, ny, nz) : (Math.abs(Math.sin(z * 9 + 0.4)) > 0.86 ? [0.35, 0.35, 0.35] : ny < -0.1 ? [1.2, 1.2, 1.2] : [1, 1, 1]);
+    bc[i * 3] = c[0]; bc[i * 3 + 1] = c[1]; bc[i * 3 + 2] = c[2];
   }
   body.setAttribute('color', new THREE.BufferAttribute(bc, 3));
-  body.deleteAttribute('uv');
+  body.computeVertexNormals();
   parts.push(body.toNonIndexed());
-  const tail = new THREE.BufferGeometry();
-  tail.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.38, 0, 0.26, -0.78, 0, 0, -0.62, 0, 0, -0.38, 0, 0, -0.62, 0, -0.26, -0.78], 3));
-  tail.computeVertexNormals();
-  const tailD = tail.clone(); // two-sided: add reversed copy
-  const tp = tailD.attributes.position.array; const rev = new Float32Array(tp.length);
-  for (let i = 0; i < tp.length; i += 9) { rev.set(tp.slice(i + 3, i + 6), i); rev.set(tp.slice(i, i + 3), i + 3); rev.set(tp.slice(i + 6, i + 9), i + 6); }
-  const tailR = new THREE.BufferGeometry(); tailR.setAttribute('position', new THREE.BufferAttribute(rev, 3)); tailR.computeVertexNormals();
-  parts.push(part(tail, { tint: [0.9, 0.9, 0.9] }), part(tailR, { tint: [0.9, 0.9, 0.9] }));
-  const dorsal = new THREE.BufferGeometry();
-  dorsal.setAttribute('position', new THREE.Float32BufferAttribute([0, 0.28, 0.2, 0, 0.5, -0.12, 0, 0.26, -0.2, 0, 0.26, -0.2, 0, 0.5, -0.12, 0, 0.28, 0.2], 3));
-  dorsal.computeVertexNormals();
-  parts.push(part(dorsal, { tint: [0.95, 0.95, 0.95] }));
+  const z0 = -l * 0.82, tl = 0.4 * tail, ts = tailSpan * tail;
+  const tg = new THREE.BufferGeometry();
+  tg.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, z0, 0, ts, z0 - tl, 0, 0, z0 - tl * 0.62, 0, 0, z0, 0, 0, z0 - tl * 0.62, 0, -ts, z0 - tl], 3));
+  tg.computeVertexNormals(); parts.push(part(tg, { tint: tailCol }));
+  if (dorsal > 0) {
+    const hy = h * 0.5 - 0.02, d = new THREE.BufferGeometry();
+    d.setAttribute('position', new THREE.Float32BufferAttribute([0, hy, l * 0.45, 0, hy + dh * dorsal, -l * 0.25, 0, hy, -l * 0.55], 3));
+    d.computeVertexNormals(); parts.push(part(d, { tint: fin }));
+    const an = new THREE.BufferGeometry();
+    an.setAttribute('position', new THREE.Float32BufferAttribute([0, -hy, -l * 0.1, 0, -hy - dh * 0.55 * dorsal, -l * 0.5, 0, -hy, -l * 0.6], 3));
+    an.computeVertexNormals(); parts.push(part(an, { tint: fin }));
+  }
+  const pf = new THREE.BufferGeometry();
+  pf.setAttribute('position', new THREE.Float32BufferAttribute([w * 0.4, -h * 0.05, l * 0.3, w * 0.9, -h * 0.28, -l * 0.05, w * 0.4, -h * 0.12, -l * 0.08, -w * 0.4, -h * 0.05, l * 0.3, -w * 0.4, -h * 0.12, -l * 0.08, -w * 0.9, -h * 0.28, -l * 0.05], 3));
+  pf.computeVertexNormals(); parts.push(part(pf, { tint: fin }));
+  return mergeGeometries(parts);
+}
+const hash3 = (a, b, c) => { const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return s - Math.floor(s); };
+const FISH_DEF = {
+  reef:   {},
+  jack:   { w: 0.17, h: 0.34, l: 0.4, tail: 1.1, dh: 0.14, tailCol: [1.0, 0.95, 0.6], fin: [0.8, 0.85, 0.9], pat: (x, y) => y > 0.25 ? [0.5, 0.62, 0.74] : [1.05, 1.08, 1.12] },
+  fus:    { w: 0.15, h: 0.24, l: 0.42, tail: 1.0, dh: 0.1, tailCol: [1.0, 0.85, 0.35], fin: [0.9, 0.8, 0.4], pat: (x, y) => y > 0.45 ? [0.2, 0.5, 0.95] : (y > 0.05 ? [0.35, 0.7, 0.85] : [1.1, 1.1, 1.05]) },
+  snap:   { w: 0.18, h: 0.3, l: 0.4, tail: 1.0, dh: 0.2, tailCol: [1.0, 0.82, 0.2], fin: [1.0, 0.85, 0.3], pat: (x, y, z) => y < -0.5 ? [1.1, 1.1, 1.0] : (y > 0.3 && y < 0.55 && z > -0.8 ? [0.35, 0.55, 0.95] : [1.0, 0.82, 0.14]) },
+  bat:    { w: 0.07, h: 0.62, l: 0.3, tail: 0.6, tailSpan: 0.18, dh: 0.42, dorsal: 1.25, taper: 0.3, tailCol: [1.0, 0.85, 0.4], fin: [0.95, 0.95, 0.9], pat: (x, y, z) => (z > 0.5 && z < 0.78) ? [0.08, 0.08, 0.1] : (Math.abs(y) > 0.85 ? [1.0, 0.8, 0.3] : [0.95, 0.97, 0.98]) },
+  grp:    { w: 0.28, h: 0.36, l: 0.38, tail: 0.8, tailSpan: 0.3, dh: 0.14, taper: 0.4, tailCol: [0.6, 0.45, 0.3], fin: [0.6, 0.45, 0.3], pat: (x, y, z) => { const sp = hash3(Math.floor(x * 5 + 5), Math.floor(y * 5 + 5), Math.floor(z * 6 + 6)); return [(y < -0.4 ? 1.25 : 1) * (0.7 + sp * 0.5), (y < -0.4 ? 1.25 : 1) * (0.7 + sp * 0.5), (y < -0.4 ? 1.25 : 1) * (0.7 + sp * 0.5)]; } },
+  clown:  { w: 0.2, h: 0.32, l: 0.34, tail: 0.8, dh: 0.16, tailCol: [1.0, 0.5, 0.1], fin: [1.0, 0.5, 0.1], pat: (x, y, z) => (Math.abs(z - 0.55) < 0.1 || Math.abs(z + 0.15) < 0.09) ? [1.5, 1.5, 1.45] : [1.25, 0.55, 0.1] },
+  damsel: { w: 0.16, h: 0.34, l: 0.34, tail: 0.9, dh: 0.18, pat: (x, y) => y < -0.3 ? [1.2, 1.2, 1.2] : [1, 1, 1], tailCol: [0.95, 0.95, 0.95] }
+};
+
+// lofted tube along a polyline with a radius profile; tint(t) -> [r,g,b]
+function loft(pts, radii, sides, tint) {
+  const n = pts.length, pos = [], col = [], idx = [];
+  const T = new THREE.Vector3(), N = new THREE.Vector3(), B = new THREE.Vector3(), ref = new THREE.Vector3();
+  for (let i = 0; i < n; i++) {
+    T.copy(pts[Math.min(n - 1, i + 1)]).sub(pts[Math.max(0, i - 1)]).normalize();
+    ref.set(0, 0, 1); if (Math.abs(T.z) > 0.9) ref.set(1, 0, 0);
+    N.crossVectors(ref, T).normalize(); B.crossVectors(T, N);
+    const c = tint(i / (n - 1), i);
+    for (let k = 0; k < sides; k++) {
+      const a = k / sides * 6.2832, ca = Math.cos(a) * radii[i], sa = Math.sin(a) * radii[i];
+      pos.push(pts[i].x + N.x * ca + B.x * sa, pts[i].y + N.y * ca + B.y * sa, pts[i].z + N.z * ca + B.z * sa);
+      col.push(c[0], c[1], c[2]);
+    }
+  }
+  for (let i = 0; i < n - 1; i++) for (let k = 0; k < sides; k++) {
+    const a = i * sides + k, b = i * sides + (k + 1) % sides, c = a + sides, d = b + sides;
+    idx.push(a, c, b, b, c, d);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g.toNonIndexed();
+}
+const blob = (r, x, y, z, sx, sy, sz, tint, detail = 1) => {
+  const g = new THREE.IcosahedronGeometry(r, detail); g.scale(sx, sy, sz); g.translate(x, y, z);
+  return part(g, { tint });
+};
+
+function tableGeo(rnd) {
+  const parts = [], rings = 4, A = 22;
+  const stem = new THREE.CylinderGeometry(0.05, 0.09, 0.3, 6, 1, true); stem.translate(0, 0.13, 0);
+  parts.push(part(stem, { tint: [0.6, 0.6, 0.6] }));
+  const pos = [], col = [], idx = [], ph = rnd() * 6;
+  pos.push(0, 0.3, 0); col.push(0.65, 0.65, 0.65);
+  for (let r = 1; r <= rings; r++) for (let a = 0; a < A; a++) {
+    const th = a / A * 6.2832, s = r / rings, rad = 0.85 * s * (1 + 0.12 * Math.sin(th * 5 + ph));
+    pos.push(Math.cos(th) * rad, 0.3 + 0.1 * s + 0.025 * Math.sin(th * 9 + s * 6) * s - 0.04 * s * s, Math.sin(th) * rad);
+    const k = 0.7 + 0.35 * s + (r === rings ? 0.2 : 0) + 0.06 * Math.sin(th * 14);
+    col.push(k, k, k);
+  }
+  for (let a = 0; a < A; a++) idx.push(0, 1 + (a + 1) % A, 1 + a);
+  for (let r = 0; r < rings - 1; r++) for (let a = 0; a < A; a++) {
+    const i0 = 1 + r * A + a, i1 = 1 + r * A + (a + 1) % A, j0 = i0 + A, j1 = i1 + A;
+    idx.push(i0, i1, j0, i1, j1, j0);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx); g.computeVertexNormals(); parts.push(g.toNonIndexed());
+  return mergeGeometries(parts);
+}
+
+function rockGeo(rnd, detail) {
+  let g = new THREE.IcosahedronGeometry(0.5, detail);
+  g.deleteAttribute('normal'); g.deleteAttribute('uv'); g = mergeVertices(g, 1e-4);
+  const p = g.attributes.position, col = new Float32Array(p.count * 3), v = new THREE.Vector3(), o = [rnd() * 9, rnd() * 9, rnd() * 9];
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i).normalize();
+    const n = Math.sin(v.x * 4.1 + o[0]) * Math.cos(v.y * 3.7 + o[1]) + Math.sin(v.z * 5.3 + o[2] + v.x * 2.0) * 0.6 + (rnd() - 0.5) * 0.35;
+    const r = 0.5 * (1 + 0.28 * n);
+    let y = v.y; if (y < -0.1) y = -0.1 + (y + 0.1) * 0.15;
+    p.setXYZ(i, v.x * r * 1.1, y * r * 0.78, v.z * r);
+    const c = 0.62 + 0.38 * (n * 0.5 + 0.5) - (v.y < -0.1 ? 0.2 : 0) + (rnd() - 0.5) * 0.12;
+    col[i * 3] = c; col[i * 3 + 1] = c; col[i * 3 + 2] = c * 0.98;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  return g.toNonIndexed();
+}
+
+// patch of marine growth: barnacle cones, soft mounds and a few worm tubes
+function crustGeo(rnd) {
+  const parts = [];
+  parts.push(blob(0.2, 0, 0.0, 0, 1, 0.16, 1, [0.5, 0.5, 0.48], 1));
+  for (let i = 0; i < 11; i++) {
+    const a = rnd() * 6.283, r = Math.sqrt(rnd()) * 0.3, h = 0.04 + rnd() * 0.07;
+    const c = new THREE.ConeGeometry(0.03 + rnd() * 0.025, h, 6, 1, true); c.translate(Math.cos(a) * r, h / 2, Math.sin(a) * r);
+    parts.push(part(c, { tint: [0.95, 0.92, 0.85], tip: [1.2, 1.15, 1.1], h: 0.09 }));
+  }
+  for (let i = 0; i < 5; i++) {
+    const a = rnd() * 6.283, r = Math.sqrt(rnd()) * 0.27;
+    parts.push(blob(0.05 + rnd() * 0.05, Math.cos(a) * r, 0.04, Math.sin(a) * r, 1, 0.8, 1, i % 2 ? [0.75, 1.0, 0.55] : [1.1, 0.6, 0.45], 1));
+  }
+  for (let i = 0; i < 3; i++) {
+    const a = rnd() * 6.283, r = 0.1 + rnd() * 0.17, h = 0.1 + rnd() * 0.12;
+    const t = new THREE.CylinderGeometry(0.012, 0.016, h, 5, 1, true); t.translate(Math.cos(a) * r, h / 2, Math.sin(a) * r);
+    parts.push(part(t, { tint: [0.8, 0.75, 0.7] }));
+  }
+  return mergeGeometries(parts);
+}
+
+function eelGeo() {
+  const P = [[0, -0.05, 0], [0.0, 0.35, 0.05], [0.12, 0.7, -0.05], [0.4, 0.92, 0], [0.72, 0.9, 0.04], [0.98, 0.78, 0]].map((a) => new THREE.Vector3(...a));
+  const curve = new THREE.CatmullRomCurve3(P), pts = curve.getPoints(18);
+  const rad = pts.map((_, i) => { const t = i / (pts.length - 1); return 0.075 * (1 - 0.15 * t) * (t > 0.88 ? 1 - (t - 0.88) * 3.5 : 1) + 0.002; });
+  const body = loft(pts, rad, 7, (t, i) => { const sp = hash3(i, 2, 5); return [0.75 + sp * 0.4, 0.75 + sp * 0.4, 0.7 + sp * 0.3]; });
+  const head = pts[pts.length - 1];
+  const parts = [body];
+  const tan = pts[pts.length - 1].clone().sub(pts[pts.length - 4]).normalize();
+  const hg = new THREE.SphereGeometry(0.075, 8, 6); hg.scale(1.9, 1, 1);
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), tan);
+  hg.applyMatrix4(new THREE.Matrix4().compose(head.clone().addScaledVector(tan, -0.03), q, new THREE.Vector3(1, 1, 1)));
+  parts.push(part(hg, { tint: [1.05, 1.0, 0.9] }));
+  const jaw = new THREE.SphereGeometry(0.05, 7, 5); jaw.scale(1.8, 0.55, 0.9);
+  jaw.applyMatrix4(new THREE.Matrix4().compose(head.clone().addScaledVector(tan, -0.01).add(new THREE.Vector3(0, -0.055, 0)), q, new THREE.Vector3(1, 1, 1)));
+  parts.push(part(jaw, { tint: [0.95, 0.9, 0.8] }));
+  const mouth = new THREE.SphereGeometry(0.045, 6, 4); mouth.scale(1.6, 0.5, 0.8);
+  mouth.applyMatrix4(new THREE.Matrix4().compose(head.clone().addScaledVector(tan, 0.0).add(new THREE.Vector3(0, -0.028, 0)), q, new THREE.Vector3(1, 1, 1)));
+  parts.push(part(mouth, { tint: [0.25, 0.06, 0.06] }));
+  for (const sd of [-1, 1]) {
+    const e = new THREE.IcosahedronGeometry(0.014, 0); e.translate(head.x - 0.05, head.y + 0.035, sd * 0.05);
+    parts.push(part(e, { tint: [0.05, 0.05, 0.05] }));
+  }
+  return mergeGeometries(parts);
+}
+
+function octoGeo() {
+  const parts = [];
+  parts.push(blob(0.17, 0, 0.26, 0, 1, 1.05, 1.2, [1, 1, 1], 2));
+  parts.push(blob(0.11, 0.1, 0.18, 0.0, 1, 1.0, 1, [1.0, 0.95, 0.9], 1));
+  for (const sd of [-1, 1]) {
+    parts.push(blob(0.05, 0.16, 0.27, sd * 0.11, 1, 1, 1, [1.3, 1.2, 0.9], 1));
+    parts.push(blob(0.022, 0.2, 0.27, sd * 0.12, 1, 1, 1, [0.04, 0.04, 0.04], 0));
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * 6.283, pts = [], rad = [];
+    for (let k = 0; k <= 9; k++) {
+      const t = k / 9, rr = 0.1 + 0.62 * t, aa = a + Math.sin(t * 4 + i) * 0.35 + t * (i % 2 ? 0.7 : -0.7);
+      pts.push(new THREE.Vector3(Math.cos(aa) * rr, 0.06 + 0.1 * Math.sin(t * 3.1) * (1 - t) + Math.pow(Math.max(0, t - 0.65), 1.5) * 0.9, Math.sin(aa) * rr));
+      rad.push(0.062 * (1 - t) + 0.006);
+    }
+    parts.push(loft(pts, rad, 5, (t) => [0.9 + 0.3 * t, 0.9 + 0.3 * t, 0.9 + 0.2 * t]));
+  }
   return mergeGeometries(parts);
 }
 
@@ -221,6 +376,7 @@ function sway(mat, key, { amp, freq, height, tipOnly = 2 }) {
   return mat;
 }
 let this_time = { value: 0 };
+const scareCam = { value: new THREE.Vector3(0, 1e5, 0) };   // camera position: fish dart away from it (vertex shader)
 
 const stdMat = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0, ...o });
 
@@ -235,6 +391,11 @@ const PAL = {
   urchin: hex(['#2a1f3a', '#3a1a2a', '#5a2a4a', '#5a5a2a', '#1a1a22', '#8a3a3a']),
   anem: hex(['#ff7aa8', '#9be05a', '#c47aff', '#ffa040', '#7ae0d0', '#ff5a5a']),
   sponge: hex(['#ffcc33', '#ff7a2a', '#9a5acf', '#c45a3a', '#f0e08a', '#d94a7a']),
+  table: hex(['#c8b06a', '#a8c070', '#7fb8a8', '#d8a86a', '#b098c8', '#98b8d8']),
+  rock: hex(['#c0b49a', '#cdbfa2', '#a49e8c', '#c4ae8c', '#a4ab94', '#d8ccb2']),
+  crust: hex(['#a8a090', '#8c9a78', '#c8b8a0', '#b08a70', '#98a8a0']),
+  eel: hex(['#c9a34a', '#9a8a4a', '#b09a6a', '#b0603a', '#8a9060']),
+  octo: hex(['#b0503a', '#a08060', '#7a6a8a', '#c07a5a', '#8a5a4a']),
   fish: hex(['#ff8a1a', '#ffd23a', '#3a8aff', '#ffffff', '#ff5a8a', '#58e0c8', '#ffb060'])
 };
 
@@ -244,10 +405,15 @@ const TYPES = {
   soft:   { sw: { amp: 0.08, freq: 1.5, height: 1.0 }, sc: [0.6, 1.3],  surf: 0.8, sea: 0.5, pal: 'soft' },
   brain:  { sw: null,                                  sc: [0.45, 1.1], surf: 0.5, sea: 1.1, pal: 'brain' },
   fan:    { sw: { amp: 0.07, freq: 1.2, height: 1.0, tipOnly: 1.4 }, sc: [0.7, 1.5], surf: 1.0, sea: 0.6, pal: 'fan' },
-  star:   { sw: null,                                  sc: [0.14, 0.27], surf: 0.25, sea: 1.2, pal: 'star' },
-  urchin: { sw: null,                                  sc: [0.12, 0.26], surf: 0.25, sea: 1.2, pal: 'urchin' },
+  star:   { sw: null,                                  sc: [0.14, 0.27], surf: 0.25, sea: 0.7, pal: 'star' },
+  urchin: { sw: null,                                  sc: [0.12, 0.26], surf: 0.25, sea: 0.7, pal: 'urchin' },
   anem:   { sw: { amp: 0.06, freq: 1.7, height: 0.5, tipOnly: 1.1 }, sc: [0.9, 1.7], surf: 0.7, sea: 0.5, pal: 'anem' },
-  sponge: { sw: null,                                  sc: [0.5, 1.0],  surf: 0.7, sea: 0.6, pal: 'sponge' }
+  sponge: { sw: null,                                  sc: [0.5, 1.0],  surf: 0.7, sea: 0.6, pal: 'sponge' },
+  table:  { sw: null,                                  sc: [0.3, 0.65],  surf: 0.3, sea: 0.9, pal: 'table' },
+  rock:   { sw: null,                                  sc: [0.5, 1.3],  surf: 0,   sea: 1.6, pal: 'rock' },
+  crust:  { sw: null,                                  sc: [0.6, 1.2],  surf: 2.4, sea: 0.1, pal: 'crust' },
+  eel:    { sw: { amp: 0.09, freq: 1.1, height: 1.0, tipOnly: 1.1 }, sc: [0.5, 0.9], surf: 0, sea: 0, pal: 'eel' },
+  octo:   { sw: { amp: 0.04, freq: 1.3, height: 0.5, tipOnly: 1.0 }, sc: [0.45, 0.8], surf: 0, sea: 0, pal: 'octo' }
 };
 
 export class SeaLife {
@@ -275,15 +441,20 @@ export class SeaLife {
       urchin: [urchinGeo(rnd)],
       anem: [anemoneGeo(rnd)],
       sponge: [spongeGeo(rnd)],
+      table: [tableGeo(rnd), tableGeo(rnd)],
+      rock: [rockGeo(rnd, 1), rockGeo(rnd, 1), rockGeo(rnd, 2)],
+      crust: [crustGeo(rnd), crustGeo(rnd)],
+      eel: [eelGeo()],
+      octo: [octoGeo()],
       fan: [(() => { const g = new THREE.PlaneGeometry(1, 1, 6, 6); g.translate(0, 0.5, 0); return g; })()]
     };
-    this.geos = G; this.fishG = fishGeo();
+    this.geos = G; this.fishG = {}; for (const [k, o] of Object.entries(FISH_DEF)) this.fishG[k] = fishGeo(o);
     const fanTex = fanTexture();
     this.mats = {};
     for (const [k, t] of Object.entries(TYPES)) {
       let m = k === 'fan'
         ? new THREE.MeshStandardMaterial({ map: fanTex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.7, vertexColors: false })
-        : stdMat(k === 'sponge' ? { side: THREE.DoubleSide, roughness: 0.9 } : k === 'urchin' ? { roughness: 0.5 } : k === 'star' ? { roughness: 0.65 } : k === 'anem' ? { side: THREE.DoubleSide, roughness: 0.55 } : {});
+        : stdMat(k === 'sponge' ? { side: THREE.DoubleSide, roughness: 0.9 } : k === 'table' ? { side: THREE.DoubleSide, roughness: 0.7 } : k === 'rock' || k === 'crust' ? { roughness: 0.97 } : k === 'eel' || k === 'octo' ? { roughness: 0.4 } : k === 'urchin' ? { roughness: 0.5 } : k === 'star' ? { roughness: 0.65 } : k === 'anem' ? { side: THREE.DoubleSide, roughness: 0.55 } : {});
       if (t.sw) sway(m, k, t.sw); else { patchMaterial(m, { caustic: true }); const kk = m.customProgramCacheKey; m.customProgramCacheKey = () => kk() + ':sl-' + k; }
       this.mats[k] = m;
     }
@@ -293,8 +464,8 @@ export class SeaLife {
     const prev = fm.onBeforeCompile, base = fm.customProgramCacheKey;
     fm.onBeforeCompile = (sh, r) => {
       prev(sh, r);
-      sh.uniforms.uSwT = this_time;
-      sh.vertexShader = 'uniform float uSwT;\nattribute vec4 aOrb;\n' + sh.vertexShader
+      sh.uniforms.uSwT = this_time; sh.uniforms.uCam = scareCam;
+      sh.vertexShader = 'uniform float uSwT;\nuniform vec3 uCam;\nattribute vec4 aOrb;\n' + sh.vertexShader
         .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
           float fAng = uSwT * aOrb.y + aOrb.z;
           vec3 fOff = vec3(cos(fAng) * aOrb.x, aOrb.w + sin(fAng * 2.3 + aOrb.z) * 0.18, sin(fAng) * aOrb.x * 0.7);
@@ -305,7 +476,11 @@ export class SeaLife {
           objectNormal = fRot * objectNormal;`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>
           transformed.x += sin(uSwT * 11.0 + aOrb.z * 5.0 - position.z * 7.0) * 0.12 * (0.55 - position.z) * (0.55 - position.z);
-          transformed = fRot * transformed + fOff;`);
+          vec3 fW = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz + fRot * vec3(0.0);
+          vec3 fAway = fW - uCam; float fD = length(fAway); float fSc = length(instanceMatrix[0].xyz);
+          float fSr = smoothstep(10.0, 2.5, fD) / (0.5 + fSc * 2.0);
+          transformed.x += sin(uSwT * 24.0 + aOrb.z * 5.0 - position.z * 9.0) * 0.1 * fSr * (0.55 - position.z);
+          transformed = fRot * transformed + fOff + fAway / max(fD, 0.2) * fSr * 5.0 / fSc;`);
     };
     fm.customProgramCacheKey = () => base() + ':sl-fish';
     this.mats.fish = fm;
@@ -344,7 +519,7 @@ export class SeaLife {
     };
 
     // 1. seabed round each footing: dense at the legs, falling off exponentially
-    const nSea = N(site.kind === 'jacket' ? 2600 : 700);
+    const nSea = N(site.kind === 'jacket' ? 3400 : 900);
     for (let i = 0, tries = 0; i < nSea && tries < nSea * 6; tries++) {
       const l = pick(legs), a = rnd() * 6.283, r = 2.6 - Math.log(1 - rnd() * 0.97) * 4.8;
       const x = l[0] + site.x + Math.cos(a) * r, z = l[1] + site.z + Math.sin(a) * r;
@@ -364,7 +539,7 @@ export class SeaLife {
     }
     // 3. on the jacket legs and braces: rays from outside aimed into the structure pick real surfaces
     if (site.meshes && site.meshes.length) {
-      const nJ = N(site.kind === 'jacket' ? 900 : 0);
+      const nJ = N(site.kind === 'jacket' ? 2000 : 0);
       const ray = new THREE.Raycaster(), org = new THREE.Vector3(), dir = new THREE.Vector3(), nrm = new THREE.Vector3();
       const surfY = 0;
       for (let i = 0, tries = 0; i < nJ && tries < nJ * 8; tries++) {
@@ -382,10 +557,10 @@ export class SeaLife {
         nrm.copy(hit.face.normal).transformDirection(hit.object.matrixWorld);
         if (nrm.dot(dir) > 0) nrm.negate();
         const type = choose('surf');
-        if ((type === 'star' || type === 'urchin') && nrm.y < 0.3) continue;
+        if ((type === 'star' || type === 'urchin' || type === 'table') && nrm.y < 0.3) continue;
         add(type, hit.point, nrm.clone(), 1.35);
         i++;
-        const ex = type === 'star' || type === 'urchin' ? 0 : 1 + Math.floor(rnd() * 4);   // a cluster: re-cast beside the first hit
+        const ex = type === 'star' || type === 'urchin' ? 0 : type === 'crust' ? 1 + Math.floor(rnd() * 3) : 1 + Math.floor(rnd() * 4);   // a cluster: re-cast beside the first hit
         for (let e = 0; e < ex; e++) {
           const tg = new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).cross(nrm).normalize();
           const o2 = hit.point.clone().addScaledVector(nrm, 1.4).addScaledVector(tg, 0.25 + rnd() * 1.1);
@@ -397,20 +572,71 @@ export class SeaLife {
         }
       }
     }
-    // 4. reef fish orbit coral clusters near the legs
+    // 4. artificial-reef mounds: rock rubble heaps round and under the jacket, crowded with coral, eels and octopus
+    const cen = legs.reduce((a, l) => [a[0] + l[0] / legs.length, a[1] + l[1] / legs.length], [0, 0]);
+    const maxR = Math.max(...legs.map((l) => Math.hypot(l[0] - cen[0], l[1] - cen[1])));
+    const rf = site.reef ?? 1;
+    const coralTypes = ['hard', 'hard', 'soft', 'table', 'table', 'brain', 'fan', 'sponge', 'anem', 'star', 'soft', 'hard'];
+    const tops = [], anems = [];
+    const nM = N((site.kind === 'jacket' ? 170 : 34) * rf);
+    for (let m = 0, tries = 0; m < nM && tries < nM * 6; tries++) {
+      let x, z;
+      if (rnd() < 0.62) { const l = pick(legs), a = rnd() * 6.283, r = 3.4 + Math.pow(rnd(), 1.4) * 13; x = site.x + l[0] + Math.cos(a) * r; z = site.z + l[1] + Math.sin(a) * r; }
+      else { const a = rnd() * 6.283, r = Math.sqrt(rnd()) * (maxR + 14); x = site.x + cen[0] + Math.cos(a) * r; z = site.z + cen[1] + Math.sin(a) * r; }
+      if (legs.some((q) => Math.hypot(x - q[0] - site.x, z - q[1] - site.z) < 3)) continue;
+      m++;
+      const R = 0.8 + rnd() * 1.1, y = seabed.heightAt(x, z);
+      add('rock', tmpP.set(x, y, z), UP.clone(), R * 1.9);
+      for (let k = 2 + Math.floor(rnd() * 4); k > 0; k--) { const a = rnd() * 6.283, d = R * (0.7 + rnd() * 1.1); add('rock', tmpP.set(x + Math.cos(a) * d, seabed.heightAt(x + Math.cos(a) * d, z + Math.sin(a) * d), z + Math.sin(a) * d), UP.clone(), 0.5 + rnd() * 0.9); }
+      for (let k = 8 + Math.floor(rnd() * 9); k > 0; k--) {
+        const a = rnd() * 6.283, d = rnd() * R * 1.15, cx = x + Math.cos(a) * d, cz = z + Math.sin(a) * d, ty = pick(coralTypes);
+        const cy = Math.max(seabed.heightAt(cx, cz), y + 0.62 * R * (1 - Math.pow(d / (R * 1.2), 2)));
+        add(ty, tmpP.set(cx, cy, cz), UP.clone(), 1.6);
+        if (ty === 'anem') anems.push([cx, cy, cz]);
+      }
+      tops.push({ x, z, y: y + 0.6 * R, R });
+    }
+    for (let k = 0; k < tops.length && k < N(site.kind === 'jacket' ? 16 : 4); k++) {          // moray eels in the rubble
+      const t = tops[Math.floor(rnd() * tops.length)], a = rnd() * 6.283;
+      add('eel', tmpP.set(t.x + Math.cos(a) * t.R * 0.8, t.y - 0.3 * t.R, t.z + Math.sin(a) * t.R * 0.8), UP.clone(), 1);
+    }
+    for (let k = 0; k < N(site.kind === 'jacket' ? 14 : 4) && tops.length; k++) {               // octopus on the rock flanks
+      const t = pick(tops), a = rnd() * 6.283, x = t.x + Math.cos(a) * t.R * 1.5, z = t.z + Math.sin(a) * t.R * 1.5;
+      add('octo', tmpP.set(x, seabed.heightAt(x, z), z), UP.clone(), 1);
+    }
+
+    // 5. fish: schools holding station round the legs, big groupers by the rubble, clownfish in anemones, damsels over coral
     const fish = [];
-    const nF = N(site.kind === 'jacket' ? 54 : 18);
+    const addFish = (sp, an, sc, rad, speed, ph, yo, c) => fish.push({ sp, p: an, sc, orb: [rad / sc, speed, ph, yo / sc], c });
+    const pale = () => new THREE.Color(1, 1, 1).offsetHSL(0, 0, -rnd() * 0.12);
+    const hold = Math.max(1, rf);
+    const schoolAnchors = [];
+    const school = (sp, n, an, rad, sc, speed, spread, col) => {
+      if (n >= 6) schoolAnchors.push(an);
+      const base = rnd() * 6.283, sgn = rnd() < 0.5 ? -1 : 1;
+      for (let i = 0; i < n; i++) addFish(sp, an, sc * (0.85 + rnd() * 0.3), rad * (0.7 + rnd() * 0.6), speed * sgn * (0.9 + rnd() * 0.2), base + (rnd() - 0.5) * spread, (rnd() - 0.5) * rad * 0.5, col ? col() : pale());
+    };
+    const nPer = (n) => Math.max(6, Math.round(n * Math.max(this.mult, 0.7)));
+    const bedY = (x, z) => seabed.heightAt(x, z);
+    for (let k = 0; k < Math.max(1, Math.round(2 * hold)); k++) { const a = rnd() * 6.283, r = 5 + rnd() * 6; school('jack', nPer(26), [site.x + cen[0] + Math.cos(a) * r, -16 - rnd() * 12, site.z + cen[1] + Math.sin(a) * r], maxR * (0.6 + rnd() * 0.3) + 6, 0.8, 0.11, 1.6); }
+    for (let k = 0; k < Math.round(4 * hold); k++) { const l = pick(legs); school('fus', nPer(24), [site.x + l[0], -9 - rnd() * 22, site.z + l[1]], 4.5 + rnd() * 3, 0.42, 0.45 + rnd() * 0.2, 2.4); }
+    for (let k = 0; k < Math.round(3 * hold) && tops.length; k++) { const t = pick(tops); school('snap', nPer(14), [t.x, t.y + 2.4, t.z], 2.6 + rnd() * 1.6, 0.5, 0.3 + rnd() * 0.15, 2.0); }
+    for (let k = 0; k < Math.round(4 * hold) && tops.length; k++) { const t = pick(tops); school('bat', 2, [t.x, t.y + 1.8, t.z], 1.4, 0.7, 0.18, 1.0); }
+    for (let k = 0; k < Math.round(7 * hold) && tops.length; k++) { const t = pick(tops); addFish('grp', [t.x, t.y + 1.0 + rnd(), t.z], 0.85 + rnd() * 0.55, 0.5 + rnd() * 0.8, 0.12 + rnd() * 0.08, rnd() * 6.283, 0, new THREE.Color().setHSL(0.05 + rnd() * 0.05, 0.5, 0.42 + rnd() * 0.15)); }
+    const dam = [new THREE.Color('#2a6aff'), new THREE.Color('#ffd23a'), new THREE.Color('#58e0c8'), new THREE.Color('#ff7aa8')];
+    for (let k = 0; k < Math.round(12 * hold) && tops.length; k++) { const t = pick(tops), c = pick(dam); school('damsel', nPer(9), [t.x, t.y + 1.0, t.z], 0.8 + rnd() * 1.0, 0.16, 0.9 + rnd() * 0.8, 6.28, () => c.clone().offsetHSL(0, 0, (rnd() - 0.5) * 0.1)); }
+    for (let k = 0; k < Math.min(anems.length, nPer(12)); k++) { const a = pick(anems); school('clown', 2, [a[0], a[1] + 0.3, a[2]], 0.28, 0.14, 1.1, 3, () => new THREE.Color(1, 1, 1)); }
+    // original small reef fish round the coral clusters
+    const nF = N(site.kind === 'jacket' ? 54 : 18), anchors = [];
     const nClusters = Math.max(2, Math.round(nF / 9));
     for (let c = 0; c < nClusters; c++) {
       const l = pick(legs), a = rnd() * 6.283, r = 7 + rnd() * 9;
       const x = site.x + l[0] + Math.cos(a) * r, z = site.z + l[1] + Math.sin(a) * r;
-      const y = seabed.heightAt(x, z) + 1.2 + rnd() * 3.5;
-      fishAnchors.push([x, y, z]);
+      anchors.push([x, bedY(x, z) + 1.2 + rnd() * 3.5, z]);
     }
     for (let i = 0; i < nF; i++) {
-      const an = fishAnchors[i % fishAnchors.length], sc = 0.14 + rnd() * 0.15;
-      const rad = 1.2 + rnd() * 2.0;
-      fish.push({ p: an, sc, orb: [rad / sc, (0.3 + rnd() * 0.4) * (rnd() < 0.5 ? -1 : 1), rnd() * 6.283, (rnd() - 0.5) * 2.2 / sc], c: pick(PAL.fish).clone().offsetHSL(0, 0, (rnd() - 0.5) * 0.1) });
+      const sc = 0.14 + rnd() * 0.15, rad = 1.2 + rnd() * 2.0;
+      addFish('reef', anchors[i % anchors.length], sc, rad, (0.3 + rnd() * 0.4) * (rnd() < 0.5 ? -1 : 1), rnd() * 6.283, (rnd() - 0.5) * 2.2, pick(PAL.fish).clone().offsetHSL(0, 0, (rnd() - 0.5) * 0.1));
     }
 
     // build instanced meshes
@@ -431,24 +657,33 @@ export class SeaLife {
       const variants = this.geos[k];
       variants.forEach((geo, vi) => mkInst(geo, this.mats[k], list.filter((o) => o.v % variants.length === vi)));
     }
-    if (fish.length) {
-      const g = this.fishG.clone();
-      const orb = new Float32Array(fish.length * 4);
-      fish.forEach((f, i) => orb.set(f.orb, i * 4));
+    for (const sp of Object.keys(this.fishG)) {
+      const fl = fish.filter((f) => f.sp === sp); if (!fl.length) continue;
+      const g = this.fishG[sp].clone();
+      const orb = new Float32Array(fl.length * 4);
+      fl.forEach((f, i) => orb.set(f.orb, i * 4));
       g.setAttribute('aOrb', new THREE.InstancedBufferAttribute(orb, 4));
-      const list = fish.map((f) => ({ m: new THREE.Matrix4().compose(new THREE.Vector3(...f.p), new THREE.Quaternion(), new THREE.Vector3(f.sc, f.sc, f.sc)), c: f.c }));
+      const list = fl.map((f) => ({ m: new THREE.Matrix4().compose(new THREE.Vector3(...f.p), new THREE.Quaternion(), new THREE.Vector3(f.sc, f.sc, f.sc)), c: f.c }));
       const im = mkInst(g, this.mats.fish, list);
-      im.boundingSphere.radius += 8;
+      im.boundingSphere.radius += 30;
     }
     const centre = new THREE.Vector3(site.x, -20, site.z);
     grp.visible = false;
-    return { group: grp, centre, site, meshes, radius: site.kind === 'jacket' ? 220 : 130 };
+    return { group: grp, centre, site, meshes, schools: schoolAnchors.map((a) => ({ a, cool: 0 })), radius: site.kind === 'jacket' ? 220 : 130 };
   }
 
   update(dt, t, camera) {
     this_time.value = t;
     const c = camera.position;
-    for (const s of this.sites) s.group.visible = Math.hypot(c.x - s.centre.x, c.z - s.centre.z) < s.radius;
+    scareCam.value.copy(c);
+    const uw = this.ctx.underwater && this.ctx.underwater.active;
+    for (const s of this.sites) {
+      s.group.visible = Math.hypot(c.x - s.centre.x, c.z - s.centre.z) < s.radius;
+      if (s.group.visible && uw) for (const q of s.schools) {      // whoosh when a school darts away from the camera
+        const d = Math.hypot(c.x - q.a[0], c.y - q.a[1], c.z - q.a[2]);
+        if (d < 9 && t > q.cool) { q.cool = t + 12; this.ctx.events.emit('sound', { id: 'fish_school_scatter', at: new THREE.Vector3(q.a[0], q.a[1], q.a[2]), vol: 0.6 }); }
+      }
+    }
   }
 
   // how many draw calls are in play for the sites currently shown
@@ -495,7 +730,7 @@ export function setupSeaLife(ctx) {
       const meshes = jacketMeshes(ctx.field.group, cx, cz, 40);
       let legs = footings(meshes, cx, cz, 45);
       if (legs.length < 4) legs = s.legs.map(([x, z]) => [x - cx, z - cz]);
-      sl.addSite({ x: cx, z: cz, kind: 'jacket', legs, meshes, scale: i === 0 ? 1 : 0.6 });
+      sl.addSite({ x: cx, z: cz, kind: 'jacket', legs, meshes, scale: i === 0 ? 1 : 0.6, reef: i === 0 ? 1.7 : 1 });
     });
   };
   sync();
@@ -506,7 +741,7 @@ export function setupSeaLife(ctx) {
     if (acc > 1.5) {
       acc = 0;
       for (const w of ctx.field.wellheads || []) {
-        if (Math.hypot(camera.position.x - w.x, camera.position.z - w.z) < 260) sl.addSite({ x: w.x, z: w.z, kind: 'wh', legs: [[-13, -13], [13, -13], [13, 13], [-13, 13]], scale: 0.8 });
+        if (Math.hypot(camera.position.x - w.x, camera.position.z - w.z) < 260) sl.addSite({ x: w.x, z: w.z, kind: 'wh', legs: [[-13, -13], [13, -13], [13, 13], [-13, 13]], scale: 0.8, reef: 0.7 });
       }
     }
     sl.update(dt, t, camera);
