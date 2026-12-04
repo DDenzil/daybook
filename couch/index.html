@@ -268,7 +268,7 @@ html.webing .app,html.webing #bgCredit{display:none}
     <div class="top">
       <button class="btn" id="pBack" type="button" aria-label="Back"></button>
       <button class="btn" id="pHome" type="button" aria-label="Home"></button>
-      <button class="btn primary air" id="airBtn" type="button" aria-label="Send to TV (AirPlay)" hidden></button>
+      <button class="btn primary air" id="airBtn" type="button" aria-label="Send to TV" hidden></button>
     </div>
     <div class="stage">
       <iframe id="ytFrame" title="YouTube player" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen hidden></iframe>
@@ -437,6 +437,22 @@ function el(tag, attrs, kids) {
   (kids || []).forEach(function (c) { if (c) n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
   return n;
 }
+// ---------- platform ----------
+// Pure: 'ios' (iPhone/iPad/iPod, or iPadOS posing as a Mac), 'android', else 'other'.
+function platformOf(ua, plat, touch) {
+  ua = String(ua || '');
+  if (/iPhone|iPad|iPod/.test(ua)) return 'ios';
+  if (plat === 'MacIntel' && touch > 1) return 'ios';
+  if (/Android/i.test(ua)) return 'android';
+  return 'other';
+}
+function platform() {
+  try { return platformOf(navigator.userAgent, navigator.platform, navigator.maxTouchPoints); } catch (e) { return 'other'; }
+}
+function isIos() { return platform() === 'ios'; }
+function brName() { return isIos() ? 'Safari' : 'browser'; }   // inside a sentence
+function brCap() { return isIos() ? 'Safari' : 'Browser'; }    // as a label
+
 var ICONS = {
   yt: 'M3 7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM10 9l5 3-5 3z',
   server: 'M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01',
@@ -448,6 +464,7 @@ var ICONS = {
   mic: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4',
   back: 'M15 5l-7 7 7 7',
   home: 'M3 11l9-8 9 8M5 10v10h14V10',
+  cast: 'M3 8V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6M3 12a9 9 0 0 1 9 9M3 16a5 5 0 0 1 5 5M3 20h.01',
   airplay: 'M6 17H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-1M12 14l5.5 7h-11z',
   pause: 'M8 5v14M16 5v14',
   rew: 'M3 12a9 9 0 1 0 3-6.7M3 4v5h5',
@@ -466,6 +483,7 @@ function icon(name) {
   var p = document.createElementNS(ns, 'path'); p.setAttribute('d', ICONS[name]); s.appendChild(p);
   return s;
 }
+function castIcon() { return icon(isIos() ? 'airplay' : 'cast'); }
 function btn(label, ic, cls, fn, aria) {
   var b = el('button', { type: 'button', class: 'btn ' + (cls || ''), 'aria-label': aria || label, on: { click: fn } });
   if (ic) b.appendChild(icon(ic));
@@ -547,8 +565,50 @@ function run(text) {
 
 // ---------- player ----------
 var webActive = false, wake = null, wakeReq = false, playerActive = false, vWant = false, plKind = '', plAudio = false, ytUrl = '';
-// All wireless (AirPlay) reads go through here so tests can stub the property.
-function isWireless(v) { try { return !!(v && v.webkitCurrentPlaybackTargetIsWireless); } catch (e) { return false; } }
+// All wireless reads go through here so tests can stub them: WebKit AirPlay, or Remote Playback (Chrome/Android).
+function isWireless(v) {
+  try { if (v && v.webkitCurrentPlaybackTargetIsWireless) return true; } catch (e) {}
+  try { return !!(v && v.remote && v.remote.state === 'connected'); } catch (e) { return false; }
+}
+function usesAirplay(v) { return !!v && typeof v.webkitShowPlaybackTargetPicker === 'function'; }
+function hasRemote(v) { try { return !!(v && v.remote && typeof v.remote.prompt === 'function'); } catch (e) { return false; } }
+var castId = null, castTok = 0;
+function castUnwatch() {
+  castTok++;
+  if (castId === null) return;
+  var id = castId; castId = null;
+  try { var p = $('vid').remote.cancelWatchAvailability(id); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+}
+function castWatch(v) {
+  castUnwatch();
+  if (usesAirplay(v) || !hasRemote(v)) return;
+  var tok = castTok, air = $('airBtn'), pr;
+  air.hidden = true;
+  try {
+    pr = v.remote.watchAvailability(function (a) { if (tok === castTok && plKind === 'video') air.hidden = !a; });
+  } catch (e) { pr = Promise.reject(e); }
+  if (!pr || !pr.then) return;
+  pr.then(function (id) {
+    if (tok !== castTok) { try { var q = v.remote.cancelWatchAvailability(id); if (q && q.catch) q.catch(function () {}); } catch (e) {} return; }
+    castId = id;
+  }, function (e) {
+    // Availability monitoring unsupported: keep the button, prompt() will tell the story.
+    if (tok === castTok && plKind === 'video' && e && e.name === 'NotSupportedError') air.hidden = false;
+  });
+}
+function castFail(e) {
+  var n = e && e.name;
+  if (n === 'NotFoundError') $('pErr').textContent = 'No cast device found on this network.';
+  else if (n === 'NotSupportedError' || n === 'InvalidStateError') $('pErr').textContent = "This video can't be cast.";
+}
+function pickTarget() {
+  var v = $('vid');
+  if (usesAirplay(v)) { try { v.webkitShowPlaybackTargetPicker(); } catch (e) {} return; }
+  if (!hasRemote(v)) return;
+  $('pErr').textContent = '';
+  var p; try { p = v.remote.prompt(); } catch (e) { p = Promise.reject(e); }
+  if (p && p.then) p.then(function () {}, castFail);
+}
 function wakeNeeded() {
   if (document.hidden) return false;
   if (amb.on && getIdleAwake()) return true;
@@ -634,33 +694,44 @@ function applyWireless() {
   vWant = plKind === 'video' && !plAudio && !w && !v.paused && !v.ended;
   syncWake(); updateRemote();
 }
+// A fresh iframe per use: re-pointing a live iframe adds joint-history entries, which would make the
+// Android back button step through the frame instead of leaving the player.
+function ytFresh(src) {
+  var old = $('ytFrame'), f = document.createElement('iframe');
+  f.id = 'ytFrame'; f.setAttribute('title', 'YouTube player');
+  f.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture; fullscreen'); f.setAttribute('allowfullscreen', '');
+  f.hidden = true; f.src = src;
+  old.parentNode.replaceChild(f, old);
+  return f;
+}
 function stopPlayer() {
   playerActive = false; vWant = false; plKind = ''; plAudio = false; ytUrl = '';
   var v = $('vid'), f = $('ytFrame');
   try { v.pause(); } catch (e) {}
   v.removeAttribute('src'); try { v.load(); } catch (e) {}
-  f.src = 'about:blank';
+  if (f.getAttribute('src') !== 'about:blank') f = ytFresh('about:blank');
   v.hidden = true; f.hidden = true;
   $('remote').hidden = true; $('ytRow').hidden = true;
   $('playerView').querySelector('.stage').classList.remove('remote-on');
   $('pErr').textContent = ''; $('pNote').textContent = '';
   clearMediaSession();
+  castUnwatch();
   syncWake();
 }
 function startPlayer(item) {
   stopPlayer();
   playerActive = true;
-  var v = $('vid'), f = $('ytFrame'), air = $('airBtn');
+  var v = $('vid'), f, air = $('airBtn');
   air.hidden = true;
   if (item.type === 'youtube' || item.type === 'ytplaylist') {
     plKind = 'yt';
-    f.src = item.type === 'youtube'
+    f = ytFresh(item.type === 'youtube'
       ? 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(item.id) + '?autoplay=1&playsinline=1&rel=0'
-      : 'https://www.youtube-nocookie.com/embed/videoseries?list=' + encodeURIComponent(item.id) + '&autoplay=1&playsinline=1&rel=0';
+      : 'https://www.youtube-nocookie.com/embed/videoseries?list=' + encodeURIComponent(item.id) + '&autoplay=1&playsinline=1&rel=0');
     f.hidden = false;
     ytUrl = item.type === 'youtube' ? 'https://www.youtube.com/watch?v=' + encodeURIComponent(item.id) : 'https://www.youtube.com/playlist?list=' + encodeURIComponent(item.id);
     $('ytRow').hidden = false;
-    $('pNote').textContent = 'To send this to the TV, use screen mirroring from Control Centre.';
+    $('pNote').textContent = isIos() ? 'To send this to the TV, use screen mirroring from Control Centre.' : 'To send this to the TV, cast from the YouTube app.';
     vWant = true; syncWake();
   } else {
     plKind = 'video'; plAudio = isAudioUrl(item.url);
@@ -668,7 +739,7 @@ function startPlayer(item) {
     v.setAttribute('playsinline', ''); v.setAttribute('preload', 'metadata');
     v.src = item.url;
     $('rTitle').textContent = item.title || '';
-    if (typeof v.webkitShowPlaybackTargetPicker === 'function') air.hidden = false;
+    if (usesAirplay(v)) air.hidden = false; else castWatch(v);
     if (plAudio) $('pNote').textContent = 'Audio keeps playing when the screen is off.';
     setupMediaSession(item);
     applyWireless();
@@ -693,15 +764,20 @@ function wirePlayer() {
     $('airBtn').hidden = e.availability !== 'available';
   });
   v.addEventListener('webkitcurrentplaybacktargetiswirelesschanged', applyWireless);
-  function picker() { try { v.webkitShowPlaybackTargetPicker(); } catch (e) {} }
-  $('airBtn').addEventListener('click', picker);
-  $('rStop').addEventListener('click', picker);
+  try {
+    if (v.remote && v.remote.addEventListener) ['connecting', 'connect', 'disconnect'].forEach(function (n) { v.remote.addEventListener(n, applyWireless); });
+  } catch (e) {}
+  $('airBtn').addEventListener('click', pickTarget);
+  $('rStop').addEventListener('click', pickTarget);
   $('pBack').appendChild(icon('back')); $('pBack').appendChild(document.createTextNode('Back'));
   $('pHome').appendChild(icon('home')); $('pHome').appendChild(document.createTextNode('Home'));
-  $('airBtn').appendChild(icon('airplay')); $('airBtn').appendChild(document.createTextNode('Send to TV'));
+  $('airBtn').appendChild(castIcon()); $('airBtn').appendChild(document.createTextNode('Send to TV'));
+  $('airBtn').setAttribute('aria-label', isIos() ? 'Send to TV (AirPlay)' : 'Send to TV');
+  document.querySelector('#remote .rnote').textContent = isIos() ? 'You can lock your phone now. Playback continues on the TV.' : 'Playing on your TV. You can turn the screen off.';
+  document.querySelector('#ytRow .ytline').textContent = isIos() ? 'YouTube stops when the phone locks. To keep it playing with the screen off, cast from the YouTube app.' : 'YouTube stops when the screen turns off. To keep it playing, cast from the YouTube app.';
   $('rBack').appendChild(icon('rew')); $('rBack').appendChild(document.createTextNode('10 s'));
   $('rFwd').appendChild(icon('fwd')); $('rFwd').appendChild(document.createTextNode('30 s'));
-  $('rStop').appendChild(icon('airplay')); $('rStop').appendChild(document.createTextNode('Stop on TV'));
+  $('rStop').appendChild(castIcon()); $('rStop').appendChild(document.createTextNode('Stop on TV'));
   $('ytOpen').appendChild(icon('ext')); $('ytOpen').appendChild(document.createTextNode('Open in YouTube app'));
   paintPP($('rPlay'), false, true);
   $('rPlay').addEventListener('click', function () { if (v.paused) { var p = v.play(); if (p && p.catch) p.catch(function () {}); } else v.pause(); });
@@ -814,7 +890,7 @@ VIEWS.bookmarks = function (m, editing) {
       el('div', { class: 'fld' }, [el('label', { for: 'bmName', text: 'Name' }), name]),
       el('div', { class: 'fld' }, [el('label', { for: 'bmUrl', text: 'Link' }), url]),
       el('div', { class: 'fld' }, [el('label', { for: 'bmGroup', text: 'Group (optional)' }), grp]),
-      el('div', { class: 'fld', id: 'bmOpenFld' }, (function () { var f = el('div'); segGroup(f, 'Open with', [['', 'Default'], ['frame', 'Full screen in Couch'], ['safari', 'Safari']], function () { return openVal; }, function (v) { openVal = v; }); return [f]; })()),
+      el('div', { class: 'fld', id: 'bmOpenFld' }, (function () { var f = el('div'); segGroup(f, 'Open with', [['', 'Default'], ['frame', 'Full screen in Couch'], ['safari', brCap()]], function () { return openVal; }, function (v) { openVal = v; }); return [f]; })()),
       pinSw,
       err,
       el('div', { class: 'actions' }, [
@@ -864,7 +940,7 @@ VIEWS.bookmarks = function (m, editing) {
       if (filter && cleanGroup(b.group) !== filter) return;
       vi++; var vis = vi, c = classify(b.url), gl = cleanGroup(b.group);
       l.appendChild(el('div', { class: 'row' }, [
-        el('button', { type: 'button', class: 'main', 'aria-label': (c.type === 'site' ? 'Open ' : 'Play ') + b.name, on: { click: function () { openBookmark(b); } } }, [el('b', { text: b.name }), el('span', { text: b.url })].concat(gl ? [el('small', { class: 'grp', text: gl })] : []).concat(b.open === 'safari' ? [el('small', { class: 'opn', text: 'Safari' })] : [])),
+        el('button', { type: 'button', class: 'main', 'aria-label': (c.type === 'site' ? 'Open ' : 'Play ') + b.name, on: { click: function () { openBookmark(b); } } }, [el('b', { text: b.name }), el('span', { text: b.url })].concat(gl ? [el('small', { class: 'grp', text: gl })] : []).concat(b.open === 'safari' ? [el('small', { class: 'opn', text: brCap() })] : [])),
         pinBtn(b, i, vis),
         btn('', 'edit', '', function () { clear(wrap); wrap.appendChild(form(i)); $('bmName').focus(); }, 'Edit ' + b.name),
         btn('', 'trash', 'danger', function () { list.splice(i, 1); save('couch.bookmarks', list); renderBookmarkList(); }, 'Delete ' + b.name)
@@ -965,6 +1041,7 @@ VIEWS.settings = function (m) {
   });
   m.appendChild(el('div', { class: 'form', style: 'margin-top:18px' }, [
     msg,
+    el('div', { class: 'fld', id: 'installFld', hidden: '' }, [btn('Install app', 'ext', 'primary', onInstall, 'Install app')]),
     el('div', { class: 'fld' }, [el('label', { for: 'setKey', text: 'YouTube API key' }), el('div', { class: 'inline' }, [key, showBtn])]),
     el('div', { class: 'fld' }, [el('label', { for: 'setSrv', text: 'My Server address' }), srv]),
     bgControls(),
@@ -1325,9 +1402,9 @@ function sizeControls() {
 
 function webControls() {
   var wrap = el('div', { class: 'fld', id: 'webOpts' });
-  segGroup(wrap, 'Open websites', [['frame', 'Full screen in Couch'], ['safari', 'Safari']], getWebMode, function (v) { save('couch.webMode', v); });
-  wrap.appendChild(el('p', { class: 'help', text: 'Many big streaming sites refuse to load inside another app. Those open in Safari.' }));
-  wrap.appendChild(el('div', { class: 'lbl', id: 'nfLbl', text: 'Sites that always open in Safari' }));
+  segGroup(wrap, 'Open websites', [['frame', 'Full screen in Couch'], ['safari', brCap()]], getWebMode, function (v) { save('couch.webMode', v); });
+  wrap.appendChild(el('p', { class: 'help', text: 'Many big streaming sites refuse to load inside another app. Those open in ' + brName() + '.' }));
+  wrap.appendChild(el('div', { class: 'lbl', id: 'nfLbl', text: 'Sites that always open in ' + brName() }));
   var box = el('div', { id: 'nfList', role: 'list', 'aria-labelledby': 'nfLbl' });
   function paint() {
     clear(box); var l = getNoframe();
@@ -1390,7 +1467,7 @@ function wireWeb() {
   $('webCorner').addEventListener('click', function () { webBarShow(true); });
   var pill = $('webPill');
   pill.appendChild(el('span', { text: 'Blank page? This site may not allow full screen here.' }));
-  pill.appendChild(el('button', { type: 'button', class: 'wb', text: 'Open in Safari instead', on: { click: function () { webToSafari(true); } } }));
+  pill.appendChild(el('button', { type: 'button', class: 'wb', text: 'Open in ' + brName() + ' instead', on: { click: function () { webToSafari(true); } } }));
   var bar = $('webBar');
   function wb(label, ic, fn, aria) {
     var b = el('button', { type: 'button', class: 'wb', 'aria-label': aria || label, on: { click: function () { fn(); webBarPoke(); } } });
@@ -1401,8 +1478,8 @@ function wireWeb() {
   bar.appendChild(wb('Home', 'home', function () { location.hash = '#home'; }));
   bar.appendChild(wb('Back', 'back', webBack));
   bar.appendChild(wb('Reload', 'fwd', function () { if (web.frame) { web.frame.src = web.url; webArm(); } }));
-  bar.appendChild(wb('Open in Safari', 'ext', function () { webToSafari(false); }));
-  bar.appendChild(wb('Always open this site in Safari', '', function () { webToSafari(true); }));
+  bar.appendChild(wb('Open in ' + brName(), 'ext', function () { webToSafari(false); }));
+  bar.appendChild(wb(isIos() ? 'Always open this site in Safari' : 'Always open this site in the browser', '', function () { webToSafari(true); }));
   bar.appendChild(el('span', { class: 'whost', id: 'webHostName' }));
   bar.appendChild(wb('', 'close', function () { webBarShow(false); }, 'Close bar'));
   ['pointerdown', 'focusin', 'keydown'].forEach(function (n) { bar.addEventListener(n, webBarPoke); });
@@ -1479,8 +1556,20 @@ function onMic() {
   } catch (e) { rec = null; $('micBtn').classList.remove('listening'); micHint(); }
 }
 
+// ---------- install (Chrome / Android) ----------
+var installEv = null;
+function syncInstall() { var f = $('installFld'); if (f) f.hidden = !installEv; }
+function onInstall() {
+  var e = installEv; if (!e) return;
+  installEv = null; syncInstall();
+  try { var p = e.prompt(); if (p && p.catch) p.catch(function () {}); } catch (x) {}
+}
+window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEv = e; syncInstall(); });
+window.addEventListener('appinstalled', function () { installEv = null; syncInstall(); });
+
 // ---------- init ----------
 function init() {
+  window.platformOf = platformOf; window.platform = platform;
   window.siteRoute = siteRoute; // pure routing decision, exposed for tests
   seedStarter(); migrate7();
   $('micBtn').appendChild(icon('mic'));
