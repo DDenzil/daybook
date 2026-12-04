@@ -11,7 +11,8 @@ import { PathAgent } from '../sim/obstacles.js';
 const tmpV2 = new THREE.Vector3(), tmpV = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpS = new THREE.Vector3(1, 1, 1), tmpM = new THREE.Matrix4();
 const headingOf = (dx, dz) => Math.atan2(-dx, -dz);
 const _bp = new THREE.Vector3(), _bf = new THREE.Vector3();
-const BREACH = { pitch: 1.13, vy1: 17.2, g: 9.81, air: 2.7 };   // launch ~65 deg, ~17 m/s: head ~14 m up, ~3 s with the head clear
+// tail-anchored breach: the tail stock (pivot) stays below the surface; centre = pivot + axis * half length
+const BREACH = { pitch: 1.13, half: 12.2, pivot0: -23, pivot1: -10, air: 3.8, launch: 1.3, floor: -31 };
 const sm01 = (k) => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
 
 // Body-wave patch. axis: 'x' lateral (fish), 'y' vertical (whale). len: body length; amp: tail amplitude.
@@ -593,35 +594,39 @@ export class Marine {
   }
 
   startBreach(w) {
-    const a = w.agent, p = this.bluewhale.position, y0 = Math.max(-20, this.floorAt(a.pos.x, a.pos.z) + 14);
+    const a = w.agent, p = this.bluewhale.position;
     w.force = false; w.breached = true;
-    if (y0 > -14) return;    // too shallow here to launch a 25 m animal
-    w.br = { ph: 0, t: 0, y: p.y, yS: p.y, y0, pS: this.bluewhale.rotation.x, vy: 0, air: 0, fxT: 0, wl: 0, after: 0, s2: false, s3: false, s4: false, imp: false };
+    if (this.floorAt(a.pos.x, a.pos.z) > BREACH.floor) return;    // too shallow here to launch a 25 m animal tail-down
+    w.br = { ph: 0, t: 0, y: p.y, yS: p.y, pS: this.bluewhale.rotation.x, air: 0, fxT: 0, wl: 0, after: 0, vy: 0, exited: false, s2: false, s3: false, s4: false, imp: false };
     this.ctx.events.emit('alert', { text: 'Blue whale breaching!', tone: 'indigo', follow: 'bluewhale' });
     this.ctx.events.emit('log', '[MARINE] Blue whale breach! About 25 m, launching clear of the water.');
   }
 
-  // pre-roll (nose up), launch (accelerating from ~-20 m), airborne (ballistic, rolls onto its side), impact, sink
+  // pre-roll (nose up), launch (head surges out, tail deep), airborne (head ~14 m up, pitch falls, rolls onto its side),
+  // slap-down along the front half, sink. The tail stock never leaves the water.
   stepBreach(dt, t, waves, w) {
-    const b = w.br, a = w.agent, B = BREACH, sc = this.fxScale; b.t += dt;
+    const b = w.br, a = w.agent, B = BREACH; b.t += dt;
     const near = Math.hypot(a.pos.x - this.ctx.camera.position.x, a.pos.z - this.ctx.camera.position.z) < 600;
+    const sinP = Math.sin(B.pitch);
     let pitch = this.bluewhale.rotation.x, roll = this.bluewhale.rotation.z, speed = w.speed;
-    if (b.ph === 0) {            // nose up and down to launch depth
+    if (b.ph === 0) {            // nose up at launch depth (centre height so that the pivot is at pivot0)
       const k = sm01(b.t / 2.6);
-      b.y = THREE.MathUtils.lerp(b.yS, b.y0, k); pitch = THREE.MathUtils.lerp(b.pS, B.pitch, k); speed = 2.2 + k * 3;
-      if (b.t >= 2.6) { b.ph = 1; b.y = b.y0; b.vy = 4; }
-    } else if (b.ph === 1) {     // accelerating up along the body axis
-      const acc = (B.vy1 * B.vy1 - 16) / (2 * (-11 - b.y0));
-      b.vy += acc * dt; b.y += b.vy * dt; pitch = B.pitch; speed = Math.max(2.2, b.vy / Math.tan(B.pitch));
-      if (b.y >= -11) { b.ph = 2; b.air = 0; b.exitT = 0; if (near) this.ctx.events.emit('sound', { id: 'bluewhale_breach_exit', at: a.pos.clone().setY(0), vol: 1 }); }
-    } else if (b.ph === 2) {     // ballistic
-      b.vy -= B.g * dt; b.y += b.vy * dt; b.air += dt; speed = B.vy1 / Math.tan(B.pitch);
-      pitch = THREE.MathUtils.lerp(B.pitch, -0.25, sm01(b.air / B.air));
-      roll = Math.PI / 2 * sm01((b.air - 0.5) / 1.7);
+      b.y = THREE.MathUtils.lerp(b.yS, B.pivot0 + B.half * sinP, k); pitch = THREE.MathUtils.lerp(b.pS, B.pitch, k); speed = 2.2 + k * 3;
+      if (b.t >= 2.6) { b.ph = 1; b.t1 = 0; if (near) this.ctx.events.emit('sound', { id: 'bluewhale_breach_exit', at: _bp.set(a.pos.x, 0, a.pos.z).clone(), vol: 1 }); }
+    } else if (b.ph === 1) {     // accelerating: the pivot rises from pivot0 to pivot1
+      b.t1 += dt; const k = Math.min(1, b.t1 / B.launch);
+      b.y = B.pivot0 + (B.pivot1 - B.pivot0) * k * k + B.half * sinP; pitch = B.pitch; speed = 5 + 3 * k;
+      if (k >= 1) { b.ph = 2; b.air = 0; }
+    } else if (b.ph === 2) {     // head peaks ~14 m up, then the body falls back along the same line, pitch -> ~0
+      b.air += dt; const u = Math.min(1, b.air / B.air); speed = 7;
+      pitch = B.pitch - (B.pitch - 0.05) * sm01((u - 0.25) / 0.75);
+      const pv = u < 0.3 ? THREE.MathUtils.lerp(B.pivot1, -8, sm01(u / 0.3)) : THREE.MathUtils.lerp(-8, -1.8, sm01((u - 0.3) / 0.7));
+      b.y = pv + B.half * Math.sin(pitch);
+      roll = Math.PI / 2 * sm01((u - 0.1) / 0.5);
     } else {                     // impact, then sink back to cruising depth
       b.after += dt; speed = 2.2;
       b.vy += (((-20 - b.y) * 0.6) - b.vy) * (1 - Math.exp(-dt * 1.8)); b.y += b.vy * dt;
-      pitch += (-0.15 - pitch) * (1 - Math.exp(-dt * 0.8)); roll += (0 - roll) * (1 - Math.exp(-dt * 0.5));
+      pitch += (-0.12 - pitch) * (1 - Math.exp(-dt * 0.8)); roll += (0 - roll) * (1 - Math.exp(-dt * 0.5));
     }
     a.update(dt, speed, false);
     const p = a.pos, surf = waves.heightAt(p.x, p.z, t);
@@ -631,31 +636,32 @@ export class Marine {
     this.axisOf(a.heading, pitch, _bf);
     const fx = _bf.x, fy = _bf.y, fz = _bf.z, m = Math.min(4, Math.max(1, dt / 0.06));
     this.wakeK = Math.max(0, this.wakeK - dt * 0.5);
-    if (b.ph === 2) {
+    if (b.ph === 1 || b.ph === 2) {
       // churning column at the waterline while the body slides out, and sheets streaming off the body
       b.fxT -= dt;
-      if (b.fxT < 0 && fy > 0.25 && p.y < surf + 11) {
+      const headY = p.y + fy * B.half;
+      if (b.fxT < 0 && fy > 0.2 && headY > surf) {
         b.fxT = 0.1;
         const u = Math.max(-12, Math.min(12.4, (surf - p.y) / fy)), wx = p.x + fx * u, wz = p.z + fz * u, first = !b.exited;
-        if (first) { b.exited = true; this.spray(wx, surf + 0.2, wz, 110, { speed: 5, up: 15, size: 1.7, ttl: 3, grow: 0.25, jitter: 6, ringR: 3, foamR: 12, foamS: 0.6, foamTtl: 12 }); this.splashes.addRing(wx, wz, 18, 8, 0.9, 3); }
-        this.spray(wx, surf + 0.2, wz, 16 * m, { speed: 4.5, up: 9, size: 1.7, ttl: 2.4, grow: 0.4, jitter: 5, ringR: 2, foam: first ? false : (Math.random() < 0.3), foamR: 9, foamS: 0.8, foamTtl: 8 });
+        if (first) { b.exited = true; this.spray(wx, surf + 0.2, wz, 120, { speed: 5, up: 15, size: 2.6, ttl: 3, grow: 0.3, jitter: 6, ringR: 3, foamR: 12, foamS: 0.6, foamTtl: 12 }); this.splashes.addRing(wx, wz, 18, 8, 0.9, 3); }
+        this.spray(wx, surf + 0.2, wz, 18 * m, { speed: 4.5, up: 9, size: 2.2, ttl: 2.4, grow: 0.3, jitter: 5, ringR: 2, foam: first ? false : (Math.random() < 0.3), foamR: 9, foamS: 0.6, foamTtl: 8 });
       }
       b.wl -= dt;
       if (b.wl < 0) {
         b.wl = 0.06;
-        for (const u of [10, 5, 0, -5, -10]) {
+        for (const u of [12, 8, 4, 0, -4, -8]) {
           const sy = p.y + fy * u; if (sy < surf + 0.8) continue;
-          this.spray(p.x + fx * u, sy, p.z + fz * u, 3 * m, { speed: 0.9, up: 0.5, upMin: 0, upRange: 0.8, size: 0.9, ttl: 2.2, grow: 0.25, jitter: 4, jitterY: 2, foam: false, drag: 0.25 });
+          this.spray(p.x + fx * u, sy, p.z + fz * u, 4 * m, { speed: 0.9, up: 0.5, upMin: 0, upRange: 0.8, size: 1.1, ttl: 2.2, grow: 0.25, jitter: 3.5, jitterY: 1.5, foam: false, drag: 0.25 });
         }
       }
-      if (b.vy < 0 && p.y < surf + 0.8) { b.ph = 3; b.imp = true; this.breachImpact(p, _bf, surf, near); }
+      if (b.ph === 2 && b.air >= B.air * 0.8) { b.ph = 3; b.imp = true; b.vy = -2.5; this.breachImpact(p, _bf, surf, near); }
     }
     if (b.ph === 3 && b.imp) {
-      // the aftermath: curtain, low wide burst, then droplets raining down over the whole area
-      if (!b.s2 && b.after > 0.3) { b.s2 = true; this.spray(p.x, surf + 0.3, p.z, 190, { speed: 11, up: 12, size: 1.7, ttl: 2.8, grow: 0.2, jitter: 4, ringR: 7, foam: false, upMin: 0.5, upRange: 0.6 }); }
-      if (!b.s3 && b.after > 0.8) { b.s3 = true; this.spray(p.x, surf + 0.3, p.z, 170, { speed: 15, up: 6, size: 1.8, ttl: 3, grow: 0.2, jitter: 5, ringR: 11, foam: false, upMin: 0.4, upRange: 0.6 }); }
-      if (!b.s4 && b.after > 1.5) { b.s4 = true; this.spray(p.x, surf + 12, p.z, 260, { speed: 3, up: 3, size: 0.55, ttl: 3.2, grow: 0.1, jitter: 30, jitterY: 8, foam: false, drag: 0.4, upMin: 0, upRange: 1 }); }
-      if (b.after < 3) { b.fxT -= dt; if (b.fxT < 0) { b.fxT = 0.12; this.spray(p.x + (Math.random() - 0.5) * 12, surf + 0.2, p.z + (Math.random() - 0.5) * 12, 14 * m, { speed: 3, up: 5, size: 1.6, ttl: 2, grow: 0.4, jitter: 6, foam: false }); } }
+      // the aftermath: curtain, low wide burst, droplets raining down, then a mist cloud drifting on the wind
+      if (!b.s2 && b.after > 0.3) { b.s2 = true; this.spray(p.x, surf + 0.3, p.z, 190, { speed: 11, up: 12, size: 2.2, ttl: 2.8, grow: 0.2, jitter: 4, ringR: 7, foam: false, upMin: 0.5, upRange: 0.6 }); }
+      if (!b.s3 && b.after > 0.8) { b.s3 = true; this.spray(p.x, surf + 0.3, p.z, 170, { speed: 15, up: 6, size: 2.2, ttl: 3, grow: 0.2, jitter: 5, ringR: 11, foam: false, upMin: 0.4, upRange: 0.6 }); }
+      if (!b.s4 && b.after > 1.5) { b.s4 = true; this.spray(p.x, surf + 12, p.z, 260, { speed: 3, up: 3, size: 0.9, ttl: 3.2, grow: 0.1, jitter: 30, jitterY: 8, foam: false, drag: 0.4, upMin: 0, upRange: 1 }); }
+      if (b.after < 3) { b.fxT -= dt; if (b.fxT < 0) { b.fxT = 0.12; this.spray(p.x + (Math.random() - 0.5) * 12, surf + 0.2, p.z + (Math.random() - 0.5) * 12, 14 * m, { speed: 3, up: 5, size: 1.8, ttl: 2, grow: 0.4, jitter: 6, foam: false }); } }
       if (b.after > 7) {
         // done: resume the normal cycle underwater (cyc 0)
         w.br = null; w.t = Math.ceil((w.t + 1) / 80) * 80; w.lastBlow = undefined; w.surfFx = false; w.up = false;
@@ -667,10 +673,13 @@ export class Marine {
   // re-entry: a tall column and a curtain along the length of the body, a wide foam ring, ripples
   breachImpact(p, f, surf, near) {
     const x = p.x, z = p.z, fx = f.x, fz = f.z, sp = this.splashes;
-    this.spray(x, surf + 0.3, z, 280, { speed: 3.5, up: 21, size: 1.9, ttl: 3.6, grow: 0.18, jitter: 8, upMin: 0.35, upRange: 0.7, foamR: 15, foamS: 0.55, foamTtl: 16 });
-    for (const u of [-9, -4.5, 0, 4.5, 9]) this.spray(x + fx * u, surf + 0.3, z + fz * u, 70, { speed: 7, up: 15, size: 1.5, ttl: 3, grow: 0.2, jitter: 4, ringR: 2.5, foam: u === 0, foamR: 9, foamS: 0.5, foamTtl: 14 });
-    sp.addRing(x, z, 30, 18, 1, 4); sp.addRing(x, z, 18, 12, 0.8, 2);
-    this.ctx.events.emit('sound', { id: 'bluewhale_breach_impact', at: new THREE.Vector3(x, surf + 2, z), vol: 1 });
+    // the front half slaps down: a curtain along the body line (head end is at +u)
+    this.spray(x + fx * 5, surf + 0.3, z + fz * 5, 340, { speed: 3.5, up: 21, size: 3.2, ttl: 3.6, grow: 0.2, jitter: 8, upMin: 0.35, upRange: 0.7, foamR: 15, foamS: 0.55, foamTtl: 16 });
+    for (const u of [-4, 0, 4, 8, 11.5]) this.spray(x + fx * u, surf + 0.3, z + fz * u, 90, { speed: 7, up: 15, size: 2.5, ttl: 3, grow: 0.25, jitter: 4, ringR: 2.5, foam: u === 4, foamR: 9, foamS: 0.5, foamTtl: 14 });
+    // lingering mist that drifts downwind
+    this.spray(x + fx * 4, surf + 3, z + fz * 4, 34, { speed: 5, up: 7, size: 7, ttl: 11, grow: 0.12, jitter: 16, jitterY: 6, foam: false, drag: 0.5, g: 0.05, wind: 1, op: 0.45, bigP: 1, upMin: 0.2, upRange: 0.8 });
+    sp.addRing(x + fx * 4, z + fz * 4, 30, 18, 1, 4); sp.addRing(x + fx * 4, z + fz * 4, 18, 12, 0.8, 2);
+    this.ctx.events.emit('sound', { id: 'bluewhale_breach_impact', at: new THREE.Vector3(x + fx * 4, surf + 2, z + fz * 4), vol: 1 });
     this.ctx.events.emit('log', '[MARINE] Blue whale re-entered the water: splash column ~20 m.');
   }
 
