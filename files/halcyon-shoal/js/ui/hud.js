@@ -303,7 +303,7 @@ export class HUD {
     }
     if (kind === 'manta' && c.marine.sightings.manta) {   // a wide, flat animal: from slightly above and behind
       const mt = c.marine.sightings.manta, o = c.marine.manta, d = mt.agent.dir, p0 = o.getWorldPosition(new THREE.Vector3());
-      c.camera.position.set(p0.x - d.x * 13, Math.min(p0.y + 5.5, -2), p0.z - d.z * 13);
+      c.camera.position.set(p0.x - d.x * 8.5, Math.min(p0.y + 3.6, -2), p0.z - d.z * 8.5);
       c.rig.controls.target.copy(p0); c.rig.follow(o);
       $('follow-text').textContent = 'Following the manta ray';
       return;
