@@ -564,7 +564,7 @@ export class Helicopter {
         const atDoor = tmp.x < 2.5 && Math.abs(tmp.z + 1.7) < 1.3;
         if (people && !atDoor && c.ghost <= 0) {
           ag.x = p.x; ag.z = p.z; ag.y = p.y; people.space.steer(ag, dx, dz, dt);
-          dx = ag.dx; dz = ag.dz; sf = ag.sf; if (ag.wait > 4) { c.ghost = 1.5; ag.wait = 0; }   // never stuck for good: walk through for a moment
+          dx = ag.dx; dz = ag.dz; sf = ag.sf; if (ag.wait > 2.4) { c.ghost = 1.5; ag.wait = 0; }   // never stuck for good: walk through for a moment
         } else { ag.sInit = false; ag.sf = 1; }
         c.ghost -= dt;
         const ox = p.x, oz = p.z;

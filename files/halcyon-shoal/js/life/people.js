@@ -71,8 +71,13 @@ export function turnYaw(yaw, want, k, maxStep) {         // damped, rate-limited
 }
 // the steering state every agent carries (same shape for all, so the JIT stays monomorphic)
 export function agentFields(id, r) {
-  return { id, r, vx: 0, vz: 0, mv: false, side: 1, sideT: 0, wait: 0, sx: 0, sz: 1, sInit: false, blk: null, sf: 1, dx: 0, dz: 1 };
+  return { id, r, vx: 0, vz: 0, mv: false, side: 1, sideT: 0, wait: 0, sx: 0, sz: 1, sInit: false, blk: null, sf: 1, dx: 0, dz: 1, prio: 0, gid: -2, gt: 0, stx: 0, stz: 0, stT: 0, rp: 0, ucd: 0 };
 }
+
+// who goes first when two people meet: someone on a job, then the lower id (deterministic, so the pair never both yield)
+const wins = (a, n) => a.prio !== n.prio ? a.prio > n.prio : a.id < n.id;
+// soft "shoulder brush": a has stopped caring about n (or about everybody, gid -1) for a moment
+const brush = (a, n) => (a.gt > 0 && (a.gid === -1 || a.gid === n.id)) || (n.gt > 0 && (n.gid === -1 || n.gid === a.id));
 
 export class CrewSpace {
   constructor(x0, z0, w, d, cell = 2) {
@@ -130,7 +135,7 @@ export class CrewSpace {
     const px = -dz, pz = dx, ok = this.ok;
     let ax = dx, az = dz, sf = 1, sepx = 0, sepz = 0, blk = null, stopped = false;
     for (let k = 0; k < this.nn; k++) {
-      const n = this.nb[k]; if (n === a.partner) continue;
+      const n = this.nb[k]; if (n === a.partner || brush(a, n)) continue;
       const rx = n.x - a.x, rz = n.z - a.z, d = Math.sqrt(rx * rx + rz * rz) || 1e-3, sum = a.r + n.r;
       const soft = sum + 0.22;
       if (d < soft) { const w = (soft - d) / soft * (n.mv ? 1 : 1.6); sepx -= rx / d * w; sepz -= rz / d * w; }   // personal space
@@ -148,8 +153,9 @@ export class CrewSpace {
       if (ok && !ok(a, a.x + px * side * 0.8 + dx * 0.6, a.z + pz * side * 0.8 + dz * 0.6)) {
         if (ok(a, a.x - px * side * 0.8 + dx * 0.6, a.z - pz * side * 0.8 + dz * 0.6)) { side = a.side = -side; }
         else {                                                          // no room either side: wait / yield
-          stopped = true; blk = n;
-          const g = head && a.id > n.id ? 0.3 : 0; if (g < sf) sf = g;
+          blk = n;
+          if (n.mv && wins(a, n)) { if (sf > 0.5) sf = 0.5; continue; }   // I have the way: keep going, the other one gives (and brushes past if it must)
+          stopped = true; sf = 0;
           continue;
         }
       }
@@ -162,20 +168,35 @@ export class CrewSpace {
     if (!a.sInit) { a.sx = ax; a.sz = az; a.sInit = true; }
     else { const k = dt * 6 > 1 ? 1 : dt * 6; a.sx += (ax - a.sx) * k; a.sz += (az - a.sz) * k; l = Math.hypot(a.sx, a.sz) || 1; a.sx /= l; a.sz /= l; }
     a.dx = a.sx; a.dz = a.sz; a.sf = sf; a.blk = blk; a.sideT -= dt;
-    if (stopped || sf < 0.05) a.wait += dt; else a.wait = a.wait > dt * 1.5 ? a.wait - dt * 1.5 : 0;
+    if (a.gt > 0) a.gt -= dt;
+    if (stopped || sf < 0.12) a.wait += dt; else a.wait = a.wait > dt * 1.5 ? a.wait - dt * 1.5 : 0;
+    // blocked for too long: brush past the blocker (small temporary overlap) rather than freeze for good
+    if (a.wait > 1.8 && a.gt <= 0) { a.gid = blk && a.wait < 3.5 ? blk.id : -1; a.gt = 2.5; a.wait = 0.5; }
+  }
+
+  // progress watchdog for a walker that wants to move: 0 fine, 1 stuck ~1.5 s (owner should replan / pick another way /
+  // accept a nearby spot), 2 stuck ~3 s (everybody becomes soft for a moment)
+  stall(a, dt, wanting) {
+    if (!wanting) { a.stT = 0; a.rp = 0; a.stx = a.x; a.stz = a.z; return 0; }
+    const dx = a.x - a.stx, dz = a.z - a.stz;
+    if (dx * dx + dz * dz > 0.09) { a.stx = a.x; a.stz = a.z; a.stT = 0; a.rp = 0; return 0; }
+    a.stT += dt;
+    if (a.stT > 3) { a.gid = -1; a.gt = 2.5; a.stT = 1.6; a.rp = 1; return 2; }
+    if (a.stT > 1.5 && !a.rp) { a.rp = 1; return 1; }
+    return 0;
   }
 
   // hard constraint: nobody stays overlapped (movers give way to standers; two movers share the correction)
   resolve(a, dt) {
     this.gather(a, a.x, a.z, 1.3);
     for (let k = 0; k < this.nn; k++) {
-      const n = this.nb[k]; if (n === a.partner) continue;
+      const n = this.nb[k]; if (n === a.partner || brush(a, n)) continue;
       const rx = n.x - a.x, rz = n.z - a.z, d = Math.sqrt(rx * rx + rz * rz), sum = (a.r + n.r) * 0.97;
       if (d >= sum) continue;
       const ov = sum - d;
       let ux, uz; if (d > 1e-4) { ux = -rx / d; uz = -rz / d; } else { ux = Math.cos(a.id * 2.4); uz = Math.sin(a.id * 2.4); }
       let push;
-      if (a.mv && n.mv) push = ov * 0.5; else if (a.mv) push = ov; else if (n.mv) continue; else push = Math.min(ov * 0.5, 0.5 * dt);   // two standers drift apart slowly
+      if (a.mv && n.mv) push = ov * (wins(a, n) ? 0.25 : 0.75); else if (a.mv) push = ov; else if (n.mv) continue; else push = Math.min(ov * 0.5, 0.5 * dt);   // two standers drift apart slowly
       if (!this.tryMove(a, a.x + ux * push, a.z + uz * push) && !n.mv && a.mv) this.tryMove(n, n.x - ux * ov * 0.5, n.z - uz * ov * 0.5);
     }
   }
@@ -561,6 +582,7 @@ export class People {
 
   step(p, dt, near) {
     const c = p.c, sp = this.space, ox = p.x, oz = p.z;
+    p.prio = p.job ? 1 : 0;
     if (p.state === 'walk') {
       const tgt = p.toSite ? { x: p.siteX, z: p.siteZ, y: p.node.y } : p.route[p.ri];
       if (!tgt) { this.arrive(p); return; }
@@ -580,10 +602,16 @@ export class People {
         if (move > 0.002) p.yaw = turnYaw(p.yaw, headingOf(p.dx, p.dz), Math.min(1, dt * 6), 6 * dt);
         const k = Math.min(1, Math.hypot(p.x - p.sx, p.z - p.sz) / p.segLen); p.y = p.y0 + (tgt.y - p.y0) * k;
       }
-      if (p.wait > 3) this.unstick(p);
+      if (p.wait > 1.2 && p.ucd <= 0) { p.ucd = 2; this.unstick(p); }
+      p.ucd -= dt;
+      const stl = sp.stall(p, dt, true);
+      if (stl) {
+        if (!p.toSite && p.ri >= p.route.length - 1 && dist < 1.8) { p.node = tgt; p.ri++; p.mv = false; p.vx = p.vz = 0; this.arrive(p); return; }   // good enough: stand here
+        if (stl === 1 && !p.toSite && p.kind !== 'talk' && p.job !== 'crane') { p.prev = p.route[p.ri] || p.prev; this.wander(p); }
+      }
       if (near) { if (p.sf > 0.05) { c.phase += dt * c.speed * 5.2 * p.sf; walkPose(c, c.phase, Math.min(1, p.sf * 1.3)); } else if (c.legs[0]) { c.legs[0].rotation.x *= 0.85; c.legs[1].rotation.x *= 0.85; } }
     } else {
-      p.mv = false; p.sInit = false; p.wait = 0;
+      p.mv = false; p.sInit = false; p.wait = 0; sp.stall(p, dt, false);
       if (p.face !== undefined) p.yaw = turnYaw(p.yaw, p.face, Math.min(1, dt * 4), 4 * dt);
       p.timer -= dt;
       if (p.timer <= 0 && p.kind !== 'talk') { if (p.job === 'crane') p.timer = 4; else this.wander(p); }
@@ -595,10 +623,9 @@ export class People {
 
   // a walker has been blocked for a while: ask an idle blocker to move on, otherwise take another way
   unstick(p) {
-    p.wait = 0; const b = p.blk; p.sideT = 0;
-    if (b && !b.mv && b.state === 'stand' && b.kind === 'roam' && !b.job && !b.crane && b.timer > 1) { b.timer = 0; return; }
-    if (p.toSite || p.kind === 'talk' || p.job === 'crane' || b && b.mv) return;
-    p.prev = p.route[p.ri] || p.prev; this.wander(p);
+    const b = p.blk; p.sideT = 0;
+    if (b && !b.mv && b.state === 'stand' && b.kind === 'roam' && !b.job && !b.crane && b.timer > 0.3) { b.timer = 0; return; }   // idle blocker: end its idle and send it on
+    // (a mover that is in the way is handled by the priority rule; the progress watchdog replans if it does not clear)
   }
 
   // standing: arms and legs relax, with occasional pointing / talking gestures

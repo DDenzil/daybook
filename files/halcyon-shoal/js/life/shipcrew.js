@@ -270,15 +270,19 @@ export class ShipCrew {
   }
 
   // blocked too long: ask an idle blocker to move on, replan round whoever is there, and eventually give up for a while
-  unstick(p) {
-    p.wait = 0; p.sideT = 0; const b = p.blk;
-    if (b && !b.mv && b.state === 'stand' && !b.job && b.role !== 'officer' && b.timer > 1) b.timer = 0;
-    if (++p.replans > 3) { p.replans = 0; p.path.length = 0; p.state = 'stand'; p.timer = rnd(3, 6); return; }
+  unstick(p, hard) {
+    p.sideT = 0; const b = p.blk;
+    if (b && !b.mv && b.state === 'stand' && !b.job && b.role !== 'officer' && b.timer > 0.3) b.timer = 0;
+    if (hard) {                                                  // no progress: another goal altogether (or give up for a while)
+      if (++p.replans > 2) { p.replans = 0; p.path.length = 0; p.state = 'stand'; p.timer = rnd(1, 3); return; }
+      if (!p.job) { const q = this.spot(); p.goal = [q[0], q[1]]; }
+    }
     if (p.goal) { p.path = this.nav.plan(p.x, p.z, p.goal[0], p.goal[1], p.r); p.sInit = false; }
   }
 
   step(p, dt, cs) {
     const c = p.c, sp = this.space, ox = p.x, oz = p.z;
+    p.prio = p.job ? 1 : 0;
     if (p.state === 'walk' && p.path.length) {
       p.mv = true;
       const tx = p.path[0][0], tz = p.path[0][1];
@@ -289,10 +293,16 @@ export class ShipCrew {
       else { const m = s * p.sf; sp.tryMove(p, p.x + p.dx * m, p.z + p.dz * m); if (m > 0.002) p.yaw = turnYaw(p.yaw, headingOf(p.dx, p.dz), Math.min(1, dt * 8), 6 * dt); }
       if (p.sf > 0.05) { c.phase += dt * p.speed * 5.2 * p.sf; walkPose(c, c.phase, Math.min(1, p.sf * 1.3)); }
       else if (c.legs[0]) { c.legs[0].rotation.x *= 0.85; c.legs[1].rotation.x *= 0.85; }
-      if (p.wait > 2.5) this.unstick(p);
+      if (p.wait > 1.2 && p.ucd <= 0) { p.ucd = 2; this.unstick(p, false); }
+      p.ucd -= dt;
+      const stl = sp.stall(p, dt, true);
+      if (stl) {
+        if (p.path.length === 1 && d < 1.5) { p.path.length = 0; }                    // near enough to the spot (taken / unreachable): stand here
+        else this.unstick(p, true);
+      }
       if (!p.path.length) { p.state = 'stand'; p.timer = rnd(4, 9); }
     } else {
-      p.mv = false; p.sInit = false; p.wait = 0; p.state = 'stand';
+      p.mv = false; p.sInit = false; p.wait = 0; p.state = 'stand'; sp.stall(p, dt, false);
       // standing: face the job, signal or work
       let face = p.face, armL = 0, armR = 0;
       if (p.job === 'bank' && cs !== 'none') {
