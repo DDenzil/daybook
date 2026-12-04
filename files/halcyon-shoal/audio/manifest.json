@@ -24,7 +24,7 @@
     "dolphin_splash",
     "dolphin_whistle",
     "flyingfish_splash",
-    "manta_bellyflop",
+    "footsteps_grating",
     "gull_perched",
     "heli_close",
     "heli_distant",
@@ -33,6 +33,7 @@
     "heli_spool_down",
     "heli_spool_up",
     "heli_touchdown",
+    "manta_bellyflop",
     "osv_bow_slam",
     "osv_engine",
     "osv_horn",
@@ -194,6 +195,10 @@
     },
     "amb_night_sea": {
       "frames": 1632000,
+      "pad": 4800
+    },
+    "footsteps_grating": {
+      "frames": 268800,
       "pad": 4800
     }
   },

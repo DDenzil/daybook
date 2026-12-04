@@ -6,7 +6,7 @@ import { findNode } from '../core/assets.js';
 import { softSprite } from '../core/noise.js';
 import { PathAgent } from './obstacles.js';
 import { CraneOps } from './crane.js';
-import { CrewFactory, walkPose } from '../life/people.js';
+import { CrewFactory, walkPose, bodyRadius, agentFields, turnYaw } from '../life/people.js';
 
 const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
 const smooth = (t) => t * t * (3 - 2 * t);
@@ -529,6 +529,7 @@ export class Helicopter {
       const way = via(zj);
       const pts = out ? [doorIn, doorOut, ...way].map((p) => toW(p[0], p[1])).concat([stairs.clone()]) : [stairs.clone(), ...way.slice().reverse().map((p) => toW(p[0], p[1])), toW(doorOut[0], doorOut[1]), toW(doorIn[0], doorIn[1])];
       pts.forEach((p, k) => { if (!(out && k === pts.length - 1) && !(!out && k === 0)) p.y = d.y; });
+      c.ag = Object.assign(agentFields(1000 + this.crew.length, bodyRadius(c)), { x: pts[0].x, z: pts[0].z, y: d.y, partner: null }); c.ag.mv = true; c.reg = false; c.ghost = 0;   // avoidance agent (shared crowd space)
       c.pts = pts; c.k = 1; c.out = out; c.delay = 0.4 + i * 1.7 + Math.random() * 0.5; c.done = false; c.started = false; c.yawPrev = this.yaw;
       c.obj.position.copy(pts[0]); c.obj.rotation.y = this.yaw + Math.PI / 2 * 0;
       this.crew.push(c);
@@ -539,6 +540,7 @@ export class Helicopter {
   }
   updateCrew(dt, t) {
     const d = this.deck, Y = new THREE.Vector3(0, 1, 0);
+    const people = this.ctx.people && this.ctx.people.ready ? this.ctx.people : null;
     const outs = this.crew.filter((c) => c.out), ins = this.crew.filter((c) => !c.out);
     if (!this.boarding && outs.every((c) => c.done)) { this.boarding = true; ins.forEach((c) => { c.delay = 1 + ins.indexOf(c) * 1.7; }); }
     let all = true;
@@ -549,20 +551,54 @@ export class Helicopter {
       c.delay -= dt;
       if (c.delay > 0) continue;
       c.started = true;
-      const p = c.obj.position, tgt = c.pts[c.k];
+      const p = c.obj.position, tgt = c.pts[c.k], ag = c.ag;
+      if (!c.reg && people) { c.reg = true; people.ext.push(ag); }
       tmp2.subVectors(tgt, p); tmp2.y = 0; const dist = tmp2.length();
       const move = c.speed * dt;
-      if (dist <= move + 1e-3) { p.x = tgt.x; p.z = tgt.z; p.y = tgt.y; c.k++; if (c.k >= c.pts.length) { c.done = true; c.obj.visible = false; continue; } }
-      else { tmp2.multiplyScalar(1 / dist); p.x += tmp2.x * move; p.z += tmp2.z * move; p.y += (tgt.y - p.y) * Math.min(1, move / Math.max(dist, 0.01)); c.obj.rotation.y = angLerp(c.obj.rotation.y, headingOf(tmp2.x, tmp2.z), Math.min(1, dt * 7)); }
+      if (dist <= move + 1e-3) { p.x = tgt.x; p.z = tgt.z; p.y = tgt.y; c.k++; if (c.k >= c.pts.length) { c.done = true; c.obj.visible = false; this.unreg(c); continue; } }
+      else {
+        tmp2.multiplyScalar(1 / dist);
+        let dx = tmp2.x, dz = tmp2.z, sf = 1;
+        // steering round the others (not in the doorway, where the path is fixed): a file, sidestepping, waiting
+        tmp.set(p.x - d.x, 0, p.z - d.z).applyAxisAngle(Y, -this.yaw);
+        const atDoor = tmp.x < 2.5 && Math.abs(tmp.z + 1.7) < 1.3;
+        if (people && !atDoor && c.ghost <= 0) {
+          ag.x = p.x; ag.z = p.z; ag.y = p.y; people.space.steer(ag, dx, dz, dt);
+          dx = ag.dx; dz = ag.dz; sf = ag.sf; if (ag.wait > 4) { c.ghost = 1.5; ag.wait = 0; }   // never stuck for good: walk through for a moment
+        } else { ag.sInit = false; ag.sf = 1; }
+        c.ghost -= dt;
+        const ox = p.x, oz = p.z;
+        p.x += dx * move * sf; p.z += dz * move * sf; p.y += (tgt.y - p.y) * Math.min(1, move / Math.max(dist, 0.01));
+        if (people && c.ghost <= 0) { ag.x = p.x; ag.z = p.z; people.space.resolve(ag, dt); p.x = ag.x; p.z = ag.z; }
+        this.keepClear(p, Y);
+        if (sf * move > 0.002) c.obj.rotation.y = turnYaw(c.obj.rotation.y, headingOf(dx, dz), Math.min(1, dt * 7), 6 * dt);
+        ag.x = p.x; ag.z = p.z; ag.y = p.y; ag.sf = sf; if (dt > 1e-4) { ag.vx = (p.x - ox) / dt; ag.vz = (p.z - oz) / dt; }
+        c.sf = sf;
+      }
       // cabin floor sits above the deck: step down as the door is passed
       tmp.set(p.x - d.x, 0, p.z - d.z).applyAxisAngle(Y, -this.yaw);
       let lift = 0;
       if (Math.abs(tmp.z + 1.7) < 1.0 && tmp.x < 2.1 && tmp.x > 0) lift = 0.62 * (1 - smooth(THREE.MathUtils.clamp((tmp.x - 1.25) / 0.85, 0, 1)));
       c.obj.position.y = d.y + lift;
       c.obj.visible = tmp.x > 1.15 || Math.abs(tmp.z + 1.7) > 1.1 || tmp.x > 2.2 ? true : false;
-      c.phase += dt * c.speed * 5.2; walkPose(c, c.phase, 1);
+      const sfw = c.sf === undefined ? 1 : c.sf; if (sfw > 0.05) { c.phase += dt * c.speed * 5.2 * sfw; walkPose(c, c.phase, Math.min(1, sfw * 1.3)); }
     }
     this.crewDone = all;
   }
-  endCrew() { for (const c of this.crew) { this.ctx.scene.remove(c.obj); } this.crew = []; }
+  // passengers never walk through the fuselage (outside the door corridor) or into the tail-rotor area
+  keepClear(p, Y) {
+    const d = this.deck;
+    tmp.set(p.x - d.x, 0, p.z - d.z).applyAxisAngle(Y, -this.yaw);
+    const lx = tmp.x, lz = tmp.z; let nx = lx, nz = lz;
+    const door = lx > -0.2 && lx < 2.6 && Math.abs(lz + 1.7) < 1.2;
+    if (!door && Math.abs(lx) < 2.2 && lz > -8.4 && lz < 11.8) {
+      const a = lx + 2.2, b = 2.2 - lx, f = lz + 8.4, k = 11.8 - lz, m = Math.min(a, b, f, k);
+      if (m === a) nx = -2.2; else if (m === b) nx = 2.2; else if (m === f) nz = -8.4; else nz = 11.8;
+    }
+    const tx = lx + 0.42, tz = lz - 10.2, td = Math.hypot(tx, tz);      // tail-rotor keep-out circle (heli frame)
+    if (td < 3.4 && lz > 11.8 - 0.01) { const k = 3.4 / Math.max(td, 0.01); nx = -0.42 + tx * k; nz = 10.2 + tz * k; }
+    if (nx !== lx || nz !== lz) { tmp.set(nx, 0, nz).applyAxisAngle(Y, this.yaw); p.x = d.x + tmp.x; p.z = d.z + tmp.z; }
+  }
+  endCrew() { for (const c of this.crew) { this.ctx.scene.remove(c.obj); this.unreg(c); } this.crew = []; }
+  unreg(c) { if (!c.reg) return; c.reg = false; const ext = this.ctx.people && this.ctx.people.ext; if (ext) { const i = ext.indexOf(c.ag); if (i >= 0) ext.splice(i, 1); } }
 }

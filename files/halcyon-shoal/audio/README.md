@@ -21,6 +21,7 @@ Put each file in this folder named `<ID>.mp3`, then add its ID to the `available
 | heli_door_open | Cabin door latch and slide open | One-shot | under 2 s | Mono | Crew change |
 | heli_door_close | Cabin door slide shut and latch | One-shot | under 2 s | Mono | Crew change |
 | banksman_whistle | Two short signal-whistle blasts | One-shot | about 1 s | Mono | Banksman on the supply vessel |
+| footsteps_grating | Work boots walking on steel grating, seamless loop | Loop | about 5.6 s | Mono | Walking platform / vessel crew within 15 m of the camera |
 | amb_night_sea | Calm open sea at night | Loop | 30–60 s | Mono | Fades in at dusk / night |
 | osv_engine | Ship diesel engines at cruising speed | Loop | 20–40 s | Mono | |
 | osv_thrusters | Thruster whine and water churn while holding position | Loop | 20–40 s | Mono | Alongside the platform |
