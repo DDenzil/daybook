@@ -10,6 +10,9 @@ import { PathAgent } from '../sim/obstacles.js';
 
 const tmpV2 = new THREE.Vector3(), tmpV = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpS = new THREE.Vector3(1, 1, 1), tmpM = new THREE.Matrix4();
 const headingOf = (dx, dz) => Math.atan2(-dx, -dz);
+const _bp = new THREE.Vector3(), _bf = new THREE.Vector3();
+// tail-anchored breach: the tail stock (pivot) stays below the surface; centre = pivot + axis * half length
+const BREACH = { pitch: 1.13, half: 12.2, pivot0: -23, pivot1: -10, air: 3.8, launch: 1.3, floor: -31 };
 const sm01 = (k) => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
 
 // Body-wave patch. axis: 'x' lateral (fish), 'y' vertical (whale). len: body length; amp: tail amplitude.
@@ -67,6 +70,7 @@ export class Marine {
     this.podCentre = new THREE.Object3D();
     this.ffCentre = new THREE.Object3D();      // camera anchor that rides along with the shoal
     this.time = 0;
+    this.wake = Array.from({ length: 4 }, () => [0, 0, 0, 0]); this.wakeK = 0; this.regSplash = false;
   }
 
   async build() {
@@ -251,7 +255,7 @@ export class Marine {
     const pts = [];
     for (let i = 0; i <= 8; i++) pts.push(c.clone().addScaledVector(dir, (i - 4) * 140).addScaledVector(c.clone().normalize(), Math.sin(i * 0.8) * 50).setY(-18));
     const path = new THREE.CatmullRomCurve3(pts);
-    this.sightings.bluewhale = { path, speed: 2.2, t: 32, agent: new PathAgent(this.ctx.obstacles, path, { radius: 14, lead: 60, turn: 0.14, opt: { self: 'bluewhale', look: 110, margin: 24 } }) };
+    this.sightings.bluewhale = { will: Math.random() < 1 / 3, breached: false, br: null, force: false, path, speed: 2.2, t: 32, agent: new PathAgent(this.ctx.obstacles, path, { radius: 14, lead: 60, turn: 0.14, opt: { self: 'bluewhale', look: 110, margin: 24 } }) };
     this.bluewhale.visible = true;
     this.ctx.events.emit('alert', { text: 'Rare sighting: a blue whale passing the field', tone: 'indigo', follow: 'bluewhale' });
     this.ctx.events.emit('log', '[MARINE] Blue whale sighted about 300 m from HS-CPP, est. 25 m.');
@@ -495,12 +499,30 @@ export class Marine {
     }
   }
 
+  // debug / forced: spawn a blue whale if there is none and make it breach now (HS.marine.breachBlueWhale())
+  breachBlueWhale() {
+    if (!this.sightings.bluewhale) this.spawnBlueWhale();
+    const w = this.sightings.bluewhale; if (!w) return false;
+    w.force = true; w.breached = false; return true;
+  }
+
+  // per-tier amount of spray (particles) and the sea-state foam source for the whale's back wake
+  get fxScale() { return { phone: 0.7, pc: 1, plus: 1.6 }[this.ctx.quality && this.ctx.quality.tierName] || 1; }
+  foamSpotsInto(out) { if (this.wakeK > 0.01) for (const s of this.wake) out.push(s); }
+  axisOf(h, pitch, out) { const c = Math.cos(pitch); return out.set(-Math.sin(h) * c, Math.sin(pitch), -Math.cos(h) * c); }
+  // emit helper that scales a base count by tier and by frame time (so the amount per second is frame-rate independent)
+  spray(x, y, z, n, o) { _bp.set(x, y, z); o.n = Math.max(1, Math.round(n * this.fxScale)); this.splashes.emit(_bp, o); }
+
   updateBlue(dt, t, waves) {
-    const w = this.sightings.bluewhale; if (!w) return;
+    const w = this.sightings.bluewhale;
+    if (!w) { this.wakeK = 0; return; }
+    if (!this.regSplash && this.splashes) { this.splashes.sources.push(this); this.regSplash = true; }
     this.bluewhale.traverse((o) => { if (o.isMesh) o.material.userData.wave.uWaveT.value = t; });
     const a = w.agent; w.t += dt;
+    let cyc = w.t % 80;
+    if (!w.br && !w.breached && this.splashes && (w.force || (w.will && cyc >= 43 && cyc < 46))) this.startBreach(w);
+    if (w.br) { this.stepBreach(dt, t, waves, w); return; }
     // 80 s cycle: rise (40-48), a few breaths at the surface (48-66), then arch and dive flukes-up (66-76)
-    const cyc = w.t % 80;
     const rise = cyc < 40 ? 0 : cyc < 48 ? sm01((cyc - 40) / 8) : cyc < 70 ? 1 : cyc < 77 ? 1 - sm01((cyc - 70) / 7) : 0;
     a.update(dt, w.speed, false);
     const p = a.pos, surf = waves.heightAt(p.x, p.z, t);
@@ -511,13 +533,154 @@ export class Marine {
     const dive = cyc > 65 && cyc < 77 ? Math.sin((cyc - 65) / 12 * Math.PI) : 0;
     const pitch = (cyc > 40 && cyc < 48 ? Math.sin((cyc - 40) / 8 * Math.PI) * 0.12 : 0) - dive * 0.55;   // +x pitch lifts the head
     this.bluewhale.rotation.set(pitch, a.heading, 0, 'YXZ');
+    this.blueSurfaceFx(dt, w, cyc, rise, dive, surf, p, a.heading, pitch);
     if (cyc > 50 && Math.floor((cyc - 50) / 5) !== w.lastBlow && cyc < 64 && this.blowT < 0) {
       w.lastBlow = Math.floor((cyc - 50) / 5); this.blowT = 0; this.blowFrom = this.blueBlowhole;
       this.ctx.events.emit('sound', { id: 'whale_blow', at: p.clone(), vol: 1 });
       if (w.lastBlow === 0) this.ctx.events.emit('log', '[MARINE] Blue whale surfaced: blow about 9 m tall.');
     }
     if (cyc < 1 && !w.called) { w.called = true; this.ctx.events.emit('sound', { id: 'uw_whale_call', at: p.clone(), vol: 1 }); } else if (cyc > 2) w.called = false;
-    if (a.done) { this.sightings.bluewhale = null; this.bluewhale.visible = false; }
+    if (a.done) { this.sightings.bluewhale = null; this.bluewhale.visible = false; this.wakeK = 0; }
+  }
+
+  // everyday splashes: whitewater where the back and head break the surface, a wake along the back,
+  // streaming water off the flukes as they lift and a smaller splash as they slip under
+  blueSurfaceFx(dt, w, cyc, rise, dive, surf, p, h, pitch) {
+    if (!this.splashes) return;
+    const f = this.axisOf(h, pitch, _bf), fx = f.x, fy = f.y, fz = f.z, m = Math.min(4, Math.max(1, dt / 0.06));
+    const near = Math.hypot(p.x - this.ctx.camera.position.x, p.z - this.ctx.camera.position.z) < 500;
+    if (cyc < 40) { w.surfFx = false; w.up = false; }
+    // the back reaches the surface: a boil at the head, sheeting along the back
+    if (rise > 0.6 && cyc < 66 && !w.surfFx) {
+      w.surfFx = true;
+      this.spray(p.x + fx * 9, surf + 0.2, p.z + fz * 9, 60, { speed: 3.5, up: 6.5, size: 1.6, ttl: 2.2, grow: 0.5, jitter: 6, foamR: 11, foamS: 0.9, foamTtl: 9 });
+      for (const u of [-3, 3, 9]) this.spray(p.x + fx * u, surf + 0.2, p.z + fz * u, 22, { speed: 2.6, up: 3.8, size: 1.1, ttl: 1.8, grow: 0.5, jitter: 4, foamR: 8, foamS: 0.8, foamTtl: 8 });
+      this.splashes.addRing(p.x + fx * 7, p.z + fz * 7, 22, 9, 0.8, 4);
+      if (near) this.ctx.events.emit('sound', { id: 'bluewhale_surface_wash', at: _bp.set(p.x + fx * 6, surf, p.z + fz * 6).clone(), vol: 1 });
+    }
+    // continuous wash: bow wave at the head and streaming off the back while it lies at the surface
+    w.fxT = (w.fxT || 0) - dt;
+    if (rise > 0.5 && w.fxT < 0) {
+      w.fxT = 0.14;
+      const busy = rise < 0.97 || cyc > 69 ? 2.2 : 1;
+      this.spray(p.x + fx * 10.5, surf + 0.1, p.z + fz * 10.5, 5 * busy * m, { speed: 1.8, up: 2.6, size: 0.8, ttl: 1.4, grow: 0.6, jitter: 2.5, foam: false });
+      for (let k = 0; k < 2; k++) { const u = -8 + Math.random() * 17; this.spray(p.x + fx * u, surf + 0.1, p.z + fz * u, 3 * busy * m, { speed: 1.0, up: 1.5, size: 0.7, ttl: 1.2, grow: 0.5, jitter: 2.2, foam: false, drag: 0.5 }); }
+    }
+    // wake foam patches along the back
+    const k = Math.min(1, Math.max(0, (rise - 0.6) / 0.35));
+    this.wakeK = k;
+    if (k > 0) { const us = [11, 4, -3, -9], rs = [6.5, 5.5, 5, 4.5]; for (let i = 0; i < 4; i++) { const s = this.wake[i]; s[0] = p.x + fx * us[i]; s[1] = p.z + fz * us[i]; s[2] = rs[i]; s[3] = 0.55 * k; } }
+    // flukes: the tail end of the body (local +z); the stock above water streams as well
+    const ty = p.y - fy * 11.8, tx = p.x - fx * 11.8, tz = p.z - fz * 11.8;
+    const up = dive > 0.05 && ty > surf + 0.3;
+    if (up && !w.up) {
+      this.spray(tx, surf + 0.2, tz, 34, { speed: 2.8, up: 4.5, size: 1.0, ttl: 1.6, grow: 0.5, jitter: 5, foamR: 6, foamS: 0.8, foamTtl: 7 });
+      if (near) this.ctx.events.emit('sound', { id: 'bluewhale_fluke_drip', at: new THREE.Vector3(tx, surf + 1, tz), vol: 1 });
+    }
+    if (up) {
+      w.dripT = (w.dripT || 0) - dt;
+      if (w.dripT < 0) {
+        w.dripT = 0.05;
+        // sheets and streams falling from the span of the flukes (about 6 m across) and the trailing stock
+        this.spray(tx, ty - 0.3, tz, 5 * m, { speed: 0.5, up: 0.5, upMin: 0, upRange: 0.6, size: 0.5, ttl: 1.8, grow: 0.15, jitter: 5.5, jitterY: 1.2, foam: false, drag: 0.3 });
+        for (const u of [8, 10.5]) { const sy = p.y - fy * u; if (sy > surf + 0.3) this.spray(p.x - fx * u, sy, p.z - fz * u, 3 * m, { speed: 0.4, up: 0.3, upMin: 0, upRange: 0.6, size: 0.45, ttl: 1.4, grow: 0.15, jitter: 2.4, foam: false, drag: 0.3 }); }
+      }
+    }
+    if (!up && w.up) {   // flukes slip under: a smaller splash
+      this.spray(tx, surf + 0.2, tz, 40, { speed: 3.2, up: 6.5, size: 1.2, ttl: 1.8, grow: 0.5, jitter: 5, foamR: 8, foamS: 0.9, foamTtl: 8 });
+      this.splashes.addRing(tx, tz, 12, 7, 0.8, 2);
+    }
+    w.up = up;
+  }
+
+  startBreach(w) {
+    const a = w.agent, p = this.bluewhale.position;
+    w.force = false; w.breached = true;
+    if (this.floorAt(a.pos.x, a.pos.z) > BREACH.floor) return;    // too shallow here to launch a 25 m animal tail-down
+    w.br = { ph: 0, t: 0, y: p.y, yS: p.y, pS: this.bluewhale.rotation.x, air: 0, fxT: 0, wl: 0, after: 0, vy: 0, exited: false, s2: false, s3: false, s4: false, imp: false };
+    this.ctx.events.emit('alert', { text: 'Blue whale breaching!', tone: 'indigo', follow: 'bluewhale' });
+    this.ctx.events.emit('log', '[MARINE] Blue whale breach! About 25 m, launching clear of the water.');
+  }
+
+  // pre-roll (nose up), launch (head surges out, tail deep), airborne (head ~14 m up, pitch falls, rolls onto its side),
+  // slap-down along the front half, sink. The tail stock never leaves the water.
+  stepBreach(dt, t, waves, w) {
+    const b = w.br, a = w.agent, B = BREACH; b.t += dt;
+    const near = Math.hypot(a.pos.x - this.ctx.camera.position.x, a.pos.z - this.ctx.camera.position.z) < 600;
+    const sinP = Math.sin(B.pitch);
+    let pitch = this.bluewhale.rotation.x, roll = this.bluewhale.rotation.z, speed = w.speed;
+    if (b.ph === 0) {            // nose up at launch depth (centre height so that the pivot is at pivot0)
+      const k = sm01(b.t / 2.6);
+      b.y = THREE.MathUtils.lerp(b.yS, B.pivot0 + B.half * sinP, k); pitch = THREE.MathUtils.lerp(b.pS, B.pitch, k); speed = 2.2 + k * 3;
+      if (b.t >= 2.6) { b.ph = 1; b.t1 = 0; if (near) this.ctx.events.emit('sound', { id: 'bluewhale_breach_exit', at: _bp.set(a.pos.x, 0, a.pos.z).clone(), vol: 1 }); }
+    } else if (b.ph === 1) {     // accelerating: the pivot rises from pivot0 to pivot1
+      b.t1 += dt; const k = Math.min(1, b.t1 / B.launch);
+      b.y = B.pivot0 + (B.pivot1 - B.pivot0) * k * k + B.half * sinP; pitch = B.pitch; speed = 5 + 3 * k;
+      if (k >= 1) { b.ph = 2; b.air = 0; }
+    } else if (b.ph === 2) {     // head peaks ~14 m up, then the body falls back along the same line, pitch -> ~0
+      b.air += dt; const u = Math.min(1, b.air / B.air); speed = 7;
+      pitch = B.pitch - (B.pitch - 0.05) * sm01((u - 0.25) / 0.75);
+      const pv = u < 0.3 ? THREE.MathUtils.lerp(B.pivot1, -8, sm01(u / 0.3)) : THREE.MathUtils.lerp(-8, -1.8, sm01((u - 0.3) / 0.7));
+      b.y = pv + B.half * Math.sin(pitch);
+      roll = Math.PI / 2 * sm01((u - 0.1) / 0.5);
+    } else {                     // impact, then sink back to cruising depth
+      b.after += dt; speed = 2.2;
+      b.vy += (((-20 - b.y) * 0.6) - b.vy) * (1 - Math.exp(-dt * 1.8)); b.y += b.vy * dt;
+      pitch += (-0.12 - pitch) * (1 - Math.exp(-dt * 0.8)); roll += (0 - roll) * (1 - Math.exp(-dt * 0.5));
+    }
+    a.update(dt, speed, false);
+    const p = a.pos, surf = waves.heightAt(p.x, p.z, t);
+    p.y = b.ph >= 3 ? Math.max(b.y, this.floorAt(p.x, p.z) + 9) : b.y;
+    this.bluewhale.position.copy(p);
+    this.bluewhale.rotation.set(pitch, a.heading, roll, 'YXZ');
+    this.axisOf(a.heading, pitch, _bf);
+    const fx = _bf.x, fy = _bf.y, fz = _bf.z, m = Math.min(4, Math.max(1, dt / 0.06));
+    this.wakeK = Math.max(0, this.wakeK - dt * 0.5);
+    if (b.ph === 1 || b.ph === 2) {
+      // churning column at the waterline while the body slides out, and sheets streaming off the body
+      b.fxT -= dt;
+      const headY = p.y + fy * B.half;
+      if (b.fxT < 0 && fy > 0.2 && headY > surf) {
+        b.fxT = 0.1;
+        const u = Math.max(-12, Math.min(12.4, (surf - p.y) / fy)), wx = p.x + fx * u, wz = p.z + fz * u, first = !b.exited;
+        if (first) { b.exited = true; this.spray(wx, surf + 0.2, wz, 120, { speed: 5, up: 15, size: 2.6, ttl: 3, grow: 0.3, jitter: 6, ringR: 3, foamR: 12, foamS: 0.6, foamTtl: 12 }); this.splashes.addRing(wx, wz, 18, 8, 0.9, 3); }
+        this.spray(wx, surf + 0.2, wz, 18 * m, { speed: 4.5, up: 9, size: 2.2, ttl: 2.4, grow: 0.3, jitter: 5, ringR: 2, foam: first ? false : (Math.random() < 0.3), foamR: 9, foamS: 0.6, foamTtl: 8 });
+      }
+      b.wl -= dt;
+      if (b.wl < 0) {
+        b.wl = 0.06;
+        for (const u of [12, 8, 4, 0, -4, -8]) {
+          const sy = p.y + fy * u; if (sy < surf + 0.8) continue;
+          this.spray(p.x + fx * u, sy, p.z + fz * u, 4 * m, { speed: 0.9, up: 0.5, upMin: 0, upRange: 0.8, size: 1.1, ttl: 2.2, grow: 0.25, jitter: 3.5, jitterY: 1.5, foam: false, drag: 0.25 });
+        }
+      }
+      if (b.ph === 2 && b.air >= B.air * 0.8) { b.ph = 3; b.imp = true; b.vy = -2.5; this.breachImpact(p, _bf, surf, near); }
+    }
+    if (b.ph === 3 && b.imp) {
+      // the aftermath: curtain, low wide burst, droplets raining down, then a mist cloud drifting on the wind
+      if (!b.s2 && b.after > 0.3) { b.s2 = true; this.spray(p.x, surf + 0.3, p.z, 190, { speed: 11, up: 12, size: 2.2, ttl: 2.8, grow: 0.2, jitter: 4, ringR: 7, foam: false, upMin: 0.5, upRange: 0.6 }); }
+      if (!b.s3 && b.after > 0.8) { b.s3 = true; this.spray(p.x, surf + 0.3, p.z, 170, { speed: 15, up: 6, size: 2.2, ttl: 3, grow: 0.2, jitter: 5, ringR: 11, foam: false, upMin: 0.4, upRange: 0.6 }); }
+      if (!b.s4 && b.after > 1.5) { b.s4 = true; this.spray(p.x, surf + 12, p.z, 260, { speed: 3, up: 3, size: 0.9, ttl: 3.2, grow: 0.1, jitter: 30, jitterY: 8, foam: false, drag: 0.4, upMin: 0, upRange: 1 }); }
+      if (b.after < 3) { b.fxT -= dt; if (b.fxT < 0) { b.fxT = 0.12; this.spray(p.x + (Math.random() - 0.5) * 12, surf + 0.2, p.z + (Math.random() - 0.5) * 12, 14 * m, { speed: 3, up: 5, size: 1.8, ttl: 2, grow: 0.4, jitter: 6, foam: false }); } }
+      if (b.after > 7) {
+        // done: resume the normal cycle underwater (cyc 0)
+        w.br = null; w.t = Math.ceil((w.t + 1) / 80) * 80; w.lastBlow = undefined; w.surfFx = false; w.up = false;
+      }
+    }
+    if (a.done) { this.sightings.bluewhale = null; this.bluewhale.visible = false; this.wakeK = 0; w.br = null; }
+  }
+
+  // re-entry: a tall column and a curtain along the length of the body, a wide foam ring, ripples
+  breachImpact(p, f, surf, near) {
+    const x = p.x, z = p.z, fx = f.x, fz = f.z, sp = this.splashes;
+    // the front half slaps down: a curtain along the body line (head end is at +u)
+    this.spray(x + fx * 5, surf + 0.3, z + fz * 5, 340, { speed: 3.5, up: 21, size: 3.2, ttl: 3.6, grow: 0.2, jitter: 8, upMin: 0.35, upRange: 0.7, foamR: 15, foamS: 0.55, foamTtl: 16 });
+    for (const u of [-4, 0, 4, 8, 11.5]) this.spray(x + fx * u, surf + 0.3, z + fz * u, 90, { speed: 7, up: 15, size: 2.5, ttl: 3, grow: 0.25, jitter: 4, ringR: 2.5, foam: u === 4, foamR: 9, foamS: 0.5, foamTtl: 14 });
+    // lingering mist that drifts downwind
+    this.spray(x + fx * 4, surf + 3, z + fz * 4, 34, { speed: 5, up: 7, size: 7, ttl: 11, grow: 0.12, jitter: 16, jitterY: 6, foam: false, drag: 0.5, g: 0.05, wind: 1, op: 0.45, bigP: 1, upMin: 0.2, upRange: 0.8 });
+    sp.addRing(x + fx * 4, z + fz * 4, 30, 18, 1, 4); sp.addRing(x + fx * 4, z + fz * 4, 18, 12, 0.8, 2);
+    this.ctx.events.emit('sound', { id: 'bluewhale_breach_impact', at: new THREE.Vector3(x + fx * 4, surf + 2, z + fz * 4), vol: 1 });
+    this.ctx.events.emit('log', '[MARINE] Blue whale re-entered the water: splash column ~20 m.');
   }
 
   updateHammers(dt, t, waves) {

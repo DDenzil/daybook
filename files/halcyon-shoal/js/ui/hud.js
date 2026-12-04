@@ -249,13 +249,14 @@ export class HUD {
       const w = m.sightings.bluewhale; if (!w) { this.shot = null; c.rig.stopFollow(); return; }
       const cyc = w.t % 80, p = m.bluewhale.position, d = w.agent.dir;
       tgt = p.clone();
-      under = !(cyc > 43 && cyc < 78);
+      const br = !!w.br;   // breach: stay above water, pull back and keep the whole leap and splash in frame
+      under = !br && !(cyc > 43 && cyc < 78);
       if (sh.side === undefined) { const sp = c.sky.sun.position, sd = -d.z * sp.x + d.x * sp.z; sh.side = sd >= 0 ? 1 : -1; }   // lens on the sun side: no glare
       side = new THREE.Vector3(-d.z, 0, d.x).multiplyScalar(sh.side);
       back = d.clone().multiplyScalar(-1);
-      dist = under ? 27 : 27;
-      y0 = under ? Math.min(-3.5, Math.max(p.y + 3, -19)) : 2.8;
-      tgt.y = under ? p.y : Math.max(p.y + 2.5, 1.5);
+      dist = br ? 42 : 27;
+      y0 = under ? Math.min(-3.5, Math.max(p.y + 3, -19)) : br ? 4 : 2.8;
+      tgt.y = under ? p.y : br ? Math.max(p.y + 6, 7) : Math.max(p.y + 2.5, 1.5);
       sh.hv = new THREE.Vector3().copy(side).multiplyScalar(dist).addScaledVector(back, under ? 4 : 6);
     }
     const surf = c.waves.heightAt(cam.x, cam.z, this.simT ?? 0);

@@ -38,6 +38,10 @@ Put each file in this folder named `<ID>.mp3`, then add its ID to the `available
 | dolphin_whistle | Dolphin whistles and clicks, heard underwater | One-shot | 1–4 s | Mono | Camera underwater near the pod |
 | dolphin_blow | Dolphin breath at the surface (short sharp "chuff") | One-shot | under 1 s | Mono | Each surfacing |
 | dolphin_splash | Dolphin leaping out and re-entering the water | One-shot | 1–2 s | Mono | Leaps |
+| bluewhale_breach_impact | Blue whale breach re-entry crash | One-shot | 5 s | Mono | Breach |
+| bluewhale_breach_exit | Blue whale body rising out of the water | One-shot | 2.7 s | Mono | Breach |
+| bluewhale_surface_wash | Blue whale back breaking the surface | One-shot | 3.5 s | Mono | Surfacing |
+| bluewhale_fluke_drip | Water streaming off the lifted flukes, slip under | One-shot | 3.6 s | Mono | Fluke-up dive |
 | flyingfish_splash | Patter of small splashes, many fish taking off | One-shot | 1–3 s | Mono | Flying fish shoal |
 | cam_splash_in | Camera plunging below the surface | One-shot | 1–2 s | Stereo | |
 | cam_splash_out | Camera breaking the surface | One-shot | 1–2 s | Stereo | |
