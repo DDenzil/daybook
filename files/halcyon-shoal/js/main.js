@@ -23,6 +23,7 @@ import { AudioSystem } from './audio/audio.js';
 import { Obstacles } from './sim/obstacles.js';
 import { Splashes } from './life/splashes.js';
 import { People } from './life/people.js';
+import { ShipCrew } from './life/shipcrew.js';
 
 const loadBar = document.getElementById('load-bar');
 const loadText = document.getElementById('load-text');
@@ -220,6 +221,7 @@ async function boot() {
       ctx.heli.update(dt, simT);
       ctx.marine.update(dt, simT, ctx.waves);
       ctx.people && ctx.people.update(dt, simT);
+      ctx.shipCrew && ctx.shipCrew.update(dt);
       if (ctx.vessel.state !== 'ALONGSIDE' && ctx.field.crane) ctx.field.setCrane(null, dt);
       ctx.splashes.update(dt, camera, ctx.night, renderer.toneMappingExposure);
       // foam patches, nearest first (the sea shader takes a limited number)
@@ -279,6 +281,7 @@ async function boot() {
   ctx.vessel = new Vessel(ctx, psv); scene.add(ctx.vessel.root);
   ctx.heli = new Helicopter(ctx, heli, crew); scene.add(ctx.heli.root);
   ctx.people = new People(ctx, crew);
+  ctx.shipCrew = new ShipCrew(ctx, crew);
   const marine = new Marine(ctx); await marine.build(); scene.add(marine.group); ctx.marine = marine;
   ctx.obstacles.addDynamic(() => ctx.vessel.hullSpheres());
   ctx.obstacles.addDynamic(() => marine.spheres());
