@@ -171,5 +171,12 @@ export class AudioSystem {
       snd.setBuffer(this.buffers[want]); snd.setLoop(true); snd.setVolume(1); snd.userData.id = want;
       obj.add(snd); snd.play(); this.loops[key] = snd;
     }
+    // the helicopter loop follows rotor speed: quieter and lower at ground idle on deck, full at flight power
+    const snd = this.loops[key];
+    if (kind === 'heli' && snd && typeof this.ctx.heli.rpm === 'number') {
+      const r = Math.max(0, Math.min(1, this.ctx.heli.rpm));
+      snd.setVolume(0.25 + 0.75 * r * r);
+      if (snd.isPlaying && snd.source) snd.setPlaybackRate(0.78 + 0.22 * r);
+    }
   }
 }
