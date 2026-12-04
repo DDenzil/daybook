@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { patchMaterial } from '../core/materials.js';
 import { mulberry } from '../env/seabed.js';
+import { CONFIG } from '../config.js';
 
 const TAU = Math.PI * 2;
 const { clamp, lerp, smoothstep: sstep } = THREE.MathUtils;
@@ -236,7 +237,7 @@ const flapShader = (WM) => `
 // ---------------------------------------------------------------- other animals' geometry
 function eelGeo() {
   const gb = new GB();
-  tube(gb, 14, 6, 'y', (k) => {
+  tube(gb, LOWQ ? 9 : 14, LOWQ ? 5 : 6, 'y', (k) => {
     const rad = 0.0085 * (1 + 0.5 * sstep(0.9, 0.96, k)) * (1 - sstep(0.985, 1, k) * 0.95) * (0.85 + 0.15 * sstep(0, 0.12, k));
     const sp = Math.sin(k * 60) > 0.55 && k > 0.12 && k < 0.88;
     return { x: 0, y: k * 0.5, z: 0, rx: rad, ry: rad, c: (a) => (k > 0.93 && k < 0.965 && Math.abs(Math.sin(a)) > 0.7 && Math.cos(a) > -0.1 ? [0.05, 0.05, 0.05] : sp ? [0.35, 0.33, 0.28] : [1.0, 0.97, 0.88]), tail: k };
@@ -247,7 +248,7 @@ function cucumberGeo(rnd) {
   const gb = new GB();
   const bend = (rnd() - 0.5) * 0.3, ph = rnd() * 6;
   // the generic tube can't do per-vertex bumps, so rebuild with manual rings
-  const g2 = new GB(), N = 24, R = 14;
+  const g2 = new GB(), N = LOWQ ? 10 : 16, R = LOWQ ? 7 : 10;
   for (let k = 0; k <= N; k++) {
     const t = k / N, rad = Math.pow(Math.max(0, Math.sin(Math.PI * t)), 0.45) * 0.16;
     for (let r = 0; r <= R; r++) {
@@ -339,7 +340,7 @@ function lobsterGeo() {
 }
 function nudiGeo() {
   const gb = new GB(), WH = [1.2, 1.2, 1.1];
-  tube(gb, 14, 10, 'z', (k) => {
+  tube(gb, LOWQ ? 7 : 10, LOWQ ? 6 : 8, 'z', (k) => {
     const r = 0.5 * Math.pow(Math.max(0, Math.sin(Math.PI * (0.06 + k * 0.88))), 0.6), z = (k - 0.5) * 2;
     return { x: 0, y: r * 0.25, z, rx: r * (1 + 0.1 * Math.sin(k * 40)), ry: r * 0.4, c: (a) => (Math.sin(a) < 0 ? [0.9, 0.9, 0.9] : WH), tail: 0 };
   });
@@ -350,8 +351,9 @@ function nudiGeo() {
   }
   return gb.geo();
 }
+let LOWQ = false;     // phone tier: coarser small-animal geometry
 function sandDollarGeo() {
-  const gb = new GB(), N = 7, A = 28;
+  const gb = new GB(), N = 2, A = LOWQ ? 12 : 20;   // ~80 triangles (was ~390): a 10 cm shell is a few pixels wide beyond a couple of metres
   for (let j = 0; j <= N; j++) for (let i = 0; i <= A; i++) {
     const r = j / N, a = i / A * TAU, y = 0.1 * Math.pow(Math.max(0, 1 - r * r), 0.6) * (0.7 + 0.3 * r) + 0.02;
     const pet = Math.abs(Math.sin(a * 2.5)) > 0.8 && r > 0.18 && r < 0.75 ? 0.82 : 1;
@@ -361,7 +363,7 @@ function sandDollarGeo() {
   return gb.geo();
 }
 function scallopGeo() {
-  const gb = new GB(), N = 8, A = 18;
+  const gb = new GB(), N = LOWQ ? 3 : 4, A = LOWQ ? 9 : 12;
   for (let j = 0; j <= N; j++) for (let i = 0; i <= A; i++) {
     const r = j / N, a = (i / A - 0.5) * 2.5, rib = 0.5 + 0.5 * Math.sin(a * 11), y = 0.22 * Math.sin(r * 1.3) * (1 - 0.3 * Math.abs(a / 1.25)) + rib * 0.035 * r;
     const c = 0.8 + 0.2 * rib;
@@ -371,7 +373,7 @@ function scallopGeo() {
   return gb.geo();
 }
 function coneShellGeo() {
-  const gb = new GB(), N = 14, A = 12;
+  const gb = new GB(), N = LOWQ ? 6 : 9, A = LOWQ ? 6 : 8;
   for (let j = 0; j <= N; j++) for (let i = 0; i <= A; i++) {
     const h = j / N, a = i / A * TAU, bulge = 1 + 0.18 * Math.sin(a - h * 22), r = (1 - Math.pow(h, 0.9)) * 0.42 * bulge * (j === N ? 0 : 1) + 0.004;
     const band = Math.sin(h * 28) > 0.3 ? 0.78 : 1;
@@ -443,6 +445,7 @@ export class SeaFloor {
     this.t = 0; this.acc = 9; this.zone = null; this.items = {};
     this.puffs = new Puffs(ctx, this.group, this.tier === 'phone' ? 80 : 160);
     this.rnd = Math.random;
+    LOWQ = this.tier === 'phone';
     this.makeAssets();
   }
 
@@ -551,8 +554,10 @@ export class SeaFloor {
       if (!im.geometry.boundingSphere) im.geometry.computeBoundingSphere();
       const bs = im.geometry.boundingSphere;
       if (bs.radius * 0.5 > 3 || bs.radius < 0.2) continue;
-      for (let i = 0; i < im.count; i++) {
-        im.getMatrixAt(i, m); m.decompose(p, q, s);
+      const mst = im.userData.master, nI = mst ? im.userData.n : im.count;      // the seabed keeps the full instance list aside (its mesh only holds what is in view)
+      for (let i = 0; i < nI; i++) {
+        if (mst) m.fromArray(mst, i * 16); else im.getMatrixAt(i, m);
+        m.decompose(p, q, s);
         if (Math.hypot(p.x - zone.x, p.z - zone.z) > zone.r) continue;
         const rr = bs.radius * s.x;
         if (rr > 0.45 && rr < 2.8 && !zone.legs.some((l) => Math.hypot(p.x - l[0], p.z - l[1]) < 5)) out.push({ x: p.x, z: p.z, r: rr, cy: p.y + bs.center.y * s.y });
@@ -760,7 +765,7 @@ export class SeaFloor {
     this.acc += dt;
     if (this.acc > 2) { this.acc = 0; this.pickZone(cam); }
     const z = this.zone, far = Math.hypot(cam.x - z.x, cam.z - z.z) > z.r + 180;
-    this.group.visible = !far;
+    this.group.visible = !far && ctx.underwater.active;     // the sea is opaque from above
     if (far || !ctx.underwater.active) return;
     dt = Math.min(dt, 0.1); this.t += dt; T.value = this.t; const tt = this.t;
     const night = ctx.night || 0, it = this.items, sb = ctx.seabed;
@@ -833,6 +838,28 @@ export class SeaFloor {
       }
     }
     this.puffs.update(dt);
+    if ((this.cullN = ((this.cullN || 0) + 1) % 3) === 0) this.cullMeshes(cam);
+  }
+
+  // bounding sphere of each species' live instances -> real frustum culling (and a fog-distance cut) per mesh, instead of always drawing all
+  cullMeshes(cam) {
+    const maxD = Math.sqrt(Math.log(50)) / CONFIG.fogBelowDensity * ({ phone: 0.8, pc: 1, plus: 1.05 }[this.tier] || 1);
+    for (const im of this.group.children) {
+      if (!im.isInstancedMesh) continue;
+      const n = im.count, a = im.instanceMatrix.array;
+      if (!n) { im.visible = false; continue; }
+      if (!im.geometry.boundingSphere) im.geometry.computeBoundingSphere();
+      let cx = 0, cy = 0, cz = 0, ms = 0;
+      for (let i = 0; i < n; i++) { const o = i * 16; cx += a[o + 12]; cy += a[o + 13]; cz += a[o + 14]; const sx = Math.max(Math.abs(a[o]) + Math.abs(a[o + 1]) + Math.abs(a[o + 2]), Math.abs(a[o + 4]) + Math.abs(a[o + 5]) + Math.abs(a[o + 6])); if (sx > ms) ms = sx; }
+      cx /= n; cy /= n; cz /= n;
+      let r = 0; for (let i = 0; i < n; i++) { const o = i * 16; r = Math.max(r, Math.hypot(a[o + 12] - cx, a[o + 13] - cy, a[o + 14] - cz)); }
+      const bs = im.geometry.boundingSphere;
+      r += (bs.radius + bs.center.length()) * Math.max(1, ms) * 1.15 + 0.5;
+      if (!im.boundingSphere) im.boundingSphere = new THREE.Sphere();
+      im.boundingSphere.center.set(cx, cy, cz); im.boundingSphere.radius = r;
+      im.frustumCulled = true;
+      im.visible = Math.hypot(cx - cam.x, cy - cam.y, cz - cam.z) - r < maxD;
+    }
   }
 
   updateSnake(s, dt, t) {

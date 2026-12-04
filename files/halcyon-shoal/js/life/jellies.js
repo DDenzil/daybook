@@ -7,6 +7,18 @@
 // kick of every pulse. Matrices are written straight into the instance arrays (no per-frame allocation).
 import * as THREE from 'three';
 import { mulberry } from '../env/seabed.js';
+import { CONFIG } from '../config.js';
+
+const _inv = new THREE.Matrix4(), _pv = new THREE.Matrix4(), _fr = new THREE.Frustum(), _tm = new Float32Array(16);
+// build detail per LOD. 'near' is what you see within a few bell diameters; 'far' is a simple silhouette (fewer strands and rings).
+const DET = {
+  phone: { near: { A: 18, U: 6, fringe: 36, arm: 8, boxT: 2, cT: 1, mano: 6, cBranch: 4 }, far: { A: 10, U: 4, fringe: 8, arm: 5, boxT: 1, cT: 1, mano: 3, cBranch: 1 } },
+  pc:    { near: { A: 28, U: 8, fringe: 72, arm: 11, boxT: 3, cT: 2, mano: 9, cBranch: 8 }, far: { A: 16, U: 5, fringe: 20, arm: 8, boxT: 2, cT: 2, mano: 6, cBranch: 4 } },
+  plus:  { near: { A: 36, U: 9, fringe: 110, arm: 14, boxT: 4, cT: 3, mano: 12, cBranch: 12 }, far: { A: 20, U: 6, fringe: 30, arm: 10, boxT: 3, cT: 2, mano: 8, cBranch: 6 } }
+};
+// bounding radius of a whole jelly (bell + hanging parts) in units of its bell scale
+const EXT = { moon: 1.5, blub: 2.4, box: 6, comp: 4.5, mano: 14, comb: 4.8 };
+
 
 // part types: 0 bell, 1 inner organ (follows the bell), 2 oral arm, 3 tentacle, 4 comb row, 5 float / rigid
 const TAU = Math.PI * 2;
@@ -280,32 +292,39 @@ export class Jellies {
     this.ctx = ctx;
     const tier = ctx.quality.tierName;
     this.total = { phone: 60, pc: 160, plus: 300 }[tier] || 160;
-    const D = { phone: { A: 18, U: 6, fringe: 36, arm: 8, boxT: 2, cT: 1, mano: 6, cBranch: 4 }, pc: { A: 28, U: 8, fringe: 72, arm: 11, boxT: 3, cT: 2, mano: 9, cBranch: 8 }, plus: { A: 36, U: 9, fringe: 110, arm: 14, boxT: 4, cT: 3, mano: 12, cBranch: 12 } }[tier] || {};
+    const DD = DET[tier] || DET.pc;
+    this.tier = tier;
+    this.maxDist = Math.sqrt(Math.log(50)) / CONFIG.fogBelowDensity * ({ phone: 0.8, pc: 1, plus: 1.05 }[tier] || 1);
+    this.lodBias = { phone: 2.5, pc: 1, plus: 0.7 }[tier] || 1;
     this.group = new THREE.Group(); this.group.name = 'jellies';
     this.R = tier === 'phone' ? 70 : 100;
     this.t = 0; this.cur = 0.6; this.bloomT = 60 + Math.random() * 60; this.bloomEnd = 0; this.bloomSp = null; this.bloomC = new THREE.Vector3();
     this.S = SPECIES.map((sp, si) => {
       const rnd = mulberry(901 + si * 17);
-      const n = Math.max(4, Math.round(this.total * sp.frac)), geo = sp.build(D, rnd);
+      const n = Math.max(4, Math.round(this.total * sp.frac)), geo = sp.build(DD.near, rnd), geoF = sp.build(DD.far, mulberry(901 + si * 17));
       const mat = jellyMat(sp);
-      const im = new THREE.InstancedMesh(geo, mat, n);
-      im.frustumCulled = false; im.renderOrder = 6; im.castShadow = false; im.receiveShadow = false;
-      im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      const aI = new Float32Array(n * 4);
+      // two LODs, each its own mesh that is refilled every frame with just the jellies that are in view at that distance
+      const mk = (g) => {
+        const m = new THREE.InstancedMesh(g, mat, n);
+        m.frustumCulled = false; m.renderOrder = 6; m.castShadow = false; m.receiveShadow = false; m.count = 0; m.visible = false;
+        m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage);
+        g.setAttribute('aI', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage));
+        this.group.add(m); return m;
+      };
+      const im = mk(geo), imF = mk(geoF);
+      const aI = new Float32Array(n * 4), col = new Float32Array(n * 3);
       const gsz = sp.surface ? 4 : 6, ng = Math.max(1, Math.ceil(n / gsz));
-      const S = { sp, im, n, ng, rnd, x: new Float32Array(n), y: new Float32Array(n), z: new Float32Array(n), ox: new Float32Array(n), oy: new Float32Array(n), oz: new Float32Array(n), grp: new Uint16Array(n), yaw: new Float32Array(n), sc: new Float32Array(n), ph: new Float32Array(n), per: new Float32Array(n), seed: new Float32Array(n), vy: new Float32Array(n),
+      const S = { sp, im, imF, aI, col, ext: EXT[sp.key] || 3, n, ng, rnd, x: new Float32Array(n), y: new Float32Array(n), z: new Float32Array(n), ox: new Float32Array(n), oy: new Float32Array(n), oz: new Float32Array(n), grp: new Uint16Array(n), yaw: new Float32Array(n), sc: new Float32Array(n), ph: new Float32Array(n), per: new Float32Array(n), seed: new Float32Array(n), vy: new Float32Array(n),
         gx: new Float32Array(ng), gy: new Float32Array(ng), gz: new Float32Array(ng), gvx: new Float32Array(ng), gvz: new Float32Array(ng), gbed: new Float32Array(ng), gnext: new Float32Array(ng), gyaw: new Float32Array(ng) };
       for (let i = 0; i < n; i++) {
         const pc = new THREE.Color(sp.pal[i % sp.pal.length]).offsetHSL((Math.random() - 0.5) * 0.03, 0, -Math.random() * 0.08);
-        im.setColorAt(i, pc);
+        col[i * 3] = pc.r; col[i * 3 + 1] = pc.g; col[i * 3 + 2] = pc.b;
         S.grp[i] = i % ng; S.sc[i] = sp.size[0] + (sp.size[1] - sp.size[0]) * Math.pow(Math.random(), 1.4);
         S.ph[i] = Math.random(); S.per[i] = sp.period[0] ? sp.period[0] + Math.random() * (sp.period[1] - sp.period[0]) : 0; S.seed[i] = Math.random();
         S.ox[i] = (Math.random() - 0.5) * 7; S.oz[i] = (Math.random() - 0.5) * 7; S.oy[i] = (Math.random() - 0.5) * 2.4;
         aI.set([S.ph[i], S.per[i] || 1, 0.55 + Math.random() * 0.6, Math.random()], i * 4);
       }
-      geo.setAttribute('aI', new THREE.InstancedBufferAttribute(aI, 4));
-      im.instanceColor.needsUpdate = true;
-      this.group.add(im);
       return S;
     });
     this.S.forEach((S) => { for (let g = 0; g < S.ng; g++) this.respawn(S, g, true); });
@@ -372,11 +391,14 @@ export class Jellies {
     const above = !under && cam.y > surfY + 1.5;
     if (under && t > this.bloomT) { this.bloom(); this.bloomT = t + 150 + Math.random() * 200; }
     const R2 = this.R * this.R * 1.2, waves = this.ctx.waves;
+    camera.updateMatrixWorld();
+    _pv.multiplyMatrices(camera.projectionMatrix, _inv.copy(camera.matrixWorld).invert()); _fr.setFromProjectionMatrix(_pv);
+    const pl = _fr.planes, K = 540 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), maxD = this.maxDist, bias = this.lodBias;
     for (const S of this.S) {
       const sp = S.sp, vis = sp.surface ? true : !above;
-      S.im.visible = vis;
-      if (!vis) continue;
-      const arr = S.im.instanceMatrix.array;
+      if (!vis) { S.im.visible = S.imF.visible = false; continue; }
+      const arr = _tm, mN = S.im.instanceMatrix.array, mF = S.imF.instanceMatrix.array, cN = S.im.instanceColor.array, cF = S.imF.instanceColor.array, aN = S.im.geometry.attributes.aI.array, aF = S.imF.geometry.attributes.aI.array;
+      let nN = 0, nF = 0;
       for (let g = 0; g < S.ng; g++) {
         S.gx[g] += S.gvx[g] * dt; S.gz[g] += S.gvz[g] * dt;
         const dx = S.gx[g] - cam.x, dz = S.gz[g] - cam.z;
@@ -408,13 +430,27 @@ export class Jellies {
           S.yaw[i] += (S.gyaw[g] - S.yaw[i]) * dt * 0.1 + Math.sin(t * 0.3 + S.seed[i] * 6) * 0.004;
         }
         S.y[i] = y;
-        const cy = Math.cos(S.yaw[i]), sy = Math.sin(S.yaw[i]), cx = Math.cos(tilt), sx = Math.sin(tilt), cz = Math.cos(tz), sz = Math.sin(tz), o = i * 16;
+        const cy = Math.cos(S.yaw[i]), sy = Math.sin(S.yaw[i]), cx = Math.cos(tilt), sx = Math.sin(tilt), cz = Math.cos(tz), sz = Math.sin(tz), o = 0;
         arr[o] = (cy * cz + sy * sx * sz) * sc; arr[o + 1] = cx * sz * sc; arr[o + 2] = (-sy * cz + cy * sx * sz) * sc; arr[o + 3] = 0;
         arr[o + 4] = (-cy * sz + sy * sx * cz) * sc; arr[o + 5] = cx * cz * sc; arr[o + 6] = (sy * sz + cy * sx * cz) * sc; arr[o + 7] = 0;
         arr[o + 8] = sy * cx * sc; arr[o + 9] = -sx * sc; arr[o + 10] = cy * cx * sc; arr[o + 11] = 0;
         arr[o + 12] = S.x[i]; arr[o + 13] = y; arr[o + 14] = S.z[i]; arr[o + 15] = 1;
+        // cull what is out of view or lost in the water, send the rest to the near or the far mesh
+        const jx = S.x[i] - cam.x, jy = y - cam.y, jz = S.z[i] - cam.z, d = Math.sqrt(jx * jx + jy * jy + jz * jz), rad = sc * S.ext;
+        if (d - rad > maxD) continue;
+        let seen = true;
+        for (let k = 0; k < 6; k++) { const q = pl[k]; if (q.normal.x * S.x[i] + q.normal.y * y + q.normal.z * S.z[i] + q.constant < -rad) { seen = false; break; } }
+        if (!seen) continue;
+        const bellPx = sc * K / Math.max(0.3, d) / bias;
+        if (bellPx < 1.2) continue;
+        if (bellPx > 55) { mN.set(arr, nN * 16); cN[nN * 3] = S.col[i * 3]; cN[nN * 3 + 1] = S.col[i * 3 + 1]; cN[nN * 3 + 2] = S.col[i * 3 + 2]; aN.set(S.aI.subarray(i * 4, i * 4 + 4), nN * 4); nN++; }
+        else { mF.set(arr, nF * 16); cF[nF * 3] = S.col[i * 3]; cF[nF * 3 + 1] = S.col[i * 3 + 1]; cF[nF * 3 + 2] = S.col[i * 3 + 2]; aF.set(S.aI.subarray(i * 4, i * 4 + 4), nF * 4); nF++; }
       }
-      S.im.instanceMatrix.needsUpdate = true;
+      for (const [m, c] of [[S.im, nN], [S.imF, nF]]) {
+        m.count = c; m.visible = c > 0;
+        if (!c) continue;
+        for (const at of [m.instanceMatrix, m.instanceColor, m.geometry.attributes.aI]) { at.clearUpdateRanges(); at.addUpdateRange(0, c * at.itemSize); at.needsUpdate = true; }
+      }
     }
   }
 }

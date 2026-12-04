@@ -227,8 +227,10 @@ async function boot() {
   // start rendering, then hide the loader
   progress(0.88, 'Composing the scene…');
   const clock = new THREE.Timer(); clock.connect(document);
-  let simT = 0, mapT = 0, wasUnder = false;
+  let simT = 0, mapT = 0, wasUnder = false, shadowAge = 1, topside = null;
   const flareTop = new THREE.Vector3(), v = new THREE.Vector3();
+  ctx.getTopside = () => topside;
+  const isIn = (o, root) => { for (let q = o; q; q = q.parent) if (q === root) return true; return false; };
 
   function frame() {
     clock.update(); const rdt = Math.min(clock.getDelta(), 0.1);
@@ -247,6 +249,22 @@ async function boot() {
     const surfaced = wasUnder && !under; wasUnder = under;
 
     ctx.sky.update(dt, camera, ctx.rig.controls.target);
+    // Underwater the sun's shadow map is only a soft backdrop (the light is dimmed and the scene almost static), so refresh it
+    // about 4 times a second instead of every frame; above water it updates every frame as before.
+    const shd = ctx.sky.sun.shadow;
+    let shadowNow = true;
+    if (under) { shadowAge += rdt; shd.autoUpdate = false; shadowNow = shadowAge > 0.25; if (shadowNow) { shd.needsUpdate = true; shadowAge = 0; } }
+    else { shd.autoUpdate = true; shadowAge = 1; }
+    // The sea is opaque from below, so the topsides of the platforms cannot be seen from underwater. They are only drawn
+    // on the frames that refresh the shadow map (they cast the deck shadows that fall on the seabed).
+    if (onField) {
+      if (!topside) {
+        topside = []; const bx = new THREE.Box3(); scene.updateMatrixWorld(true);
+        ctx.field.group.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && o.parent && !isIn(o, ctx.field.flare.group) && !isIn(o, ctx.field.lights.group)) { bx.setFromObject(o); if (bx.min.y > 3.5) topside.push(o); } });
+      }
+      const showTop = !under || shadowNow;
+      for (const o of topside) o.visible = showTop;
+    }
     ctx.ocean.update(simT, camera);
     // everything below the waterline is hidden while the camera is above it (the sea is opaque from above)
     const subVisible = under || camera.position.y < 4;

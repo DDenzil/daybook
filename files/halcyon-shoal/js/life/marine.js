@@ -6,9 +6,11 @@ import { findNode, bakedMeshes, flatten } from '../core/assets.js';
 import { patchMaterial } from '../core/materials.js';
 import { softSprite } from '../core/noise.js';
 import { mulberry } from '../env/seabed.js';
+import { simplifyGeometry } from '../core/lod.js';
 import { PathAgent } from '../sim/obstacles.js';
 import { mantaMethods } from './manta.js';
 
+const _pv = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _fr = new THREE.Frustum();
 const tmpV2 = new THREE.Vector3(), tmpV = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpS = new THREE.Vector3(1, 1, 1), tmpM = new THREE.Matrix4();
 const headingOf = (dx, dz) => Math.atan2(-dx, -dz);
 const _bp = new THREE.Vector3(), _bf = new THREE.Vector3();
@@ -98,6 +100,10 @@ export class Marine {
           const mat = bodyWave(p.material, { axis: 'x', head: bb.min.z, tail: bb.max.z, amp: (bb.max.z - bb.min.z) * 0.06, k: 9 / (bb.max.z - bb.min.z), speed: 2.2, instanced: true });
           const im = new THREE.InstancedMesh(geo, mat, per); im.frustumCulled = false; im.castShadow = false;
           school.meshes.push(im); this.group.add(im);
+          // distant LOD: ~12 % of the triangles, same material, shares the instance matrices (and the per-fish phase) with the near mesh
+          const gf = simplifyGeometry(p.geometry, quality.tierName === 'phone' ? 0.08 : 0.12); gf.setAttribute('aPhase', geo.attributes.aPhase);
+          const imf = new THREE.InstancedMesh(gf, mat, per); imf.instanceMatrix = im.instanceMatrix; imf.frustumCulled = false; imf.castShadow = false; imf.visible = false;
+          (school.far ||= []).push(imf); this.group.add(imf);
         }
         for (let i = 0; i < per; i++) {
           const slot = new THREE.Vector3((rnd() - 0.5) * 9, (rnd() - 0.5) * 4, (rnd() - 0.5) * 9);
@@ -294,8 +300,8 @@ export class Marine {
     const under = this.ctx.underwater.active;
     const cam = this.ctx.camera.position;
     const nearField = Math.hypot(cam.x, cam.z) < 600;
-    const doFish = under || (nearField && cam.y < 80);
-    for (const sc of this.schools) for (const m of sc.meshes) { m.visible = doFish; m.material.userData.wave.uWaveT.value = t; }
+    const doFish = under;     // the sea is opaque from above: nothing below the waterline can be seen from outside
+    this.cullSchools(doFish, t);
     if (doFish) this.updateSchools(dt, t);
     for (const g of this.residents) {
       g.visible = under; if (!under) continue;
@@ -336,12 +342,34 @@ export class Marine {
 
   get isNight() { return this.ctx.sky.presetName === 'night'; }
 
+  // per school: out of the view frustum or beyond the fog -> hidden; close -> full model; otherwise the simplified one
+  cullSchools(on, t) {
+    const cam = this.ctx.camera, c = cam.position;
+    cam.updateMatrixWorld();
+    _pv.multiplyMatrices(cam.projectionMatrix, _inv.copy(cam.matrixWorld).invert()); _fr.setFromProjectionMatrix(_pv);
+    const pl = _fr.planes, tier = this.ctx.quality.tierName, maxD = Math.sqrt(Math.log(50)) / CONFIG.fogBelowDensity * ({ phone: 0.8, pc: 1, plus: 1.05 }[tier] || 1), nearD = { phone: 10, pc: 24, plus: 36 }[tier] || 24;
+    for (const sc of this.schools) {
+      let mode = 0;      // 0 hidden, 1 near, 2 far
+      if (on) {
+        const x = sc.center.x, y = sc.center.y, z = sc.center.z, R = 15, d = Math.hypot(x - c.x, y - c.y, z - c.z);
+        let seen = d - R < maxD;
+        for (let i = 0; seen && i < 6; i++) { const p = pl[i]; if (p.normal.x * x + p.normal.y * y + p.normal.z * z + p.constant < -R) seen = false; }
+        if (seen) mode = d - R < nearD ? 1 : 2;
+      }
+      sc.vis = mode > 0;
+      for (const m of sc.meshes) { m.visible = mode === 1; if (on) m.material.userData.wave.uWaveT.value = t; }
+      if (sc.far) for (const m of sc.far) m.visible = mode === 2;
+    }
+  }
+
   updateSchools(dt, t) {
     const cam = this.ctx.camera.position;
     const shark = this.sightings.whaleshark ? this.whaleshark.position : null;
     for (const sc of this.schools) {
       sc.angle += dt * sc.speed * sc.dir;
       sc.center.set(sc.around.x + Math.cos(sc.angle) * sc.radius, sc.depth + Math.sin(t * 0.2 + sc.radius) * 2, sc.around.z + Math.sin(sc.angle) * sc.radius);
+      if (!sc.vis) { sc.hid = true; continue; }          // nobody is looking: skip the per-fish work
+      if (sc.hid) { sc.hid = false; for (const f of sc.fish) { f.pos.set(0, 0, 0); f.vel.set(0, 0, 0); } }   // re-seat on the slots when it comes back into view
       const fwd = tmpV.set(-Math.sin(sc.angle) * sc.dir, 0, Math.cos(sc.angle) * sc.dir);
       const yaw = Math.atan2(fwd.x, fwd.z);
       const cy = Math.cos(yaw), sy = Math.sin(yaw);
