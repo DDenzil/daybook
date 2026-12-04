@@ -6,9 +6,11 @@
     "amb_hvac",
     "amb_machinery",
     "amb_metal_creak",
+    "amb_night_sea",
     "amb_sea_calm",
     "amb_sea_rough",
     "amb_waves_steel",
+    "banksman_whistle",
     "cam_splash_in",
     "cam_splash_out",
     "cargo_set_down",
@@ -21,6 +23,8 @@
     "gull_perched",
     "heli_close",
     "heli_distant",
+    "heli_door_close",
+    "heli_door_open",
     "heli_spool_down",
     "heli_spool_up",
     "heli_touchdown",
@@ -182,6 +186,10 @@
     "whale_blow": {
       "frames": 115200,
       "pad": 0
+    },
+    "amb_night_sea": {
+      "frames": 1632000,
+      "pad": 4800
     }
   },
   "_meta_readme": "frames = length in samples at 48 kHz; pad = wrap-around samples added before and after a loop so the MP3 encodes its join cleanly. audio.js trims these after decoding."

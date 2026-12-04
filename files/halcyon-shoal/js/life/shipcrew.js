@@ -72,6 +72,15 @@ export class ShipCrew {
     const wp = this.hull.getWorldPosition(new THREE.Vector3());
     if (wp.distanceToSquared(cam) > 900 * 900) return;      // too far to see anyone
     const cs = this.craneState();
+    // banksman's whistle: two blasts to the crane driver when the hook comes down to the deck and when a load is lifted
+    if (cs !== this.lastCs) {
+      const b = this.list[0];
+      if ((cs === 'hookdown' || cs === 'suspended') && b && b.job === 'bank') {
+        const at = this.hull.localToWorld(new THREE.Vector3(b.x, DECK + 1.6, b.z));
+        this.ctx.events.emit('sound', { id: 'banksman_whistle', at, vol: 0.8 });
+      }
+      this.lastCs = cs;
+    }
     const slot = this.slotLocal;
     for (const p of this.list) {
       if (p.role !== 'officer') this.decide(p, cs, slot, dt);
