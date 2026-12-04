@@ -94,6 +94,9 @@ h2{font-size:1.9rem;font-weight:650;letter-spacing:-.01em}
 .row{display:flex;gap:10px;align-items:stretch}
 .row .main{flex:1;min-width:0;text-align:left;border-radius:var(--r);padding:14px 20px;min-height:72px;display:flex;flex-direction:column;justify-content:center;transition:transform .15s ease,box-shadow .3s ease,border-color .3s ease}
 .row .main b{font-size:1.2rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .main small.grp{color:var(--dim);font-size:.8rem;opacity:.75;margin-top:2px}
+.seg .btn.chip{flex:0 0 auto;min-height:44px;padding:0 18px;font-size:1rem}
+.seg .btn.chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
 .row .main span{color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 label{display:block;font-weight:600;font-size:1.1rem;margin-bottom:8px}
 .fld{display:flex;flex-direction:column;gap:2px;margin-bottom:18px}
@@ -311,8 +314,56 @@ function save(key, val) {
 }
 function wipe() {
   mem = {};
-  try { localStorage.removeItem('couch.settings'); localStorage.removeItem('couch.bookmarks'); localStorage.removeItem('couch.recent'); } catch (e) {}
+  try { localStorage.removeItem('couch.settings'); localStorage.removeItem('couch.bookmarks'); localStorage.removeItem('couch.recent'); localStorage.removeItem('couch.seeded'); } catch (e) {}
+  seedStarter();
 }
+var STARTER = [
+  { name: 'Netflix', url: 'https://www.netflix.com/', pinned: true, group: 'Subscription' },
+  { name: 'Shahid', url: 'https://shahid.mbc.net/', pinned: true, group: 'Subscription' },
+  { name: 'TOD', url: 'https://www.tod.tv/', pinned: true, group: 'Subscription' },
+  { name: 'OSN+', url: 'https://www.osnplus.com/', pinned: true, group: 'Subscription' },
+  { name: 'Plex Free Movies', url: 'https://watch.plex.tv/', pinned: true, group: 'Free' },
+  { name: 'Internet Archive Movies', url: 'https://archive.org/details/movies', pinned: true, group: 'Free' },
+  { name: 'Disney+', url: 'https://www.disneyplus.com/', pinned: false, group: 'Subscription' },
+  { name: 'Prime Video', url: 'https://www.primevideo.com/', pinned: false, group: 'Subscription' },
+  { name: 'Apple TV', url: 'https://tv.apple.com/', pinned: false, group: 'Subscription' },
+  { name: 'STARZPLAY', url: 'https://www.starzplay.com/', pinned: false, group: 'Subscription' },
+  { name: 'JustWatch (where to watch)', url: 'https://www.justwatch.com/qa', pinned: false, group: 'Guide' },
+  { name: 'YouTube Free Movies', url: 'https://www.youtube.com/feed/storefront', pinned: false, group: 'Free' },
+  { name: 'Viu', url: 'https://www.viu.com/', pinned: false, group: 'Free' },
+  { name: 'iQIYI', url: 'https://www.iq.com/', pinned: false, group: 'Free' },
+  { name: 'Rakuten Viki', url: 'https://www.viki.com/', pinned: false, group: 'Free' },
+  { name: 'Red Bull TV', url: 'https://www.redbull.com/int-en/discover', pinned: false, group: 'Free' },
+  { name: 'NASA+', url: 'https://plus.nasa.gov/', pinned: false, group: 'Free' },
+  { name: 'TED Talks', url: 'https://www.ted.com/talks', pinned: false, group: 'Free' },
+  { name: 'Top Documentary Films', url: 'https://topdocumentaryfilms.com/', pinned: false, group: 'Free' },
+  { name: 'Open Culture Free Movies', url: 'https://www.openculture.com/freemoviesonline', pinned: false, group: 'Free' },
+  { name: 'Al Jazeera Live', url: 'https://www.aljazeera.com/live', pinned: false, group: 'Live' },
+  { name: 'DW Live', url: 'https://www.dw.com/en/live-tv/channel-english', pinned: false, group: 'Live' }
+];
+function cleanGroup(g) { g = typeof g === 'string' ? g.trim() : ''; return g && g.length <= 20 && !/[<>\u0000-\u001f]/.test(g) ? g : ''; }
+function normKey(u) {
+  try { var x = new URL(String(u).trim()); return x.hostname.toLowerCase().replace(/^www\./, '') + x.pathname.replace(/\/+$/, '') + x.search; } catch (e) { return String(u).trim().toLowerCase(); }
+}
+// Appends starter entries whose URL is missing; returns how many were added.
+function mergeStarter() {
+  var list = getBookmarks(), have = {}, n = 0;
+  list.forEach(function (b) { if (b && typeof b.url === 'string') have[normKey(b.url)] = true; });
+  STARTER.forEach(function (s) {
+    var k = normKey(s.url); if (have[k]) return;
+    have[k] = true; n++;
+    var o = { name: s.name, url: s.url, group: s.group }; if (s.pinned) o.pinned = true;
+    list.push(o);
+  });
+  if (n) save('couch.bookmarks', list);
+  return n;
+}
+function setSeeded() { mem['couch.seeded'] = '1'; try { localStorage.setItem('couch.seeded', '1'); } catch (e) {} }
+function isSeeded() {
+  try { if (localStorage.getItem('couch.seeded') === '1') return true; } catch (e) {}
+  return mem['couch.seeded'] === '1';
+}
+function seedStarter() { if (isSeeded()) return; mergeStarter(); setSeeded(); }
 function getSettings() { var s = store('couch.settings', {}); return { apiKey: typeof s.apiKey === 'string' ? s.apiKey : '', server: typeof s.server === 'string' ? s.server : '' }; }
 function getBookmarks() { var b = store('couch.bookmarks', []); return Array.isArray(b) ? b : []; }
 function getRecent() { var r = store('couch.recent', []); return Array.isArray(r) ? r : []; }
@@ -679,15 +730,16 @@ function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
 VIEWS.bookmarks = function (m, editing) {
   m.appendChild(backBar('Bookmarks'));
   var wrap = el('div', { style: 'margin-top:18px' }); m.appendChild(wrap);
-  var list = getBookmarks();
+  var list = getBookmarks(), filter = '';
   function form(idx) {
     var cur = idx != null ? list[idx] : { name: '', url: '' }, pinned = cur.pinned === true;
-    var name = el('input', { id: 'bmName', type: 'text', value: cur.name }), url = el('input', { id: 'bmUrl', type: 'url', inputmode: 'url', autocapitalize: 'none', value: cur.url });
+    var grp = el('input', { id: 'bmGroup', type: 'text', maxlength: '20', placeholder: 'e.g. Free', value: cleanGroup(cur.group) }), name = el('input', { id: 'bmName', type: 'text', value: cur.name }), url = el('input', { id: 'bmUrl', type: 'url', inputmode: 'url', autocapitalize: 'none', value: cur.url });
     var err = el('div', { class: 'perr', role: 'alert' });
     var pinSw = el('button', { type: 'button', class: 'switch', role: 'switch', id: 'bmPin', 'aria-checked': String(pinned), on: { click: function () { pinned = !pinned; pinSw.setAttribute('aria-checked', String(pinned)); } } }, [el('span', { text: 'Show on home screen' }), el('i')]);
     return el('div', { class: 'form' }, [
       el('div', { class: 'fld' }, [el('label', { for: 'bmName', text: 'Name' }), name]),
       el('div', { class: 'fld' }, [el('label', { for: 'bmUrl', text: 'Link' }), url]),
+      el('div', { class: 'fld' }, [el('label', { for: 'bmGroup', text: 'Group (optional)' }), grp]),
       pinSw,
       err,
       el('div', { class: 'actions' }, [
@@ -698,6 +750,7 @@ VIEWS.bookmarks = function (m, editing) {
           if (!nm) nm = c.type === 'site' || c.type === 'media' ? new URL(norm).hostname : 'YouTube';
           var b = { name: nm, url: norm };
           if (pinned) b.pinned = true;
+          var gv = cleanGroup(grp.value); if (gv) b.group = gv;
           if (idx != null) list[idx] = b; else list.push(b);
           save('couch.bookmarks', list); renderBookmarkList();
         }),
@@ -705,27 +758,44 @@ VIEWS.bookmarks = function (m, editing) {
       ])
     ]);
   }
-  function pinBtn(b, i) {
+  function pinBtn(b, i, vi) {
     var on = b.pinned === true;
-    var x = btn('', 'pin', 'pinbtn', function () { list[i].pinned = !on; if (!list[i].pinned) delete list[i].pinned; save('couch.bookmarks', list); renderBookmarkList(); var nb = wrap.querySelectorAll('.pinbtn')[i]; if (nb) nb.focus(); }, on ? 'Unpin from home' : 'Pin to home');
+    var x = btn('', 'pin', 'pinbtn', function () { list[i].pinned = !on; if (!list[i].pinned) delete list[i].pinned; save('couch.bookmarks', list); renderBookmarkList(); var nb = wrap.querySelectorAll('.pinbtn')[vi]; if (nb) nb.focus(); }, on ? 'Unpin from home' : 'Pin to home');
     x.setAttribute('aria-pressed', String(on));
     return x;
   }
   function renderBookmarkList() {
     list = getBookmarks(); clear(wrap);
     wrap.appendChild(el('div', { class: 'actions' }, [btn('Add bookmark', 'bookmark', 'primary', function () { clear(wrap); wrap.appendChild(form(null)); $('bmName').focus(); })]));
-    if (!list.length) { wrap.appendChild(el('p', { class: 'sub', text: 'No bookmarks yet. Add a YouTube video, a media file or a website.' })); wrap.appendChild(el('p', { class: 'sub', text: 'Pin a bookmark to put it on the home screen.' })); return; }
-    var l = el('div', { class: 'list' });
+    var restore = el('div', { class: 'actions' }, [btn('Restore starter shortcuts', '', '', function () {
+      var n = mergeStarter(); renderBookmarkList();
+      hint(n ? 'Restored ' + n + ' starter shortcut' + (n === 1 ? '' : 's') + '.' : 'All starter shortcuts are already here.');
+    })]);
+    if (!list.length) { wrap.appendChild(el('p', { class: 'sub', text: 'No bookmarks yet. Add a YouTube video, a media file or a website.' })); wrap.appendChild(el('p', { class: 'sub', text: 'Pin a bookmark to put it on the home screen.' })); wrap.appendChild(restore); return; }
+    var groups = [];
+    list.forEach(function (b) { var g = cleanGroup(b && b.group); if (g && groups.indexOf(g) < 0) groups.push(g); });
+    if (filter && groups.indexOf(filter) < 0) filter = '';
+    if (groups.length) {
+      var chips = el('div', { class: 'seg', role: 'group', 'aria-label': 'Filter by group' });
+      [''].concat(groups).forEach(function (g) {
+        var cb = el('button', { type: 'button', class: 'btn chip', 'aria-pressed': String(filter === g), text: g || 'All', on: { click: function () { filter = g; renderBookmarkList(); var nb = wrap.querySelectorAll('.chip'); for (var k = 0; k < nb.length; k++) if (nb[k].textContent === (g || 'All')) nb[k].focus(); } } });
+        chips.appendChild(cb);
+      });
+      wrap.appendChild(chips);
+    }
+    var l = el('div', { class: 'list' }), vi = -1;
     list.forEach(function (b, i) {
-      var c = classify(b.url);
+      if (filter && cleanGroup(b.group) !== filter) return;
+      vi++; var vis = vi, c = classify(b.url), gl = cleanGroup(b.group);
       l.appendChild(el('div', { class: 'row' }, [
-        el('button', { type: 'button', class: 'main', 'aria-label': (c.type === 'site' ? 'Open ' : 'Play ') + b.name, on: { click: function () { openBookmark(b); } } }, [el('b', { text: b.name }), el('span', { text: b.url })]),
-        pinBtn(b, i),
+        el('button', { type: 'button', class: 'main', 'aria-label': (c.type === 'site' ? 'Open ' : 'Play ') + b.name, on: { click: function () { openBookmark(b); } } }, [el('b', { text: b.name }), el('span', { text: b.url })].concat(gl ? [el('small', { class: 'grp', text: gl })] : [])),
+        pinBtn(b, i, vis),
         btn('', 'edit', '', function () { clear(wrap); wrap.appendChild(form(i)); $('bmName').focus(); }, 'Edit ' + b.name),
         btn('', 'trash', 'danger', function () { list.splice(i, 1); save('couch.bookmarks', list); renderBookmarkList(); }, 'Delete ' + b.name)
       ]));
     });
     wrap.appendChild(l);
+    wrap.appendChild(restore);
   }
   renderBookmarkList();
 };
@@ -795,7 +865,7 @@ VIEWS.settings = function (m) {
         if (SIZES.indexOf(d.size) >= 0) save('couch.size', d.size);
         applySize(); idleReset(); syncWake();
         bgSync();
-        var n = 0;
+        var n = 0; setSeeded();
         if (d.bookmarks) {
           var out = [];
           d.bookmarks.forEach(function (b) {
@@ -803,6 +873,7 @@ VIEWS.settings = function (m) {
             var u = safeUrl(b.url); if (!u) return;
             var o = { name: b.name.trim().slice(0, 100) || u, url: u };
             if (b.pinned === true || b.pinned === 'true' || b.pinned === 1) o.pinned = true;
+            var g = cleanGroup(b.group); if (g) o.group = g;
             out.push(o);
           });
           n = out.length; save('couch.bookmarks', out);
@@ -1213,6 +1284,7 @@ function onMic() {
 
 // ---------- init ----------
 function init() {
+  seedStarter();
   $('micBtn').appendChild(icon('mic'));
   $('cmd').addEventListener('submit', function (e) { e.preventDefault(); run($('cmdInput').value); $('cmdInput').blur(); });
   $('micBtn').addEventListener('click', onMic);
