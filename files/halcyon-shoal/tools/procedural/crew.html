@@ -1,0 +1,210 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<!-- Generator for models/crew.glb (offshore worker). Needs three@0.187.0 with the GLTFExporter add-on:
+       cd <dir containing this file> && npm i three@0.187.0 gltfpack && python3 -m http.server 8811
+     then in headless Chrome call `await build()` -> { b64, bbox, tris } (see the notes at the end of the page script),
+     write b64 to raw.glb and pack:  npx gltfpack -i raw.glb -o crew.glb -cc -kn -km -vtf -vp 16 -->
+<script type="importmap">{ "imports": { "three": "./node_modules/three/build/three.module.js", "three/addons/": "./node_modules/three/examples/jsm/" } }</script>
+</head><body>
+<script type="module">
+// Offshore worker, ~1.78 m, origin at the feet, face toward -Z, left side at -X (same frame as the original low-poly crew.glb).
+// Nodes: CREW > crew_body, arm_l, arm_r (pivot at the shoulder), leg_l, leg_r (pivot at the hip).
+// Materials people.js tints by name: 'coverall' and 'hardhat'. Others: skin, reflective, rubber (boots, gloves, belt, kit), glasses.
+import * as THREE from 'three';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const lin = (hex) => new THREE.Color().setRGB(...hex);
+const MAT = {
+  coverall: new THREE.MeshStandardMaterial({ name: 'coverall', color: new THREE.Color(0.7605, 0.1195, 0.0137), roughness: 0.82, metalness: 0 }),
+  hardhat: new THREE.MeshStandardMaterial({ name: 'hardhat', color: new THREE.Color(0.888, 0.888, 0.855), roughness: 0.38, metalness: 0 }),
+  skin: new THREE.MeshStandardMaterial({ name: 'skin', color: new THREE.Color(0.485, 0.254, 0.138), roughness: 0.6, metalness: 0 }),
+  reflective: new THREE.MeshStandardMaterial({ name: 'reflective', color: new THREE.Color(0.62, 0.64, 0.66), roughness: 0.3, metalness: 0.45 }),
+  rubber: new THREE.MeshStandardMaterial({ name: 'rubber', color: new THREE.Color(0.011, 0.0116, 0.013), roughness: 0.85, metalness: 0 }),
+  glasses: new THREE.MeshStandardMaterial({ name: 'glasses', color: new THREE.Color(0.03, 0.05, 0.07), roughness: 0.12, metalness: 0.35 }),
+};
+const ORDER = ['coverall', 'hardhat', 'skin', 'reflective', 'rubber', 'glasses'];
+
+// ---------- helpers
+const smooth01 = (t) => t * t * (3 - 2 * t);
+// catmull-rom table lookup: tab = [[key, ...values]], returns interpolated values array
+function table(tab, k) {
+  const n = tab.length; k = Math.min(Math.max(k, tab[0][0]), tab[n - 1][0]);
+  let i = 0; while (i < n - 2 && k > tab[i + 1][0]) i++;
+  const a = tab[i], b = tab[i + 1], p0 = tab[Math.max(0, i - 1)], p3 = tab[Math.min(n - 1, i + 2)];
+  const t = (k - a[0]) / (b[0] - a[0] || 1), out = [];
+  for (let j = 1; j < a.length; j++) {
+    const m1 = (b[j] - p0[j]) * 0.5, m2 = (p3[j] - a[j]) * 0.5, t2 = t * t, t3 = t2 * t;
+    out.push((2 * t3 - 3 * t2 + 1) * a[j] + (t3 - 2 * t2 + t) * m1 + (-2 * t3 + 3 * t2) * b[j] + (t3 - t2) * m2);
+  }
+  return out;
+}
+const gauss = (t, c, w) => Math.exp(-(((t - c) / w) ** 2));
+
+// Smooth elliptical tube. fn(t) -> { p: Vector3, rx, rz }, t in [0,1]. Frame: B ~ cross(T, X) (front/back), N = side.
+// capA/capB: rounded closed ends (fraction of local radius used as cap height), or 0 for an open end.
+function tube(fn, n, seg, capA = 0, capB = 0, ref = V(1, 0, 0)) {
+  const rings = [];
+  const frame = (t) => {
+    const e = 1e-3, a = fn(Math.max(0, t - e)).p, b = fn(Math.min(1, t + e)).p;
+    const T = b.clone().sub(a).normalize();
+    const B = new THREE.Vector3().crossVectors(T, ref).normalize(); const N = new THREE.Vector3().crossVectors(B, T).normalize();
+    return { T, B, N };
+  };
+  const push = (p, T, B, N, rx, rz) => rings.push({ p, T, B, N, rx, rz });
+  const CAPN = 2;
+  const capRing = (end, i) => {            // i = 1..CAPN rings moving from the end ring toward the tip
+    const s = fn(end), f = frame(end), phi = (i / (CAPN + 1)) * Math.PI / 2, c = end ? capB : capA;
+    return { p: s.p.clone().addScaledVector(f.T, (end ? 1 : -1) * Math.sin(phi) * c * Math.min(s.rx, s.rz)), T: f.T, B: f.B, N: f.N, rx: s.rx * Math.cos(phi), rz: s.rz * Math.cos(phi) };
+  };
+  if (capA) for (let i = CAPN; i >= 1; i--) rings.push(capRing(0, i));
+  for (let i = 0; i <= n; i++) { const t = i / n, s = fn(t), f = frame(t); push(s.p, f.T, f.B, f.N, s.rx, s.rz); }
+  if (capB) for (let i = 1; i <= CAPN; i++) rings.push(capRing(1, i));
+  const pos = [], idx = [];
+  for (const r of rings) for (let j = 0; j < seg; j++) { const th = (j / seg) * Math.PI * 2; pos.push(...r.p.clone().addScaledVector(r.N, Math.cos(th) * r.rx).addScaledVector(r.B, Math.sin(th) * r.rz).toArray()); }
+  const R = rings.length;
+  for (let i = 0; i < R - 1; i++) for (let j = 0; j < seg; j++) {
+    const a = i * seg + j, b = i * seg + (j + 1) % seg, c = (i + 1) * seg + j, d = (i + 1) * seg + (j + 1) % seg;
+    idx.push(a, b, c, b, d, c);
+  }
+  const apex = (ring, end) => { const e = fn(end), f = frame(end), c = end ? capB : capA; const base = pos.length / 3; pos.push(...e.p.clone().addScaledVector(f.T, (end ? 1 : -1) * c * Math.min(e.rx, e.rz)).toArray()); for (let j = 0; j < seg; j++) { const a = ring * seg + j, b = ring * seg + (j + 1) % seg; idx.push(base, end ? a : b, end ? b : a); } };
+  if (capA) apex(0, 0);
+  if (capB) apex(R - 1, 1);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+const clean = (g) => { g.deleteAttribute('uv'); if (g.attributes.uv1) g.deleteAttribute('uv1'); if (!g.index) { const n = g.attributes.position.count; g.setIndex([...Array(n).keys()]); } return g; };
+// straight vertical tube between y0..y1 from a (y -> [rx, rz, cz, cx]) function
+const vtube = (y0, y1, f, n, seg, ca = 1, cb = 1) => tube((t) => { const y = y0 + (y1 - y0) * t, [rx, rz, cz = 0, cx = 0] = f(y); return { p: V(cx, y, cz), rx, rz }; }, n, seg, ca, cb);
+const ell = (rx, ry, rz, x, y, z, rotX = 0, rotY = 0, rotZ = 0, wseg = 8, hseg = 5) => { const g = new THREE.SphereGeometry(1, wseg, hseg); g.scale(rx, ry, rz); g.rotateX(rotX); g.rotateZ(rotZ); g.rotateY(rotY); g.translate(x, y, z); return clean(g); };
+const rbox = (w, h, d, x, y, z, r = 0.006, rx = 0, ry = 0, rz = 0) => { const g = r > 0.005 ? new RoundedBoxGeometry(w, h, d, 1, r) : new THREE.BoxGeometry(w, h, d); g.rotateX(rx); g.rotateY(ry); g.rotateZ(rz); g.translate(x, y, z); return clean(g); };
+const cyl = (r, h, x, y, z, seg = 8) => { const g = new THREE.CylinderGeometry(r, r, h, seg); g.translate(x, y, z); return clean(g); };
+const mirrorX = (g) => { const c = g.clone(); const p = c.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, -p.getX(i)); const ix = c.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } c.computeVertexNormals(); return c; };
+const tris = (g) => g.index.count / 3;
+const parts = (name) => ({ name, byMat: Object.fromEntries(ORDER.map((m) => [m, []])), add(m, g) { this.byMat[m].push(g); return this; }, mirrorFrom(o, tf) { for (const m of ORDER) for (const g of o.byMat[m]) this.byMat[m].push(tf ? tf(mirrorX(g)) : mirrorX(g)); } });
+
+// ====================================================================== body (crew_body): torso, neck, head, hat, belt, kit
+const body = parts('crew_body');
+const TORSO = [[0.9, 0.166, 0.104, 0.0], [0.93, 0.164, 0.103, 0.0], [1.02, 0.153, 0.097, 0.0], [1.12, 0.156, 0.099, -0.003], [1.22, 0.172, 0.106, -0.009], [1.32, 0.19, 0.109, -0.009], [1.40, 0.203, 0.1, -0.003], [1.45, 0.185, 0.086, 0.002], [1.485, 0.135, 0.07, 0.004], [1.51, 0.075, 0.058, 0.005], [1.527, 0.064, 0.056, 0.005]];
+const torso = (y) => table(TORSO, y);
+const torsoFold = (y) => { const [rx, rz, cz] = torso(y); const f = 1 + 0.012 * Math.sin(y * 70) * gauss(y, 1.0, 0.13) + 0.01 * gauss(y, 1.03, 0.03); return [rx * f, rz * f, cz]; };
+body.add('coverall', vtube(0.9, 1.527, torsoFold, 14, 16, 0.3, 0.4));
+// reflective bands: chest, belly (offset a few mm off the surface), and two braces over the shoulders down the front/back
+const tbandF = (y) => { const [rx, rz, cz] = torso(y); return [rx + 0.0035, rz + 0.0035, cz]; };
+body.add('reflective', vtube(1.215, 1.262, (y) => { const e = Math.min(1, (y - 1.215) * 90, (1.262 - y) * 90); const [rx, rz, cz] = torso(y); return [rx + 0.0042 * e - 0.0012, rz + 0.0042 * e - 0.0012, cz]; }, 3, 16, 0, 0));
+body.add('reflective', vtube(1.07, 1.1, (y) => { const e = Math.min(1, (y - 1.07) * 120, (1.1 - y) * 120); const [rx, rz, cz] = torso(y); return [rx + 0.0042 * e - 0.0012, rz + 0.0042 * e - 0.0012, cz]; }, 3, 16, 0, 0));
+// zip line, pocket flaps, collar
+body.add('coverall', clean(tube((t) => { const y = 1.5 - t * 0.64; const [rx, rz, cz] = torso(y); return { p: V(0, y, cz - rz - 0.0015), rx: 0.004, rz: 0.003 }; }, 10, 5, 1, 1)));
+body.add('coverall', rbox(0.065, 0.045, 0.012, -0.075, 1.3, -0.113, 0.005, 0.0, 0.0, 0.0));
+body.add('rubber', rbox(0.007, 0.012, 0.005, -0.075, 1.318, -0.12, 0.002));        // flap button
+body.add('coverall', vtube(1.475, 1.545, (y) => { const t = (y - 1.475) / 0.07; return [0.064 - 0.01 * t, 0.067 - 0.012 * t, 0.003]; }, 3, 18, 1, 1));   // collar
+// neck + head
+body.add('skin', vtube(1.49, 1.585, (y) => [0.044, 0.047, 0.004 - (y - 1.49) * 0.05], 3, 14, 0, 0));
+const HEAD = [[1.538, 0.012, 0.02, -0.058], [1.548, 0.034, 0.05, -0.05], [1.562, 0.056, 0.07, -0.032], [1.58, 0.07, 0.086, -0.016], [1.6, 0.075, 0.092, -0.004], [1.625, 0.078, 0.095, 0.0], [1.655, 0.078, 0.095, 0.004], [1.68, 0.072, 0.09, 0.008], [1.705, 0.05, 0.065, 0.01], [1.72, 0.02, 0.03, 0.01]];
+body.add('skin', vtube(1.538, 1.72, (y) => table(HEAD, y), 10, 14, 1, 1));
+body.add('skin', ell(0.012, 0.022, 0.018, 0, 1.608, -0.099, -0.35));              // nose
+body.add('skin', ell(0.006, 0.013, 0.014, 0, 1.597, -0.104, 0.3));                 // nose tip
+body.add('skin', ell(0.02, 0.0055, 0.011, 0, 1.573, -0.083, 0.15));                // lips
+body.add('skin', ell(0.026, 0.0115, 0.013, 0, 1.557, -0.074, 0.1));                // chin pad
+body.add('skin', ell(0.056, 0.008, 0.012, 0, 1.649, -0.087));                      // brow
+for (const sx of [-1, 1]) {
+  body.add('skin', ell(0.0085, 0.028, 0.018, sx * 0.0795, 1.617, 0.012, 0, 0, sx * -0.12));   // ears
+  body.add('skin', ell(0.006, 0.012, 0.009, sx * 0.0825, 1.603, 0.0));
+  body.add('skin', ell(0.012, 0.006, 0.006, sx * 0.032, 1.64, -0.088));                           // upper eyelid hint
+  body.add('rubber', ell(0.0075, 0.0055, 0.004, sx * 0.032, 1.63, -0.089));                       // eye
+}
+// safety glasses: lenses, frame, bridge, temples
+for (const sx of [-1, 1]) {
+  body.add('glasses', ell(0.031, 0.0145, 0.0085, sx * 0.034, 1.632, -0.0925, 0, sx * 0.28, 0, 10, 6));
+  body.add('rubber', clean(new THREE.TorusGeometry(1, 0.0022, 3, 16).scale(0.032, 0.015, 1).rotateY(sx * 0.28).translate(sx * 0.034, 1.632, -0.0925)));
+  body.add('rubber', clean(tube((t) => ({ p: V(sx * (0.063 + 0.018 * t), 1.636 - 0.002 * t, -0.081 + 0.088 * t), rx: 0.0025, rz: 0.0025 }), 3, 4, 1, 1)));   // temple
+}
+body.add('rubber', clean(new THREE.CylinderGeometry(0.0022, 0.0022, 0.016, 5).rotateZ(Math.PI / 2).translate(0, 1.64, -0.1)));
+// hard hat: shell, ridge, peak, chin strap
+const HAT = [[1.662, 0.098, 0.114, 0.012], [1.676, 0.103, 0.119, 0.011], [1.7, 0.103, 0.119, 0.01], [1.73, 0.093, 0.108, 0.008], [1.755, 0.07, 0.084, 0.006], [1.77, 0.04, 0.05, 0.004]];
+body.add('hardhat', vtube(1.662, 1.77, (y) => table(HAT, y), 6, 16, 0.5, 0.7));
+{ // brim with a longer peak at the front (-Z)
+  const prof = [[0.096, 1.671], [0.112, 1.671], [0.125, 1.669], [0.13, 1.666], [0.125, 1.663], [0.112, 1.66], [0.096, 1.66]].map(([r, y]) => new THREE.Vector2(r, y));
+  const g = new THREE.LatheGeometry(prof, 20); const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { let z = p.getZ(i), y = p.getY(i); if (z < 0) { const r = Math.hypot(p.getX(i), z); const f = Math.max(0, (r - 0.1) / 0.03); z *= 1 + 0.55 * Math.min(1, -z / 0.1); y -= 0.02 * f * Math.min(1, -z / 0.1); p.setX(i, p.getX(i) * (1 - 0.04 * Math.min(1, -z / 0.1))); } p.setY(i, y); p.setZ(i, z + 0.012); }
+  body.add('hardhat', clean(g));
+}
+// chin strap: flat strap from each side of the shell, down in front of the ear, under the chin
+body.add('rubber', clean(tube((t) => {
+  const k = t * 2 - 1, sd = k < 0 ? -1 : 1, u = Math.abs(k);              // u: 1 at the shell .. 0 under the chin
+  const y = 1.538 + u * 0.12, sm = Math.min(1, Math.max(0, (u * 0.12 - 0.012) / 0.06)), phi = 1.62 * sm * sm * (3 - 2 * sm);
+  const [rx, rz, cz] = table(HEAD, Math.min(1.715, y));
+  return { p: V(sd * (rx + 0.0035) * Math.sin(phi), y, cz - (rz + 0.0035) * Math.cos(phi)), rx: 0.0055, rz: 0.002 };
+}, 12, 4, 1, 1, V(0, 0, 1))));
+// belt + buckle + radio + pouch
+body.add('rubber', vtube(0.955, 0.995, (y) => { const e = Math.min(1, (y - 0.955) * 150, (0.995 - y) * 150); const [rx, rz, cz] = torso(y); return [rx + 0.007 * e - 0.001, rz + 0.007 * e - 0.001, cz]; }, 3, 16, 0, 0));
+body.add('reflective', rbox(0.032, 0.03, 0.01, 0, 0.975, -0.112, 0.004));
+body.add('rubber', rbox(0.02, 0.016, 0.006, 0, 0.975, -0.117, 0.003));
+body.add('rubber', rbox(0.05, 0.115, 0.032, 0.158, 0.96, -0.012, 0.007, 0, 0, -0.1));       // radio (right hip)
+body.add('reflective', rbox(0.03, 0.022, 0.004, 0.16, 0.985, -0.03, 0.002, 0, 0, -0.1));    // radio speaker panel
+body.add('rubber', cyl(0.0035, 0.1, 0.168, 1.065, 0.0, 6));                                  // antenna
+body.add('rubber', rbox(0.045, 0.075, 0.06, -0.157, 0.945, 0.02, 0.008, 0, 0, 0.1));        // pouch (left hip)
+body.add('coverall', rbox(0.04, 0.012, 0.062, -0.158, 0.987, 0.02, 0.005, 0, 0, 0.1));       // pouch flap
+// ====================================================================== legs (pivot at the hip, local y 0 = hip)
+function legParts() {
+  const L = parts('leg'); const HIP = 0.92;
+  const LEG = [[0.07, 0.088, 0.09, 0], [-0.1, 0.082, 0.086, 0], [-0.25, 0.074, 0.077, 0], [-0.42, 0.067, 0.07, -0.004], [-0.5, 0.066, 0.069, -0.004], [-0.62, 0.064, 0.066, 0.0], [-0.72, 0.06, 0.062, 0.004], [-0.79, 0.058, 0.06, 0.005], [-0.835, 0.066, 0.068, 0.002]];
+  const leg = (y) => { const [rx, rz, cz] = table(LEG.map(([a, ...r]) => [-a, ...r]), -y); const f = 1 + 0.018 * gauss(y, -0.45, 0.05) + 0.012 * gauss(y, -0.8, 0.03) - 0.012 * gauss(y, -0.33, 0.04) + 0.008 * Math.sin(y * 60) * gauss(y, -0.55, 0.15); return [rx * f, rz * f, cz]; };
+  L.add('coverall', vtube(-0.845, 0.07, leg, 12, 12, 1, 0.4));
+  for (const [a, b] of [[-0.545, -0.585], [-0.62, -0.66]]) L.add('reflective', vtube(a, b, (y) => { const e = Math.min(1, Math.abs(y - a) * 130, Math.abs(b - y) * 130); const [rx, rz, cz] = leg(y); return [rx + 0.0042 * e - 0.0012, rz + 0.0042 * e - 0.0012, cz]; }, 3, 12, 0, 0));
+  L.add('rubber', vtube(-0.9, -0.81, (y) => [0.058 + 0.001 * (y + 0.9), 0.06, 0.0], 3, 14, 0, 0));
+  // boot: ankle shaft, foot, welt and sole
+  L.add('rubber', clean(tube((t) => ({ p: V(0, -0.8 - t * 0.09, 0.0 - t * 0.01), rx: 0.057 + 0.004 * t, rz: 0.06 + 0.004 * t }), 5, 14, 0, 0)));
+  L.add('rubber', ell(0.058, 0.04, 0.13, 0, -0.874, -0.055, 0.0, 0, 0, 10, 7));             // foot
+  L.add('rubber', ell(0.061, 0.0165, 0.14, 0, -0.9045, -0.05, 0, 0, 0, 12, 5));              // sole (bottom at hip-0.92)
+  return L;
+}
+const legL = legParts(); const legR = parts('leg_r'); legR.mirrorFrom(legL);
+// ====================================================================== arms (pivot at the shoulder, left = -x built, right mirrored)
+function armParts() {
+  const A = parts('arm');
+  const pts = [V(0.0, 0.0, 0.0), V(-0.004, -0.14, 0.0), V(-0.006, -0.285, 0.005), V(-0.012, -0.405, -0.035), V(-0.02, -0.505, -0.082)];
+  const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+  const RAD = [[0, 0.054, 0.056], [0.1, 0.054, 0.057], [0.3, 0.048, 0.05], [0.5, 0.045, 0.047], [0.6, 0.044, 0.046], [0.8, 0.039, 0.04], [0.93, 0.04, 0.041], [1, 0.047, 0.048]];
+  const sleeve = (t) => { const [rx, rz] = table(RAD, t); const f = 1 + 0.02 * gauss(t, 0.55, 0.05) - 0.013 * gauss(t, 0.5, 0.025) + 0.015 * gauss(t, 0.97, 0.025) + 0.008 * Math.sin(t * 55) * gauss(t, 0.7, 0.2); return { p: curve.getPointAt(t), rx: rx * f, rz: rz * f }; };
+  A.add('coverall', clean(tube((t) => sleeve(t), 10, 12, 1, 0.45, V(1, 0, 0))));
+  for (const [a, b] of [[0.3, 0.37], [0.74, 0.8]]) A.add('reflective', clean(tube((t) => { const tt = a + (b - a) * t, e = Math.min(1, t * 8, (1 - t) * 8); const s = sleeve(tt); return { p: s.p, rx: s.rx + 0.0042 * e - 0.0012, rz: s.rz + 0.0042 * e - 0.0012 }; }, 3, 12, 0, 0, V(1, 0, 0))));
+  // glove: cuff, palm, curled fingers, thumb
+  const w = curve.getPointAt(1), tw = curve.getTangentAt(1);
+  const hand = new THREE.CatmullRomCurve3([w.clone().add(V(0.006, 0.014, 0.006)), w.clone().add(V(-0.004, -0.05, -0.015)), w.clone().add(V(-0.007, -0.1, -0.034)), w.clone().add(V(-0.008, -0.135, -0.062))], false, 'centripetal');
+  A.add('rubber', clean(tube((t) => { const rx = 0.0405 - 0.003 * t + (t > 0.45 ? 0.003 * Math.sin((t - 0.45) * 6) : 0), rz = 0.022 - 0.004 * t; return { p: hand.getPointAt(t), rx: t < 0.3 ? 0.036 : rx, rz: t < 0.3 ? 0.036 : rz }; }, 5, 10, 0, 1, V(1, 0, 0))));
+  const fp = hand.getPointAt(1);
+  for (let f = 0; f < 4; f++) {    // finger bumps along the front edge of the curl
+    const x = -0.027 + f * 0.018, len = [0.04, 0.047, 0.045, 0.036][f];
+    A.add('rubber', clean(tube((t) => ({ p: V(fp.x + x, fp.y + 0.02 - t * len * 0.7, fp.z - 0.012 - Math.sin(t * 1.6) * len * 0.45), rx: 0.0088 - 0.001 * t, rz: 0.009 - 0.001 * t }), 3, 5, 0, 1, V(1, 0, 0))));
+  }
+  const tb = hand.getPointAt(0.42);   // thumb: from the side of the palm, angled forward and down
+  A.add('rubber', clean(tube((t) => ({ p: V(tb.x + 0.03 + t * 0.012, tb.y + 0.006 - t * 0.046, tb.z - 0.002 - t * 0.04), rx: 0.0125 - 0.003 * t, rz: 0.0125 - 0.003 * t }), 3, 6, 1, 1, V(1, 0, 0))));
+  return A;
+}
+const armL = armParts(); const armR = parts('arm_r'); armR.mirrorFrom(armL);
+
+// ====================================================================== assemble
+function toMesh(P, name, pos) {
+  const g = new THREE.Group(); g.name = name; g.position.copy(pos);
+  let n = 0;
+  for (const m of ORDER) { if (!P.byMat[m].length) continue; const mg = mergeGeometries(P.byMat[m].map((x) => { const c = x.index ? x : clean(x); return c; }), false); mg.computeBoundingBox(); const mesh = new THREE.Mesh(mg, MAT[m]); (window.__rep ||= []).push(name + ':' + m + ':' + tris(mg)); mesh.name = name + '_' + m; g.add(mesh); n += tris(mg); }
+  return { g, n };
+}
+window.ready = true;
+window.build = async function () {
+  const root = new THREE.Group(); root.name = 'CREW';
+  const b = toMesh(body, 'crew_body', V(0, 0, 0));
+  const al = toMesh(armL, 'arm_l', V(-0.23, 1.45, 0)), ar = toMesh(armR, 'arm_r', V(0.23, 1.45, 0));
+  const ll = toMesh(legL, 'leg_l', V(-0.09, 0.92, 0)), lr = toMesh(legR, 'leg_r', V(0.09, 0.92, 0));
+  root.add(b.g, al.g, ar.g, ll.g, lr.g);
+  const scene = new THREE.Scene(); scene.add(root);
+  const bb = new THREE.Box3().setFromObject(root);
+  const glb = await new GLTFExporter().parseAsync(scene, { binary: true });
+  const bytes = new Uint8Array(glb); let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return { b64: btoa(bin), bbox: [bb.min.toArray(), bb.max.toArray()], rep: window.__rep, tris: { body: b.n, arm_l: al.n, arm_r: ar.n, leg_l: ll.n, leg_r: lr.n, total: b.n + al.n + ar.n + ll.n + lr.n } };
+};
+</script></body></html>
