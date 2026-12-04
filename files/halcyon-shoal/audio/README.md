@@ -18,6 +18,10 @@ Put each file in this folder named `<ID>.mp3`, then add its ID to the `available
 | heli_spool_down | Engines and rotors winding down | One-shot | 30–60 s | Mono | |
 | heli_spool_up | Engine start and rotor spool-up | One-shot | 30–60 s | Mono | |
 | heli_touchdown | Landing gear contact on deck | One-shot | under 2 s | Mono | |
+| heli_door_open | Cabin door latch and slide open | One-shot | under 2 s | Mono | Crew change |
+| heli_door_close | Cabin door slide shut and latch | One-shot | under 2 s | Mono | Crew change |
+| banksman_whistle | Two short signal-whistle blasts | One-shot | about 1 s | Mono | Banksman on the supply vessel |
+| amb_night_sea | Calm open sea at night | Loop | 30–60 s | Mono | Fades in at dusk / night |
 | osv_engine | Ship diesel engines at cruising speed | Loop | 20–40 s | Mono | |
 | osv_thrusters | Thruster whine and water churn while holding position | Loop | 20–40 s | Mono | Alongside the platform |
 | osv_hull_water | Water rushing along a moving hull | Loop | 20–40 s | Mono | |

@@ -8,6 +8,7 @@ const AMBIENT = [
   // id, type, position (world) or null for stereo beds, refDistance, volume
   ['amb_sea_calm', 'bed', null, 0, 0.6],
   ['amb_sea_rough', 'bed', null, 0, 0],
+  ['amb_night_sea', 'bed', null, 0, 0],
   ['amb_machinery', 'pos', [0, 36, 0], 25, 0.8],
   ['amb_flare', 'pos', 'flare', 40, 0.9],
   ['amb_hvac', 'pos', [CONFIG.lq.x, 44, CONFIG.lq.z], 12, 0.5],
@@ -138,6 +139,10 @@ export class AudioSystem {
       let v = b.vol;
       if (b.type.startsWith('uw')) v = uw ? b.vol : 0; else v = uw ? b.vol * 0.25 : b.vol;
       if (b.id === 'amb_sea_calm') v *= sea === 'rough' ? 0.3 : 1;
+      // night: the calm-sea bed gives way to the quieter night-sea ambience (follows the day-night cycle)
+      const nf = Math.min(1, Math.max(0, (this.ctx.night - 0.3) / 0.6));
+      if (b.id === 'amb_sea_calm') v *= 1 - 0.65 * nf;
+      if (b.id === 'amb_night_sea') v = 0.7 * nf * (sea === 'rough' ? 0.4 : 1) * (uw ? 0.25 : 1);
       if (b.id === 'amb_sea_rough') v = (sea === 'rough' ? 0.8 : sea === 'moderate' ? 0.25 : 0) * (uw ? 0.2 : 1);
       b.snd.setVolume(v);
     }
