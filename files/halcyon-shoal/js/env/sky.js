@@ -12,7 +12,7 @@ export class SkySystem {
     this.sky.scale.setScalar(100000);
     this.sky.frustumCulled = false;
     this.sky.renderOrder = -10;
-    this.sunDir = new THREE.Vector3(0, 1, 0);
+    this.sunDir = new THREE.Vector3(0, 1, 0); this.skySun = new THREE.Vector3(0, 1, 0);
     for (const s of [this.sky]) {   // fade clouds well above the horizon so they never read as distant land
       s.material.fragmentShader = s.material.fragmentShader.replace('smoothstep( 0.0, 0.03 + 0.06 * cloudElevation, direction.y )', 'smoothstep( 0.05, 0.3, direction.y )');
     }
@@ -72,10 +72,14 @@ export class SkySystem {
     this.preset = p; this.presetName = name;
     const el = THREE.MathUtils.degToRad(p.elevation), az = THREE.MathUtils.degToRad(p.azimuth);
     this.sunDir.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)).normalize();
+    // the sky model goes black as soon as the sun is ~2 deg down: stretch the twilight so the blue hour lasts to about -12 deg
+    const skyEl = p.elevation >= 1 ? p.elevation : 1 - (1 - p.elevation) * 0.45;
+    const sel = THREE.MathUtils.degToRad(skyEl);
+    this.skySun.set(Math.sin(az) * Math.cos(sel), Math.sin(sel), -Math.cos(az) * Math.cos(sel)).normalize();
     for (const s of [this.sky, this.envSky]) {
       const u = s.material.uniforms;
       u.turbidity.value = p.turbidity; u.rayleigh.value = p.rayleigh; u.mieCoefficient.value = p.mie;
-      u.mieDirectionalG.value = 0.82; u.sunPosition.value.copy(this.sunDir);
+      u.mieDirectionalG.value = 0.82; u.sunPosition.value.copy(this.skySun);
       u.cloudCoverage.value = p.cloud; u.cloudDensity.value = 0.32; u.cloudScale.value = 0.00022; u.cloudElevation.value = 1.0;
     }
     const sunCol = this.sun.color.setHSL(0.09, 0.55, 0.5 + Math.min(1, Math.max(0, p.elevation) / 40) * 0.5);

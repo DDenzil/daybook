@@ -39,7 +39,8 @@ export function sunAt(hour, out = {}, cfg = CONFIG.dayCycle) {
 
 // Keyframes keyed on sun elevation (the night preset's own elevation is only a placeholder).
 const STOPS = [
-  { e: -8, key: 'night' },
+  { e: -12, key: 'night' },
+  { e: -5, key: 'twilight' },
   { e: 1, key: 'dusk' },
   { e: 9, key: 'golden' },
   { e: 35, key: 'midday' }
@@ -58,8 +59,9 @@ export function paramsAt(elevation, azimuth, out = {}) {
   else if (elevation > STOPS[0].e) while (elevation > STOPS[i + 1].e) i++;
   const A = STOPS[i], B = STOPS[i + 1];
   const t = Math.min(1, Math.max(0, (elevation - A.e) / (B.e - A.e)));
-  const pa = T[A.key], pb = T[B.key];
+  const pa = A.key === 'twilight' ? CONFIG.twilight : T[A.key], pb = B.key === 'twilight' ? CONFIG.twilight : T[B.key];
   for (const k of NUM) out[k] = (pa[k] || 0) + ((pb[k] || 0) - (pa[k] || 0)) * t;
+  out.exposure = Math.exp(Math.log(pa.exposure) + (Math.log(pb.exposure) - Math.log(pa.exposure)) * t);   // log space keeps brightness sane
   for (const k of COL) out[k] = lerpHex(pa[k], pb[k], t);
   out.elevation = elevation; out.azimuth = azimuth;
   out.lightsOn = out.nightF > 0.3;
@@ -68,5 +70,5 @@ export function paramsAt(elevation, azimuth, out = {}) {
 
 // Nearest preset name, so legacy checks on presetName === 'night' keep working.
 export function nearestPreset(elevation) {
-  return elevation < -6 ? 'night' : elevation < 5 ? 'dusk' : elevation < 22 ? 'golden' : 'midday';
+  return elevation < -8 ? 'night' : elevation < 5 ? 'dusk' : elevation < 22 ? 'golden' : 'midday';
 }
