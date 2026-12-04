@@ -24,6 +24,7 @@ import { HUD } from './ui/hud.js';
 import { FieldMap } from './ui/fieldmap.js';
 import { AudioSystem } from './audio/audio.js';
 import { Obstacles } from './sim/obstacles.js';
+import { setupSeaFloor } from './life/seafloor.js';
 import { Splashes } from './life/splashes.js';
 import { People } from './life/people.js';
 import { ShipCrew } from './life/shipcrew.js';
@@ -102,6 +103,7 @@ async function boot() {
   ctx.sealife = setupSeaLife(ctx);
   ctx.crabs = setupCrabs(ctx);
   ctx.jellies = setupJellies(ctx);
+  ctx.seafloor = setupSeaFloor(ctx);   // rays, flatfish, garden eels and other seabed life
 
   ctx.rig = new CameraRig(ctx);
   ctx.rig.controls.target.set(-40, 20, 0);
@@ -257,6 +259,7 @@ async function boot() {
       ctx.sealife.updateAll(dt, simT, camera);
       ctx.crabs.update(dt, simT, camera);
       ctx.jellies.update(dt, simT, camera);
+      ctx.seafloor.update(dt, simT, camera);
       ctx.field.update(dt, simT, ctx.wind);
       ctx.obstacles.beginFrame();
       ctx.vessel.update(dt, simT, ctx.waves);
