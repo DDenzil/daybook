@@ -1,0 +1,313 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{ "imports": { "three": "./node_modules/three/build/three.module.js", "three/addons/": "./node_modules/three/examples/jsm/" } }</script>
+</head><body>
+<script type="module">
+// Blue whale (~25 m) and scalloped hammerhead (~3.6 m). glTF axes: Y up, head toward -Z, origin at body centre.
+import * as THREE from 'three';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+
+const sm = (k) => k * k * (3 - 2 * k);
+const table = (tab) => (s) => { for (let i = 1; i < tab.length; i++) if (s <= tab[i][0]) { const [a, va] = tab[i - 1], [b, vb] = tab[i]; return va + (vb - va) * sm((s - a) / (b - a)); } return tab[tab.length - 1][1]; };
+const rng = (seed) => { let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+const T = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z);
+const spline = (pts, n = 10) => new THREE.SplineCurve(pts.map(([u, v]) => new THREE.Vector2(u, v))).getPoints(pts.length * n).map((q) => [q.x, q.y]);
+
+function makeBody(o) {
+  const w = table(o.W), h = table(o.H), yc = table(o.YC), nx = table(o.NEXP), L = o.Z1 - o.Z0;
+  const zAt = (s) => o.Z0 + s * L;
+  const surf = (s, th, out = new THREE.Vector3()) => {
+    const n = nx(s), c = Math.cos(th), sn = Math.sin(th);
+    const sx = Math.sign(c) * Math.pow(Math.abs(c), 2 / n), sy = Math.sign(sn) * Math.pow(Math.abs(sn), 2 / n);
+    const extra = o.extra ? o.extra(s, th) : 1;
+    return out.set(sx * w(s) * extra, yc(s) + sy * h(s) * (sn < 0 ? (o.belly || 1) : 1) * extra, zAt(s));
+  };
+  const geo = () => {
+    const NS = o.NS, NT = o.NT, pos = [], uv = [], idx = [], p = new THREE.Vector3();
+    for (let i = 0; i <= NS; i++) { const s = Math.pow(i / NS, o.sPow || 1.1); for (let j = 0; j <= NT; j++) { surf(s, o.aOfV ? o.aOfV(j / NT) - Math.PI / 2 : -Math.PI / 2 + (j / NT) * Math.PI * 2, p); pos.push(p.x, p.y, p.z); uv.push(s, o.uvV ? o.uvV(j / NT) : j / NT); } }
+    for (let i = 0; i < NS; i++) for (let j = 0; j < NT; j++) { const a = i * (NT + 1) + j, b = a + NT + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  };
+  return { surf, zAt, L, geo, w, h, yc, top: (s) => surf(s, Math.PI / 2).y, bot: (s) => surf(s, -Math.PI / 2).y };
+}
+function flipWinding(g) { for (const k of Object.keys(g.attributes)) { const a = g.attributes[k], n = a.itemSize; for (let t = 0; t < a.count; t += 3) for (let c = 0; c < n; c++) { const i1 = (t + 1) * n + c, i2 = (t + 2) * n + c; const x = a.array[i1]; a.array[i1] = a.array[i2]; a.array[i2] = x; } } }
+function extrude(outline, t) {
+  const g = new THREE.ExtrudeGeometry(new THREE.Shape(outline.map(([u, v]) => new THREE.Vector2(u, v))), { depth: t, bevelEnabled: true, bevelThickness: t * 0.45, bevelSize: Math.min(0.08, t * 0.6), bevelSegments: 3, curveSegments: 24 });
+  g.translate(0, 0, -t / 2); return g;
+}
+// vertical fin: outline (u back, v up) at root point
+function vfin(outline, t, at, uvf) { const g = extrude(outline, t); g.applyMatrix4(new THREE.Matrix4().makeRotationY(-Math.PI / 2)); g.applyMatrix4(T(at.x, at.y, at.z)); return finUV(g.toNonIndexed(), uvf); }
+// horizontal fin: planform (u back, v outward), side +-1, droop (rad, down), sweep (rad, back)
+function hfin(plan, t, at, side, droop, sweep, uvf) {
+  const g = extrude(plan, t);
+  g.applyMatrix4(new THREE.Matrix4().set(0, side, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1));
+  g.applyMatrix4(new THREE.Matrix4().makeRotationZ(-side * droop)); g.applyMatrix4(new THREE.Matrix4().makeRotationY(side * sweep));
+  g.applyMatrix4(T(at.x, at.y, at.z));
+  const n = finUV(g.toNonIndexed(), uvf); if (side < 0) flipWinding(n); return n;
+}
+function finUV(g, f) { const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) { const [a, b] = f(p.getX(i), p.getY(i), p.getZ(i)); uv.setXY(i, a, b); } return g; }
+function clean(g) { const n = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(n.attributes)) if (!['position', 'normal', 'uv'].includes(k)) n.deleteAttribute(k); n.computeVertexNormals(); if (!n.attributes.uv) n.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(n.attributes.position.count * 2).fill(0.5), 2)); return n; }
+function canvasTex(w, h, draw) {
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.userData.mimeType = 'image/jpeg'; t.flipY = false; t.wrapT = THREE.RepeatWrapping; return t;
+}
+async function exportGLB(root) {
+  const tb = HTMLCanvasElement.prototype.toBlob; HTMLCanvasElement.prototype.toBlob = function (cb, type, q) { tb.call(this, cb, type, type === 'image/jpeg' ? (window.JPEGQ || 0.8) : q); };
+  const scene = new THREE.Scene(); scene.add(root);
+  const glb = await new GLTFExporter().parseAsync(scene, { binary: true });
+  const bytes = new Uint8Array(glb); let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  const bb = new THREE.Box3().setFromObject(root); return { b64: btoa(bin), bbox: [bb.min.toArray(), bb.max.toArray()] };
+}
+function meshOf(name, geos, mat) { const m = new THREE.Mesh(mergeVertices(mergeGeometries(geos.map(clean)), 1e-4), mat); m.geometry.computeVertexNormals(); m.name = name; return m; }
+
+// ======================================================================= blue whale (Balaenoptera musculus)
+const gs = (x, s) => Math.exp(-(x * x) / (s * s));
+const ss = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+const crTab = (tab) => (x) => {
+  const n = tab.length; if (x <= tab[0][0]) return tab[0][1]; if (x >= tab[n - 1][0]) return tab[n - 1][1];
+  let i = 1; while (x > tab[i][0]) i++;
+  const [x0, y0] = tab[i - 1], [x1, y1] = tab[i], k = (x - x0) / (x1 - x0), ym = tab[Math.max(i - 2, 0)][1], yp = tab[Math.min(i + 1, n - 1)][1];
+  const m0 = (y1 - ym) * 0.5, m1 = (yp - y0) * 0.5, k2 = k * k, k3 = k2 * k;
+  return (2 * k3 - 3 * k2 + 1) * y0 + (k3 - 2 * k2 + k) * m0 + (-2 * k3 + 3 * k2) * y1 + (k3 - k2) * m1;
+};
+const linTab = (tab) => (x) => { for (let i = 1; i < tab.length; i++) if (x <= tab[i][0]) { const [a, va] = tab[i - 1], [b, vb] = tab[i]; return va + (vb - va) * (x - a) / (b - a); } return tab[tab.length - 1][1]; };
+function mkNoise(seed) {
+  const r = rng(seed), perm = [...Array(256).keys()]; for (let i = 255; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [perm[i], perm[j]] = [perm[j], perm[i]]; }
+  const P = new Uint8Array(512); for (let i = 0; i < 512; i++) P[i] = perm[i & 255];
+  const G = new Float32Array(256); for (let i = 0; i < 256; i++) G[i] = r();
+  const h = (x, y, z) => G[P[P[P[x & 255] + (y & 255)] + (z & 255)]];
+  return (x, y, z) => {
+    const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), xf = x - xi, yf = y - yi, zf = z - zi;
+    const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), w = zf * zf * (3 - 2 * zf);
+    const a = h(xi, yi, zi), b = h(xi + 1, yi, zi), c = h(xi, yi + 1, zi), d = h(xi + 1, yi + 1, zi), e = h(xi, yi, zi + 1), f = h(xi + 1, yi, zi + 1), g = h(xi, yi + 1, zi + 1), hh = h(xi + 1, yi + 1, zi + 1);
+    const x1 = a + (b - a) * u, x2 = c + (d - c) * u, x3 = e + (f - e) * u, x4 = g + (hh - g) * u, y1 = x1 + (x2 - x1) * v, y2 = x3 + (x4 - x3) * v;
+    return y1 + (y2 - y1) * w;
+  };
+}
+function weldNormals(g, tol = 2e-3) {
+  const p = g.attributes.position, n = g.attributes.normal, m = new Map(), key = (i) => Math.round(p.getX(i) / tol) + ',' + Math.round(p.getY(i) / tol) + ',' + Math.round(p.getZ(i) / tol);
+  for (let i = 0; i < p.count; i++) { const k = key(i); let e = m.get(k); if (!e) m.set(k, e = [0, 0, 0]); e[0] += n.getX(i); e[1] += n.getY(i); e[2] += n.getZ(i); }
+  for (let i = 0; i < p.count; i++) { const e = m.get(key(i)), l = Math.hypot(e[0], e[1], e[2]) || 1; n.setXYZ(i, e[0] / l, e[1] / l, e[2] / l); }
+}
+function cleanIdx(g) { for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2).fill(0.5), 2)); return g; }
+function flipIdx(g) { const a = g.index.array; for (let i = 0; i < a.length; i += 3) { const t = a[i + 1]; a[i + 1] = a[i + 2]; a[i + 2] = t; } }
+
+const TW = 2048, TH = 1280, NB = 1024;            // colour/normal atlas; the first NB rows wrap the body, the rest hold fin strips
+const CELL = { flipTop: [0, 1024, 1024, 128], flukeTop: [1024, 1024, 1024, 128], flipBot: [0, 1152, 1024, 128], flukeBot: [1024, 1152, 1024, 128] };
+const AZ = [[0, 0], [1.1, 0.2], [1.9, 0.29], [2.7, 0.39], [Math.PI, 0.5]];     // |angle from belly| -> v: belly + mouth zone get most rows
+const dvOfA = linTab(AZ), dvInv = linTab(AZ.map(([a, v]) => [v, a]));
+const aOfV = (v) => Math.sign(v - 0.5) * dvInv(Math.abs(v - 0.5)), vOfA = (a) => 0.5 + Math.sign(a) * dvOfA(Math.abs(a));
+const emTab = crTab([[0, -0.2], [0.02, -0.31], [0.07, -0.4], [0.12, -0.35], [0.17, -0.21], [0.206, -0.07], [0.3, 0]]);   // mouth line elevation (rad) along the head: sags, then rises to the corner
+const EYE = { s: 0.226, el: 0.075 };
+const mg = (s) => ss(0, 0.012, s) * (1 - ss(0.2, 0.212, s));
+
+// loft a thin foil-section fin: local (u back, v outward, z thickness); top and bottom surfaces get their own atlas cells
+function loft(o) {
+  const { len, rootIn = 0.3, nV = 26, nC = 18 } = o, pos = [], uv = [], idx = [], foil = (c) => Math.sin(Math.PI * Math.pow(c, 0.55));
+  for (let pass = 0; pass < 2; pass++) {
+    const cell = pass ? o.cellBot : o.cellTop, base = pos.length / 3;
+    for (let i = 0; i <= nV; i++) {
+      const v = -rootIn + (len + rootIn) * Math.pow(i / nV, o.pw || 1), f = Math.max(0, v / len), u0 = o.le(f), u1 = o.te(f), hz = o.half(f);
+      for (let k = 0; k <= nC; k++) { const c = (1 - Math.cos(Math.PI * k / nC)) / 2; pos.push(u0 + (u1 - u0) * c, v, (pass ? -1 : 1) * hz * foil(c)); uv.push((cell[0] + (0.02 + 0.96 * f) * cell[2]) / TW, (cell[1] + (0.06 + 0.88 * c) * cell[3]) / TH); }
+    }
+    for (let i = 0; i < nV; i++) for (let k = 0; k < nC; k++) { const a = base + i * (nC + 1) + k, b = a + nC + 1; if (pass) idx.push(a, b, a + 1, a + 1, b, b + 1); else idx.push(a, a + 1, b, a + 1, b + 1, b); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
+}
+function placeFin(g, M) { g.applyMatrix4(M); if (M.determinant() < 0) flipIdx(g); g.computeVertexNormals(); weldNormals(g); return g; }
+const hfinM = (at, side, droop, sweep) => new THREE.Matrix4().makeTranslation(at.x, at.y, at.z).multiply(new THREE.Matrix4().makeRotationY(side * sweep)).multiply(new THREE.Matrix4().makeRotationZ(-side * droop)).multiply(new THREE.Matrix4().set(0, side, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1));
+const vfinM = (at) => new THREE.Matrix4().makeTranslation(at.x, at.y, at.z).multiply(new THREE.Matrix4().set(0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1));
+
+function whaleTextures(B) {
+  const W = TW, H = TH, MW = 23 / W, ns1 = mkNoise(11), ns2 = mkNoise(37), ns3 = mkNoise(73), r = rng(2026);
+  const fbm = (nz, x, y, z, o) => { let a = 1, f = 1, s = 0, t = 0; for (let k = 0; k < o; k++) { s += a * nz(x * f, y * f, z * f); t += a; a *= 0.5; f *= 2.07; } return s / t; };
+  const cR = new Float32Array(W * H), cG = new Float32Array(W * H), cB = new Float32Array(W * H), Hh = new Float32Array(W * H), Rg = new Float32Array(W * H);
+  const bcr = crTab([[0, 180], [0.9, 166], [1.7, 124], [2.7, 90], [Math.PI, 74]]), bcg = crTab([[0, 184], [0.9, 172], [1.7, 134], [2.7, 104], [Math.PI, 90]]), bcb = crTab([[0, 178], [0.9, 174], [1.7, 148], [2.7, 122], [Math.PI, 108]]);
+  const sCol = new Float32Array(W), zCol = new Float32Array(W), wCol = new Float32Array(W), hCol = new Float32Array(W);
+  for (let x = 0; x < W; x++) { const s = (x + 0.5) / W; sCol[x] = s; zCol[x] = B.zAt(s); wCol[x] = B.w(s); hCol[x] = B.h(s); }
+  const Rm = (s) => (B.w(s) + B.h(s)) * 0.5;
+  // ---- body wrap
+  for (let y = 0; y < NB; y++) {
+    const a = aOfV((y + 0.5) / NB), aa = Math.abs(a), sA = Math.sin(a), cA = Math.cos(a), el = aa - Math.PI / 2, br = bcr(aa), bg = bcg(aa), bb = bcb(aa);
+    const belly = 1 - ss(0.9, 1.7, aa), backK = ss(1.2, 2.6, aa), ms = 0.5 + 0.5 * backK, dd = Math.PI - aa;
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x, s = sCol[x], px = zCol[x], py = sA * wCol[x], pz = -cA * hCol[x] * (cA < 0 ? 0.9 : 1);
+      const nA = fbm(ns1, px * 0.3, py * 0.3, pz * 0.3, 3), nB = fbm(ns2, px * 2.2, py * 2.2, pz * 2.2, 3), nC = fbm(ns3, px * 5.2, py * 5.2, pz * 5.2, 3), nD = ns1(px * 15 + 9, py * 15, pz * 15), nE = ns2(px * 2.7 + 40, py * 2.7, pz * 2.7);
+      const L = ((nA - 0.5) * 30 + (nB - 0.5) * 52 + (nC - 0.5) * 44 + (nD - 0.5) * 20) * ms, dap = ss(0.62, 0.74, nB) * ms, dk = ss(0.6, 0.72, nE) * ms * (1 - belly * 0.5);
+      let R = br + L * 0.92 + dap * 22 - dk * 20, G = bg + L + dap * 24 - dk * 20, Bc = bb + L * 1.04 + dap * 22 - dk * 16;
+      // sulphur-bottom: yellowish diatom film on the belly
+      const Y = belly * (0.25 + 0.75 * nA) * ss(0.03, 0.2, s) * (1 - 0.5 * ss(0.35, 0.9, s)), ya = 0.42 * Y;
+      R += (208 - R) * ya; G += (196 - G) * ya; Bc += (128 - Bc) * ya;
+      // throat pleats
+      let pl = 0;
+      if (aa < 1.1 && s < 0.54) {
+        const ph = a / 0.0245 + (ns2(s * 8, a * 2, 0.5) - 0.5) * 0.4 + (ns3(s * 3, a * 6, 1.5) - 0.5) * 0.25, fr = ph - Math.floor(ph), dep = 0.65 + 0.7 * ns3(Math.floor(ph) * 0.37, 1.1, 2.2);
+        pl = gs(fr - 0.5, 0.2) * dep * (1 - ss(0.4 + 0.04 * (ns1(a * 3, 4, 4) - 0.5), 0.53, s)) * (1 - ss(0.95, 1.08, aa)) * ss(0, 0.004, s);
+      }
+      const plk = 1 - 0.3 * pl; R *= plk; G *= plk; Bc *= plk * 0.97;
+      // head: darker rostrum top, pale chin, mouth line, eye patch
+      const hf = 1 - ss(0.12, 0.2, s), rk = 1 - 0.2 * hf * gs(dd, 0.6); R *= rk; G *= rk; Bc *= rk;
+      R += 12 * hf * belly; G += 12 * hf * belly; Bc += 10 * hf * belly;
+      const dm = el - emTab(s), mk = mg(s), line = gs(dm, 0.011) * mk, lip = gs(dm + 0.05, 0.02) * mk * 0.1, lk = 1 - 0.72 * line + lip; R *= lk; G *= lk; Bc *= lk;
+      const er = Math.hypot((s - EYE.s) * 23, (el - EYE.el) * 1.4), ek = 1 - 0.45 * gs(er, 0.16); R *= ek; G *= ek; Bc *= ek;
+      const pk = 1 - 0.1 * ss(0.8, 1, s); R *= pk; G *= pk; Bc *= pk;
+      // wrinkles around the fluke stock and flipper bases
+      let wr = 0;
+      if (s > 0.76) { const ph = s * 23 / 0.14 + (nA - 0.5) * 3.4 + (nB - 0.5) * 1.6, fr = ph - Math.floor(ph); wr += gs(fr - 0.5, 0.22) * ss(0.76, 0.92, s) * (0.5 + 0.9 * nB); }
+      { const ds = (s - 0.27) * 23, da = (aa - 0.82) * 1.5, rr = Math.hypot(ds, da); if (rr < 1.7) { const ang = Math.atan2(da, ds), ph = ang * 15 / Math.PI + (nB - 0.5) * 1.1 + (nC - 0.5) * 0.8, fr = ph - Math.floor(ph); wr += 0.55 * gs(fr - 0.5, 0.2) * ss(0.4, 0.9, rr) * (1 - ss(1.0, 1.7, rr)) * (1 - ss(0.75, 1.0, aa)); } }
+      { const ds = (s - 0.4) * 23, rr = Math.hypot(ds * 0.5, (aa - 0.4) * 1.5); if (rr < 1) wr += 0.0; }
+      const wk = 1 - 0.14 * wr; R *= wk; G *= wk; Bc *= wk;
+      cR[i] = R; cG[i] = G; cB[i] = Bc;
+      Hh[i] = -2.0 * pl - 1.5 * Math.min(1, wr) + (nC - 0.5) * 1.0 + (nD - 0.5) * 0.6 + (nB - 0.5) * 0.5;
+      Rg[i] = 0.33 + (nB - 0.5) * 0.24 + pl * 0.3 + dap * 0.07 + Y * 0.06 + wr * 0.05 + (nD - 0.5) * 0.08;
+    }
+  }
+  // ---- fin strips (span along x, chord along y)
+  const cellFill = (cell, fn) => { for (let yy = 0; yy < cell[3]; yy++) for (let xx = 0; xx < cell[2]; xx++) { const i = (cell[1] + yy) * W + cell[0] + xx, f = (xx + 0.5) / cell[2], c = (yy + 0.5) / cell[3]; fn(i, f, c, xx, yy); } };
+  const finNoise = (f, c, sx, sy, k) => ({ a: fbm(ns1, f * sx, c * sy, k, 3), b: fbm(ns2, f * sx * 2.6, c * sy * 2.6, k, 3), c: ns3(f * sx * 9, c * sy * 9, k) });
+  cellFill(CELL.flipTop, (i, f, c) => { const n = finNoise(f, c, 7, 2, 1), edge = 1 - ss(0, 0.12, c), tip = ss(0.82, 1, f), L = (n.a - 0.5) * 36 + (n.b - 0.5) * 42 + (n.c - 0.5) * 18; cR[i] = 78 + L * 0.9 + tip * 54 - edge * 12; cG[i] = 98 + L + tip * 52 - edge * 12; cB[i] = 118 + L * 1.05 + tip * 44 - edge * 8; Hh[i] = (n.c - 0.5) * 0.8; Rg[i] = 0.34 + (n.b - 0.5) * 0.2; });
+  cellFill(CELL.flipBot, (i, f, c) => { const n = finNoise(f, c, 7, 2, 2), edge = 1 - ss(0, 0.16, c), te = ss(0.88, 1, c), L = (n.a - 0.5) * 20 + (n.b - 0.5) * 22; cR[i] = 214 + L - edge * 82 - te * 40; cG[i] = 219 + L - edge * 78 - te * 38; cB[i] = 220 + L - edge * 66 - te * 30; Hh[i] = (n.c - 0.5) * 0.6; Rg[i] = 0.4 + (n.b - 0.5) * 0.15; });
+  cellFill(CELL.flukeTop, (i, f, c) => { const n = finNoise(f, c, 6, 3, 3), te = ss(0.9, 1, c), L = (n.a - 0.5) * 32 + (n.b - 0.5) * 44 + (n.c - 0.5) * 18; cR[i] = 64 + L * 0.9 + te * 40; cG[i] = 84 + L + te * 40; cB[i] = 106 + L * 1.05 + te * 36; Hh[i] = (n.c - 0.5) * 0.8 + 0.5 * Math.sin(c * 200 + n.a * 12); Rg[i] = 0.35 + (n.b - 0.5) * 0.2; });
+  cellFill(CELL.flukeBot, (i, f, c) => { const n = finNoise(f, c, 6, 3, 4), te = ss(0.88, 1, c), L = (n.a - 0.5) * 40 + (n.b - 0.5) * 56 + (n.c - 0.5) * 20, pale = ss(0.5, 0.7, n.b); cR[i] = 140 + L + pale * 44 - te * 36; cG[i] = 154 + L + pale * 42 - te * 34; cB[i] = 166 + L + pale * 36 - te * 28; Hh[i] = (n.c - 0.5) * 0.7; Rg[i] = 0.4 + (n.b - 0.5) * 0.2; });
+  // ---- stamps: scars, cookie-cutter bites, barnacles, navel
+  const rowOfA = (a) => vOfA(a) * NB - 0.5, dARow = (y) => Math.abs(aOfV((y + 1.5) / NB) - aOfV((y - 0.5) / NB)) / 2;
+  const put = (x, y, col, al, hv, rough) => { if (x < 0 || y < 0 || x >= W || y >= NB) return; const i = y * W + x; if (col) { cR[i] += (col[0] - cR[i]) * al; cG[i] += (col[1] - cG[i]) * al; cB[i] += (col[2] - cB[i]) * al; } Hh[i] += hv; Rg[i] += (rough || 0) * al; };
+  const blob = (sm, a0, rad, ratio, fn) => {   // sm: s along, a0: angle, rad: metres
+    const R0 = Rm(sm), xc = sm * W - 0.5, yc = rowOfA(a0), rx = Math.ceil(rad * 1.6 / MW) + 1, ry = Math.ceil(rad * 1.6 / (dARow(Math.max(0, Math.min(NB - 1, Math.round(yc)))) * R0)) + 1;
+    for (let yy = Math.floor(yc) - ry; yy <= Math.floor(yc) + ry; yy++) { if (yy < 0 || yy >= NB) continue; const ar = aOfV((yy + 0.5) / NB); for (let xx = Math.floor(xc) - rx; xx <= Math.floor(xc) + rx; xx++) { const dx = (xx - xc) * MW, dy = (ar - a0) * R0, d = Math.hypot(dx / ratio, dy) / rad; if (d < 1.4) fn(xx, yy, d); } }
+  };
+  const line = (x0, y0, x1, y1, w, col, al, hv, rough) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 1.5); for (let k = 0; k <= n; k++) { const t = k / n, taper = Math.sin(Math.PI * Math.min(1, t * 1.15 + 0.02)); const x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t; for (let dy = -w; dy <= w; dy++) for (let dx = -w; dx <= w; dx++) { const d = Math.hypot(dx, dy); if (d <= w + 0.3) put(Math.round(x + dx), Math.round(y + dy), col, al * taper * (1 - d / (w + 1)), hv * taper, rough); } } };
+  // rake scars from orca / ship / other whales: groups of parallel scratches
+  for (let g = 0; g < 16; g++) {
+    const s0 = 0.2 + r() * 0.72, a0 = (r() < 0.5 ? -1 : 1) * (0.5 + r() * 2.2), th = (r() - 0.5) * 1.1 + (r() < 0.5 ? 0 : 1.2), len = 0.6 + r() * 1.9, n = 2 + Math.floor(r() * 4), gap = 0.05 + r() * 0.04, R0 = Rm(s0), old = r() < 0.45;
+    for (let k = 0; k < n; k++) { const off = (k - n / 2) * gap, sx = s0 + Math.cos(th + 1.5708) * off / 23, ay = a0 + Math.sin(th + 1.5708) * off / R0; const x0 = sx * W, y0 = rowOfA(ay), x1 = x0 + Math.cos(th) * len / MW, y1 = rowOfA(ay + Math.sin(th) * len / R0); line(x0, y0, x1, y1, old ? 1.6 : 0.9, old ? [196, 206, 212] : [214, 222, 226], old ? 0.3 : 0.5, old ? -0.4 : -1.0, 0.25); }
+  }
+  // long pale healed scrapes / pigment streaks
+  for (let g = 0; g < 7; g++) { const s0 = 0.25 + r() * 0.6, a0 = (r() < 0.5 ? -1 : 1) * (0.9 + r() * 1.7), len = 1.5 + r() * 3, th = (r() - 0.5) * 0.5, R0 = Rm(s0); line(s0 * W, rowOfA(a0), s0 * W + Math.cos(th) * len / MW, rowOfA(a0 + Math.sin(th) * len / R0), 1.2, [190, 202, 210], 0.22, -0.3, 0.1); }
+  // cookie-cutter shark bites: small pale ovals with a dark rim and a shallow dish
+  for (let g = 0; g < 22; g++) {
+    const s0 = 0.28 + r() * 0.65, a0 = (r() < 0.5 ? -1 : 1) * (0.3 + r() * 2.3), rad = 0.045 + r() * 0.035, ang = r() * 3;
+    blob(s0, a0, rad, 1.2, (x, y, d) => { const inner = 1 - ss(0.78, 1.0, d), rim = gs(d - 1.0, 0.12); put(x, y, [208, 208, 200], 0.4 * inner, -1.5 * inner * inner + 0.9 * rim, 0.22); put(x, y, [52, 60, 70], 0.4 * rim, 0, 0.1); });
+  }
+  // whale lice / barnacles around the blowholes and along the splashguard
+  for (let k = 0; k < 46; k++) { const sd = (r() < 0.5 ? -1 : 1), s0 = 0.168 + r() * 0.05, dd = 0.06 + r() * 0.3, a0 = sd * (Math.PI - dd); blob(s0, a0, 0.012 + r() * 0.012, 1, (x, y, d) => { const k2 = 1 - ss(0.5, 1, d); put(x, y, r() < 0.3 ? [214, 150, 90] : [232, 226, 196], 0.9 * k2, 2.0 * k2, 0.3); }); }
+  for (let k = 0; k < 10; k++) { const sd = r() < 0.5 ? -1 : 1, s0 = 0.05 + r() * 0.14, a0 = sd * (1.55 + r() * 0.5); blob(s0, a0, 0.012 + r() * 0.01, 1, (x, y, d) => { const k2 = 1 - ss(0.5, 1, d); put(x, y, [230, 224, 196], 0.9 * k2, 1.6 * k2, 0.3); }); }
+  // navel
+  blob(0.475, 0, 0.1, 1.5, (x, y, d) => { const k = 1 - ss(0.3, 1, d); put(x, y, [120, 110, 100], 0.5 * k, -2.5 * k, 0.1); });
+  // a few flipper-edge nicks / lice on the flipper strip
+  for (let k = 0; k < 8; k++) { const x = CELL.flipTop[0] + Math.floor(r() * 600) + 20, y = CELL.flipTop[1] + 8 + Math.floor(r() * 12); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const i = (y + dy) * W + x + dx; cR[i] = 230; cG[i] = 224; cB[i] = 196; Hh[i] += 1.6; } }
+  // ---- canvases
+  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  const colCv = mk(W, H), nrmCv = mk(W, H), rghCv = mk(W, H);
+  { const d = new Uint8ClampedArray(W * H * 4); for (let i = 0; i < W * H; i++) { d[i * 4] = cR[i]; d[i * 4 + 1] = cG[i]; d[i * 4 + 2] = cB[i]; d[i * 4 + 3] = 255; } colCv.getContext('2d').putImageData(new ImageData(d, W, H), 0, 0); }
+  { const d = new Uint8ClampedArray(W * H * 4), K = 0.9; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x, xl = x > 0 ? i - 1 : i, xr = x < W - 1 ? i + 1 : i, yu = y > 0 ? i - W : i, yd = y < H - 1 ? i + W : i; let nx = -(Hh[xr] - Hh[xl]) * 0.5 * K, ny = (Hh[yd] - Hh[yu]) * 0.5 * K; const l = Math.hypot(nx, ny, 1); d[i * 4] = (nx / l * 0.5 + 0.5) * 255; d[i * 4 + 1] = (ny / l * 0.5 + 0.5) * 255; d[i * 4 + 2] = (1 / l * 0.5 + 0.5) * 255; d[i * 4 + 3] = 255; } nrmCv.getContext('2d').putImageData(new ImageData(d, W, H), 0, 0); }
+  { const full = mk(W, H), d = new Uint8ClampedArray(W * H * 4); for (let i = 0; i < W * H; i++) { const v = Math.max(0, Math.min(1, Rg[i])) * 255; d[i * 4] = v; d[i * 4 + 1] = v; d[i * 4 + 2] = v; d[i * 4 + 3] = 255; } full.getContext('2d').putImageData(new ImageData(d, W, H), 0, 0); rghCv.width = W / 2; rghCv.height = H / 2; const c = rghCv.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(full, 0, 0, W / 2, H / 2); }
+  const tex = (cv, srgb) => { const t = new THREE.CanvasTexture(cv); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.userData.mimeType = 'image/jpeg'; t.flipY = false; t.anisotropy = 8; return t; };
+  return { map: tex(colCv, true), normalMap: tex(nrmCv, false), roughnessMap: tex(rghCv, false), colCv };
+}
+
+function blueWhale() {
+  const B = makeBody({ Z0: -12.4, Z1: 10.6, NS: 250, NT: 200, sPow: 1.35, belly: 0.9, aOfV, uvV: (v) => v * NB / TH,
+    W: [[0, 0], [0.004, 0.42], [0.012, 0.78], [0.03, 1.04], [0.09, 1.4], [0.2, 1.64], [0.36, 1.74], [0.5, 1.6], [0.64, 1.24], [0.78, 0.74], [0.9, 0.42], [1, 0.26]],
+    H: [[0, 0], [0.006, 0.22], [0.03, 0.5], [0.09, 0.86], [0.2, 1.3], [0.36, 1.6], [0.5, 1.52], [0.64, 1.2], [0.78, 0.86], [0.9, 0.6], [1, 0.36]],
+    YC: [[0, -0.05], [0.2, 0], [0.7, 0.05], [1, 0.1]], NEXP: [[0, 3.0], [0.1, 2.6], [0.2, 2.3], [0.5, 2.1], [0.85, 2.0], [1, 2.4]],
+    extra: (s, th) => {
+      const c = Math.cos(th), sn = Math.sin(th), el = Math.atan2(sn, Math.abs(c)); let aa = Math.abs(th + Math.PI / 2); if (aa > Math.PI) aa = 2 * Math.PI - aa; const d = Math.PI - aa;
+      let f = 1;
+      f += 0.03 * gs(aa, 1.0) * ss(0.01, 0.07, s) * (1 - ss(0.3, 0.48, s));                                           // throat pouch
+      f += 0.1 * gs(d, 0.06) * ss(0, 0.02, s) * (1 - ss(0.15, 0.168, s));                                            // median rostral ridge
+      f += 0.075 * gs(d - 0.095, 0.022) * ss(0.158, 0.166, s) * (1 - ss(0.207, 0.218, s));                          // splashguard rails
+      f += 0.075 * gs(s - 0.1635, 0.005) * (1 - ss(0.09, 0.118, d));                                                 // splashguard front bar
+      f -= 0.022 * (1 - ss(0.04, 0.085, d)) * ss(0.168, 0.174, s) * (1 - ss(0.208, 0.218, s));                      // blowhole channel
+      const dm = el - emTab(s), mk = mg(s);
+      f -= 0.024 * gs(dm, 0.04) * mk; f += 0.02 * (1 - ss(-0.02, 0.03, dm)) * mk;                                    // mouth crease; lower jaw slightly wider
+      const er = Math.hypot((s - EYE.s) * 23, (el - EYE.el) * 1.4); f += 0.022 * gs(er - 0.15, 0.06) - 0.01 * gs(er, 0.06);   // eyelid ring
+      f += 0.035 * gs(d, 0.12) * gs((s - 0.77) * 23, 0.5);                                                            // dorsal fin base
+      f += 0.1 * ss(0.82, 0.96, s) * (gs(d, 0.1) + gs(aa, 0.1));                                                      // caudal peduncle keels
+      return f; } });
+  const body = B.geo(); weldNormals(body);
+  const skin = [cleanIdx(body)];
+  // tiny falcate dorsal fin, three quarters along
+  skin.push(placeFin(loft({ len: 0.46, rootIn: 0.15, nV: 14, nC: 12, half: (f) => 0.07 * (1 - 0.7 * f), le: crTab([[0, -0.46], [0.5, -0.2], [1, 0.3]]), te: crTab([[0, 0.5], [0.5, 0.27], [1, 0.31]]), cellTop: [1024, 1024, 512, 128], cellBot: [1024, 1024, 512, 128] }), vfinM(new THREE.Vector3(0, B.top(0.77) - 0.12, B.zAt(0.77)))));
+  // long thin pointed flippers, ~1/7 of the body length, pale undersides
+  for (const side of [-1, 1]) {
+    const p = B.surf(0.27, side > 0 ? -0.75 : Math.PI + 0.75), chord = (f) => 0.74 * Math.pow(1 - f, 0.85) * (1 + 0.35 * f), le = (f) => -0.3 + 0.62 * f - 0.18 * f * f + 0.1 * Math.sin(f * 3.1416);
+    skin.push(placeFin(loft({ len: 3.5, rootIn: 0.4, nV: 40, nC: 18, half: (f) => 0.075 * (1 - 0.68 * f), le, te: (f) => le(f) + chord(f), cellTop: CELL.flipTop, cellBot: CELL.flipBot }), hfinM(new THREE.Vector3(p.x * 0.9, p.y, p.z), side, 0.55, 0.42)));
+  }
+  // broad thin notched flukes with a near-straight trailing edge
+  for (const side of [-1, 1]) skin.push(placeFin(loft({ len: 3.4, rootIn: 0.05, nV: 44, nC: 22, pw: 1.15, half: (f) => 0.085 * (1 - 0.55 * f) , le: crTab([[0, -0.62], [0.2, -0.42], [0.5, 0.1], [0.8, 0.85], [1, 1.58]]), te: crTab([[0, 1.4], [0.05, 1.58], [0.15, 1.76], [0.5, 1.73], [0.85, 1.64], [1, 1.58]]), cellTop: CELL.flukeTop, cellBot: CELL.flukeBot }), hfinM(new THREE.Vector3(0, B.surf(1, 0).y - 0.02, B.zAt(1) - 0.35), side, -0.03, 0)));
+  // dark: mouth line, eyes, blowhole slits
+  const dark = [];
+  for (const side of [-1, 1]) {
+    const arc = []; for (let k = 0; k <= 60; k++) { const s = 0.006 + k / 60 * 0.2, em = emTab(s), v = B.surf(s, side > 0 ? em : Math.PI - em); v.x *= 1.004; arc.push(v); }
+    dark.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(arc), 120, 0.014, 5, false));
+    const e = B.surf(EYE.s, side > 0 ? EYE.el : Math.PI - EYE.el), eye = new THREE.SphereGeometry(0.062, 14, 10); eye.translate(e.x * 1.0, e.y, e.z); dark.push(eye);
+    const bh = new THREE.SphereGeometry(0.1, 14, 8); bh.scale(0.33, 0.25, 3.0); bh.rotateY(side * 0.07); bh.translate(side * 0.085, B.top(0.19) - 0.03, B.zAt(0.19)); dark.push(bh);
+  }
+  const t = whaleTextures(B);
+  const skinMat = new THREE.MeshStandardMaterial({ name: 'creature_bluewhale', map: t.map, normalMap: t.normalMap, normalScale: new THREE.Vector2(1, 1), roughnessMap: t.roughnessMap, roughness: 1, metalness: 0 });
+  const darkMat = new THREE.MeshStandardMaterial({ name: 'creature_bluewhale_dark', color: 0x10161b, roughness: 0.55 });
+  const mesh = (name, geos, mat) => { const m = new THREE.Mesh(mergeGeometries(geos.map(cleanIdx)), mat); m.name = name; return m; };
+  const root = new THREE.Group(); root.name = 'bluewhale';
+  root.add(mesh('bluewhale_body', skin, skinMat), mesh('bluewhale_details', dark, darkMat));
+  const bh = new THREE.Object3D(); bh.name = 'blowhole'; bh.position.set(0, B.top(0.19) + 0.1, B.zAt(0.19)); root.add(bh);
+  window.__bwPreview = t.colCv;
+  return root;
+}
+
+// ======================================================================= scalloped hammerhead
+function hammerhead() {
+  const B = makeBody({ Z0: -1.45, Z1: 1.05, NS: 90, NT: 48, belly: 0.85,
+    W: [[0, 0.05], [0.03, 0.09], [0.1, 0.15], [0.25, 0.2], [0.4, 0.2], [0.6, 0.15], [0.8, 0.09], [1, 0.05]],
+    H: [[0, 0.04], [0.03, 0.08], [0.1, 0.16], [0.25, 0.23], [0.4, 0.22], [0.6, 0.16], [0.8, 0.1], [1, 0.06]],
+    YC: [[0, 0], [1, 0.02]], NEXP: [[0, 2.2], [1, 2.0]] });
+  const skin = [clean(B.geo())];
+  const uvb = (x, y, z) => [(z - B.zAt(0)) / B.L, 0.5 + y * 0.4];
+  // cephalofoil: a flat hammer, scalloped front edge, eyes at the tips
+  const half = 0.48, chord = 0.26, hz = B.zAt(0) + 0.06;
+  const plan = []; const N = 40;
+  for (let k = 0; k <= N; k++) { const x = -half + k / N * 2 * half; const sc = Math.abs(x) < 0.05 ? -0.03 : 0.012 * Math.sin(Math.abs(x) / half * Math.PI * 3); plan.push([x, -chord * 0.45 + sc + Math.pow(Math.abs(x) / half, 3) * 0.08]); }
+  for (let k = N; k >= 0; k--) { const x = -half + k / N * 2 * half; plan.push([x, chord * 0.55 - Math.pow(Math.abs(x) / half, 2) * 0.14 + (Math.abs(x) < 0.12 ? 0.08 * (1 - Math.abs(x) / 0.12) : 0)]); }
+  const head = extrude(plan, 0.05);   // shape x = across, y = along (front negative) ; thickness z
+  head.applyMatrix4(new THREE.Matrix4().set(1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1)); flipWinding(head);
+  { const p = head.attributes.position; for (let i = 0; i < p.count; i++) { const ax = Math.abs(p.getX(i)) / half; p.setY(i, p.getY(i) * (1 - 0.45 * ax * ax) + 0.02 * (1 - ax * ax)); } }   // lens-shaped, thinner at the tips, slight dome
+  head.translate(0, 0.0, hz);
+  skin.push(finUV(head.toNonIndexed(), (x, y, z) => [0.05 + Math.abs(x) * 0.02, y > 0 ? 0.5 : 0.05]));
+  // tall falcate first dorsal, small second, anal, pelvics
+  skin.push(vfin(spline([[-0.14, -0.03], [-0.05, 0.2], [0.04, 0.42], [0.1, 0.48], [0.11, 0.38], [0.06, 0.16], [0.16, -0.03]]), 0.03, new THREE.Vector3(0, B.top(0.3) - 0.02, B.zAt(0.3)), uvb));
+  skin.push(vfin(spline([[-0.05, -0.01], [0.0, 0.06], [0.06, 0.08], [0.05, 0.03], [0.07, -0.01]]), 0.015, new THREE.Vector3(0, B.top(0.78) - 0.01, B.zAt(0.78)), uvb));
+  skin.push(vfin(spline([[-0.05, 0.01], [0.0, -0.07], [0.06, -0.09], [0.05, -0.03], [0.07, 0.01]]), 0.015, new THREE.Vector3(0, B.bot(0.76) + 0.01, B.zAt(0.76)), uvb));
+  for (const side of [-1, 1]) {
+    const p = B.surf(0.22, side > 0 ? -0.6 : Math.PI + 0.6);
+    skin.push(hfin(spline([[-0.08, 0], [0.0, 0.14], [0.12, 0.3], [0.17, 0.33], [0.14, 0.18], [0.14, 0]]), 0.025, new THREE.Vector3(p.x * 0.9, p.y, p.z), side, 0.35, 0.25, (x, y, z) => [0.3, 0.38]));
+    const q = B.surf(0.6, side > 0 ? -1.0 : Math.PI + 1.0);
+    skin.push(hfin(spline([[-0.05, 0], [0.0, 0.06], [0.07, 0.1], [0.06, 0.03], [0.07, 0]]), 0.015, new THREE.Vector3(q.x * 0.9, q.y, q.z), side, 0.5, 0.3, (x, y, z) => [0.6, 0.38]));
+  }
+  // caudal: long upper lobe with a subterminal notch, short lower lobe
+  skin.push(vfin(spline([[-0.12, 0.05], [0.1, 0.18], [0.35, 0.38], [0.62, 0.5], [0.72, 0.5], [0.66, 0.42], [0.6, 0.36], [0.62, 0.3], [0.45, 0.24], [0.22, 0.05], [0.3, -0.12], [0.36, -0.24], [0.3, -0.25], [0.12, -0.1], [-0.12, -0.04]]), 0.03, new THREE.Vector3(0, B.surf(1, 0).y, B.zAt(1) - 0.05), (x, y, z) => [0.97, 0.5 + y * 0.4]));
+  // dark: gill slits, eyes on the hammer tips, mouth under the hammer
+  const dark = [];
+  for (const side of [-1, 1]) {
+    for (let gI = 0; gI < 5; gI++) { const s = 0.13 + gI * 0.018, arc = []; for (let k = 0; k <= 8; k++) { const th = -0.45 + k / 8 * 0.8; const v = B.surf(s, side > 0 ? th : Math.PI - th); v.x *= 1.03; arc.push(v); } dark.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(arc), 12, 0.004, 5, false).toNonIndexed()); }
+    const e = new THREE.SphereGeometry(0.022, 10, 8); e.translate(side * (half - 0.01), 0.005, hz - chord * 0.2); dark.push(e.toNonIndexed());
+  }
+  const m = new THREE.TorusGeometry(0.06, 0.008, 6, 20, Math.PI); m.rotateX(Math.PI / 2); m.scale(1, 1, 0.6); m.translate(0, B.bot(0.07) + 0.012, hz + chord * 0.75); dark.push(m.toNonIndexed());
+  const tex = canvasTex(1024, 512, (g, W, H) => {
+    const r = rng(21);
+    const grad = g.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, '#eef0ee'); grad.addColorStop(0.2, '#e4e6e3'); grad.addColorStop(0.27, '#8a8f8c'); grad.addColorStop(0.5, '#6a706f'); grad.addColorStop(0.73, '#8a8f8c'); grad.addColorStop(0.8, '#e4e6e3'); grad.addColorStop(1, '#eef0ee');
+    g.fillStyle = grad; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '60,64,62' : '150,152,146'},${0.04 + r() * 0.06})`; g.fillRect(r() * W, H * (0.25 + r() * 0.5), 2 + r() * 6, 1 + r() * 3); }
+    g.fillStyle = 'rgba(40,42,44,0.45)'; g.fillRect(W * 0.94, 0, W * 0.06, H);   // dusky tail tips
+  });
+  const skinMat = new THREE.MeshStandardMaterial({ name: 'creature_hammerhead', map: tex, roughness: 0.45, metalness: 0 });
+  const darkMat = new THREE.MeshStandardMaterial({ name: 'creature_hammerhead_dark', color: 0x0d1012, roughness: 0.5 });
+  const root = new THREE.Group(); root.name = 'hammerhead';
+  root.add(meshOf('hammerhead_body', skin, skinMat), meshOf('hammerhead_details', dark, darkMat));
+  return root;
+}
+
+window.build = async (which) => exportGLB(which === 'bluewhale' ? blueWhale() : hammerhead());
+window.ready = true;
+</script></body></html>
