@@ -120,11 +120,20 @@ label{display:block;font-weight:600;font-size:1.1rem;margin-bottom:8px}
 .tiles>:nth-child(n+6),.list>:nth-child(n+6),.grid>:nth-child(n+6),.form>:nth-child(n+6){--i:5}
 #view .tiles>*{animation-delay:calc(var(--i,0)*70ms + 150ms)}
 [hidden]{display:none!important}
+.shortcuts{margin-top:22px}
+.shortcuts h3{margin:0 0 10px 6px;color:var(--dim);font-size:.85rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.tile.sc{min-width:0}
+.tile .badge{flex:none;width:54px;height:54px;border-radius:17px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:700;color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px hsla(var(--hue),95%,72%,.28)}
+.tile .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pinbtn{flex:none;min-width:56px;padding:0 14px}
+.pinbtn[aria-pressed=true]{color:var(--accent);border-color:hsla(var(--hue),95%,72%,.6)}
+.pinbtn[aria-pressed=true] svg{fill:currentColor}
 @media(max-width:480px){
   .app{padding:12px 14px 28px}
   .tiles{gap:12px}
   .tile{padding:16px;font-size:1.15rem;gap:12px;min-height:140px}
   .tile svg{width:48px;height:48px;padding:11px}
+  .tile .badge{width:48px;height:48px}
 }
 @media(max-height:600px) and (orientation:landscape){
   .greet{display:none}
@@ -132,6 +141,7 @@ label{display:block;font-weight:600;font-size:1.1rem;margin-bottom:8px}
   .app{gap:10px}
   .tile{min-height:104px;padding:14px 18px;gap:8px;font-size:1.3rem}
   .tile svg{width:44px;height:44px;padding:10px}
+  .tile .badge{width:44px;height:44px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html .ph,html .scrim{transition:opacity 1s linear!important}html .ph.nt{transition:none!important}.btn:active,.tile:active,.card:active,.row .main:active{transform:none}}
 
@@ -192,6 +202,7 @@ html[data-size=compact] .date{font-size:1rem}
 html[data-size=compact] .tiles{grid-template-columns:repeat(2,1fr);gap:12px}
 html[data-size=compact] .tile{min-height:86px;padding:8px 6px;gap:6px;font-size:1rem;align-items:center;justify-content:center;text-align:center;border-radius:22px}
 html[data-size=compact] .tile svg{width:36px;height:36px;padding:8px;border-radius:12px}
+html[data-size=compact] .tile .badge{width:36px;height:36px;border-radius:12px;font-size:1.1rem}
 @media(min-width:520px){html[data-size=compact] .tiles{grid-template-columns:repeat(3,1fr)}}
 @media(min-width:900px){html[data-size=compact] .tiles{grid-template-columns:repeat(6,1fr)}}
 html[data-size=compact] .grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
@@ -323,6 +334,7 @@ var ICONS = {
   yt: 'M3 7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM10 9l5 3-5 3z',
   server: 'M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01',
   bookmark: 'M6 3h12v18l-6-4-6 4z',
+  pin: 'M9 3h6l-1 6 3 4H7l3-4zM12 13v8',
   link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1',
   clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',
   gear: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM19 12l2-1-1-3-2 .5-1.5-1.5.5-2-3-1-1 2h-2l-1-2-3 1 .5 2L5.5 8.5 3.5 8l-1 3 2 1v2l-2 1 1 3 2-.5 1.5 1.5-.5 2 3 1 1-2h2l1 2 3-1-.5-2 1.5-1.5 2 .5 1-3-2-1z',
@@ -595,7 +607,18 @@ VIEWS.home = function (m) {
     tile('Recent', 'clock', function () { location.hash = '#recent'; }),
     tile('Settings', 'gear', function () { location.hash = '#settings'; })
   ]));
+  var pins = getBookmarks().filter(function (b) { return b && b.pinned === true && typeof b.name === 'string' && typeof b.url === 'string'; });
+  if (pins.length) {
+    m.appendChild(el('section', { class: 'shortcuts', 'aria-labelledby': 'scH' }, [
+      el('h3', { id: 'scH', text: 'Shortcuts' }),
+      el('div', { class: 'tiles' }, pins.map(function (b) {
+        return el('button', { type: 'button', class: 'tile sc', 'aria-label': b.name, on: { click: function () { openBookmark(b); } } },
+          [el('span', { class: 'badge', 'aria-hidden': 'true', text: (Array.from(b.name.trim())[0] || '?').toUpperCase() }), el('span', { class: 'nm', text: b.name })]);
+      }))
+    ]));
+  }
 };
+function openBookmark(b) { var c = classify(b.url); act({ type: c.type, id: c.id, url: c.url, title: b.name }); }
 
 function ytCard(item) {
   var thumb = item.thumb && /^https:\/\//i.test(item.thumb) ? el('img', { src: item.thumb, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : el('div', { class: 'ph' });
@@ -658,12 +681,14 @@ VIEWS.bookmarks = function (m, editing) {
   var wrap = el('div', { style: 'margin-top:18px' }); m.appendChild(wrap);
   var list = getBookmarks();
   function form(idx) {
-    var cur = idx != null ? list[idx] : { name: '', url: '' };
+    var cur = idx != null ? list[idx] : { name: '', url: '' }, pinned = cur.pinned === true;
     var name = el('input', { id: 'bmName', type: 'text', value: cur.name }), url = el('input', { id: 'bmUrl', type: 'url', inputmode: 'url', autocapitalize: 'none', value: cur.url });
     var err = el('div', { class: 'perr', role: 'alert' });
+    var pinSw = el('button', { type: 'button', class: 'switch', role: 'switch', id: 'bmPin', 'aria-checked': String(pinned), on: { click: function () { pinned = !pinned; pinSw.setAttribute('aria-checked', String(pinned)); } } }, [el('span', { text: 'Show on home screen' }), el('i')]);
     return el('div', { class: 'form' }, [
       el('div', { class: 'fld' }, [el('label', { for: 'bmName', text: 'Name' }), name]),
       el('div', { class: 'fld' }, [el('label', { for: 'bmUrl', text: 'Link' }), url]),
+      pinSw,
       err,
       el('div', { class: 'actions' }, [
         btn('Save', '', 'primary', function () {
@@ -672,6 +697,7 @@ VIEWS.bookmarks = function (m, editing) {
           if (!norm) { err.textContent = 'Enter a web address (a YouTube link, media link or website).'; return; }
           if (!nm) nm = c.type === 'site' || c.type === 'media' ? new URL(norm).hostname : 'YouTube';
           var b = { name: nm, url: norm };
+          if (pinned) b.pinned = true;
           if (idx != null) list[idx] = b; else list.push(b);
           save('couch.bookmarks', list); renderBookmarkList();
         }),
@@ -679,15 +705,22 @@ VIEWS.bookmarks = function (m, editing) {
       ])
     ]);
   }
+  function pinBtn(b, i) {
+    var on = b.pinned === true;
+    var x = btn('', 'pin', 'pinbtn', function () { list[i].pinned = !on; if (!list[i].pinned) delete list[i].pinned; save('couch.bookmarks', list); renderBookmarkList(); var nb = wrap.querySelectorAll('.pinbtn')[i]; if (nb) nb.focus(); }, on ? 'Unpin from home' : 'Pin to home');
+    x.setAttribute('aria-pressed', String(on));
+    return x;
+  }
   function renderBookmarkList() {
     list = getBookmarks(); clear(wrap);
     wrap.appendChild(el('div', { class: 'actions' }, [btn('Add bookmark', 'bookmark', 'primary', function () { clear(wrap); wrap.appendChild(form(null)); $('bmName').focus(); })]));
-    if (!list.length) { wrap.appendChild(el('p', { class: 'sub', text: 'No bookmarks yet. Add a YouTube video, a media file or a website.' })); return; }
+    if (!list.length) { wrap.appendChild(el('p', { class: 'sub', text: 'No bookmarks yet. Add a YouTube video, a media file or a website.' })); wrap.appendChild(el('p', { class: 'sub', text: 'Pin a bookmark to put it on the home screen.' })); return; }
     var l = el('div', { class: 'list' });
     list.forEach(function (b, i) {
       var c = classify(b.url);
       l.appendChild(el('div', { class: 'row' }, [
-        el('button', { type: 'button', class: 'main', 'aria-label': (c.type === 'site' ? 'Open ' : 'Play ') + b.name, on: { click: function () { act({ type: c.type, id: c.id, url: c.url, title: b.name }); } } }, [el('b', { text: b.name }), el('span', { text: b.url })]),
+        el('button', { type: 'button', class: 'main', 'aria-label': (c.type === 'site' ? 'Open ' : 'Play ') + b.name, on: { click: function () { openBookmark(b); } } }, [el('b', { text: b.name }), el('span', { text: b.url })]),
+        pinBtn(b, i),
         btn('', 'edit', '', function () { clear(wrap); wrap.appendChild(form(i)); $('bmName').focus(); }, 'Edit ' + b.name),
         btn('', 'trash', 'danger', function () { list.splice(i, 1); save('couch.bookmarks', list); renderBookmarkList(); }, 'Delete ' + b.name)
       ]));
@@ -768,7 +801,9 @@ VIEWS.settings = function (m) {
           d.bookmarks.forEach(function (b) {
             if (!b || typeof b.name !== 'string') return;
             var u = safeUrl(b.url); if (!u) return;
-            out.push({ name: b.name.trim().slice(0, 100) || u, url: u });
+            var o = { name: b.name.trim().slice(0, 100) || u, url: u };
+            if (b.pinned === true || b.pinned === 'true' || b.pinned === 1) o.pinned = true;
+            out.push(o);
           });
           n = out.length; save('couch.bookmarks', out);
         }
