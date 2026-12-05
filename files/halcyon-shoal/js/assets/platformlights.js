@@ -229,7 +229,15 @@ function fittingMaterial(uni) {
   return m;
 }
 
-function additiveMaterial(uni, vs, fs) {
+// The renderer uses a logarithmic depth buffer, so every custom shader must write depth with the logdepth chunks; without
+// them these glows were depth-tested against the sea and structures with the wrong depth and showed or vanished with the background.
+const withLogDepth = (vs, fs) => ({
+  vs: '#include <common>\n#include <logdepthbuf_pars_vertex>\n' + vs.replace(/\}\s*$/, '  #include <logdepthbuf_vertex>\n}'),
+  fs: '#include <common>\n#include <logdepthbuf_pars_fragment>\n' + fs.replace(/void main\(\) \{/, 'void main() {\n  #include <logdepthbuf_fragment>')
+});
+
+function additiveMaterial(uni, vs0, fs0) {
+  const { vs, fs } = withLogDepth(vs0, fs0);
   return new THREE.ShaderMaterial({
     uniforms: uni, vertexShader: vs, fragmentShader: fs, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2

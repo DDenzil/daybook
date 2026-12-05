@@ -3,11 +3,21 @@
 import * as THREE from 'three';
 import { softSprite } from '../core/noise.js';
 
+// Each card is a cylindrical billboard about the flame's own (leaning) axis: it always turns its face to the camera, so it
+// can never go edge-on when the flame is seen from above or below (a fixed vertical card collapsed to a sliver against the sea).
 const FLAME_VERT = /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_vertex>
 varying vec2 vUv;
-void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+void main() {
+  vUv = uv;
+  vec3 c = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+  vec3 ax = modelMatrix[1].xyz; float H = length(ax); ax /= max(H, 1e-4);
+  float W = length(modelMatrix[0].xyz);
+  vec3 rt = cross(ax, cameraPosition - c);
+  rt = length(rt) < 1e-3 ? modelMatrix[0].xyz / max(W, 1e-4) : normalize(rt);
+  vec3 wp = c + ax * (position.y * H) + rt * (position.x * W);
+  gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
   #include <logdepthbuf_vertex>
 }`;
 const FLAME_FRAG = /* glsl */`
@@ -34,7 +44,8 @@ void main() {
   float core = (1.0 - smoothstep(0.0, width * 0.45, abs(x))) * (1.0 - smoothstep(0.0, 0.45, y));
   vec3 col = mix(vec3(0.9, 0.18, 0.02), vec3(1.0, 0.55, 0.08), flame);
   col = mix(col, vec3(1.0, 0.92, 0.65), core * flame);
-  gl_FragColor = vec4(col * flame * uBright * (1.0 + core * 2.0), flame);
+  // premultiplied 'over' (see the material): the body also dims what is behind it, so the flame keeps its shape against a bright sky or sea
+  gl_FragColor = vec4(col * flame * uBright * (1.0 + core * 2.0), flame * 0.85);
 }`;
 
 export class Flare {
@@ -52,11 +63,13 @@ export class Flare {
       const m = new THREE.ShaderMaterial({
         uniforms: { uTime: { value: 0 }, uSeed: { value: i * 1.37 }, uBright: { value: 3.0 } },
         vertexShader: FLAME_VERT, fragmentShader: FLAME_FRAG,
-        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+        transparent: true, depthWrite: false, side: THREE.DoubleSide,
+        blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+        blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor
       });
       const mesh = new THREE.Mesh(g, m);
       mesh.rotation.y = (i / n) * Math.PI;
-      mesh.frustumCulled = false;
+      mesh.frustumCulled = false; mesh.renderOrder = 2;
       this.flame.add(mesh); this.cards.push(mesh);
     }
     const glowTex = softSprite(64);
