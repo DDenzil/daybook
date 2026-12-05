@@ -27,9 +27,16 @@ const SCENES = {
     T.heliPrime(140);
     const w = c.wind ? c.wind.dir : 0, f = V(Math.sin(w), 0, -Math.cos(w)), p = V(-f.z, 0, f.x);   // f: the side the helicopter arrives from
     const k = (a, b, y) => V(f.x * a + p.x * b, y, f.z * a + p.z * b);
+    const W = (x, y, z) => V(x - d.x, y - d.y, z - d.z);   // a world point as an offset from the helideck anchor
     const o = V(0, 0, 0);
-    return { anchor: () => d, keys: [k(60, 38, 22), k(30, 40, 15), k(2, 34, 12), k(-26, 30, 14)], looks: [V(0, 8, 0), V(0, 6, 0), V(0, 4, 0), V(0, 3, 0)],
-      lookFn: () => (h && h.root.visible && h.state !== 'OUTBOUND') ? o.copy(h.pos).add(V(0, 2.2, 0)) : null,
+    // Follows the narration (about 14 s): "A bridge links the process platform to the living quarters" (0-6 s) = a dolly along the
+    // bridge from the CPP end, seen broadside from the south; "home to the crew" (6-8.5 s) = the accommodation block, windows and
+    // stairs; "On top sits the helideck" (8.5-11 s) = a rise over the block to the helideck; "a crew-change flight is coming in to
+    // land" = the lens turns to the helicopter and follows the landing (state driven, below).
+    return { anchor: () => d, times: [0, 4.5, 8, 11.5, 17, 24, 31, 38], blendMax: 4.5,
+      keys: [W(-21, 43, 60), W(-46, 40, 52), W(-60, 41, 42), W(-72, 74, 40), k(60, 38, 22), k(30, 40, 15), k(2, 34, 12), k(-26, 30, 14)],
+      looks: [W(-50, 31, 6), W(-62, 32, 6), W(-93, 33, 6), W(-100, 47, 6), V(0, 8, 0), V(0, 6, 0), V(0, 4, 0), V(0, 3, 0)],
+      lookFn: () => (h && h.root.visible && h.state !== 'OUTBOUND') ? o.copy(h.pos).add(V(0, 2.2, 0)) : null, lookFnT: [11.5, 15.5],
       until: () => !h || h.state === 'IDLE' || h.state === 'OUTBOUND' || (h.state === 'ONDECK' && h.phase !== 'spooldown') || h.state === 'LIFTOFF', cap: 30 };
   } },
   // The cabin door seen from the side: the camera stands 14-18 m out on the door side, a little above deck level, so the idling
@@ -53,7 +60,16 @@ const SCENES = {
   cranelift: { min: 22, build: (T) => {
     const c = T.ctx, v = c.vessel; T.vesselPrime();
     c.field.hookWorld(T.hookS);
-    return { anchor: () => { c.field.hookWorld(T.tmp3); T.hookS.lerp(T.tmp3, 0.05); return T.tmp4.copy(T.hookS).multiplyScalar(0.6).addScaledVector(v.root.visible ? v.pos : T.station, 0.4); }, keys: [V(52, 10, 52), V(58, 14, 14), V(48, 12, -26)], looks: [V(0, -6, 0), V(0, -6, 0), V(0, -4, 0)],
+    const LAY = V(9, 37, 19), mix = V(0, 0, 0);   // the laydown area on the CPP main deck, where the deck crew receive the loads
+    // 0-7 s "the crane swings containers and pipe from the ship onto the platform": the camera rides with the hook, looking down on
+    // the ship's deck and the load; 7-11 s "watched over by the deck crew below": it rises beside the ship to deck height and
+    // looks along the laydown area, where the crew stand, with the boom and the load in view.
+    return { times: [0, 3.5, 7, 11.5], anchor: () => {
+        c.field.hookWorld(T.tmp3); T.hookS.lerp(T.tmp3, 0.05);
+        mix.copy(T.hookS).multiplyScalar(0.6).addScaledVector(v.root.visible ? v.pos : T.station, 0.4);
+        const k = smooth(clamp((((T.scene && T.scene.t) || 0) - 4.5) / 5, 0, 1));
+        return T.tmp4.copy(mix).lerp(LAY, k);
+      }, keys: [V(52, 10, 52), V(58, 14, 14), V(48, 12, -26), V(-26, 9, 62)], looks: [V(0, -6, 0), V(0, -6, 0), V(0, -4, 0), V(0, 1.5, 0)],
       tick: (dt) => T.craneBoost(dt), until: (s) => (v.state !== 'ALONGSIDE' && v.state !== 'APPROACH') || (v.state === 'ALONGSIDE' && v.ops.done) || (!!v.ops.load && s.t > 10), cap: 50 };
   } },
   gulls: { min: 13, build: (T) => {
@@ -78,7 +94,9 @@ const SCENES = {
     const legs = T.ctx.field.cppLegs || [[-19.8, 28.8]];
     const leg = legs.slice().sort((a, b) => (a[0] - b[0]) || (b[1] - a[1]))[0];
     T.underAt();
-    return { anchor: () => V(leg[0], -44, leg[1]), keys: [V(-21, 10, 24), V(-12, 4.5, 14), V(-5, 2.8, 11), V(10, 2.6, 8.5)], looks: [V(0, 4, 0), V(0, 3, 0), V(0, 3, 0), V(0, 3.5, 0)] };
+    // the jacket seen whole, then the coral, sponges, urchins, starfish and crabs on the seabed round the footing, then up the leg through the fish schools
+    // (the camera stays on the outside, south of the leg row, so it never meets a brace)
+    return { anchor: () => V(leg[0], -44, leg[1]), keys: [V(-26, 22, 24), V(-14, 6, 15), V(-5, 3, 11.5), V(7, 12, 13)], looks: [V(0, 14, 0), V(0, 3, 0), V(0, 2.8, 0), V(-2, 15, -3)] };
   } },
   whaleshark: { min: 15, anim: 'whaleshark', maxY: -2, keys: [V(17, 2, 17), V(24, 1, -2), V(12, -1, -20), V(-6, 1, -22)], looks: [V(0, 0, 0), V(0, 0, 0), V(0, 0, 0), V(0, 0, 0)] },
   hammerheads: { min: 13, anim: 'hammerheads', maxY: -2, keys: [V(7, 1, 7), V(9, 0, -3), V(2, 1, -11)], looks: [V(0, 0, 0), V(0, 0, 0), V(0, 0, 0)] },
@@ -431,7 +449,7 @@ export class GuidedTour {
     const a = plan.anchor ? plan.anchor() : ZERO;
     const first = a.clone().add(keys[0]);
     this.scene.blend = clamp(first.distanceTo(this.scene.startPos) / 70, 2.5, 9);
-    this.scene.blend = Math.min(this.scene.blend, dur * 0.65);
+    this.scene.blend = Math.min(this.scene.blend, dur * 0.65, plan.blendMax || 99);
     this.scene.far = first.distanceTo(this.scene.startPos);
     this.showCaption(seg);
     this.progEl.textContent = `${i + 1} / ${this.segments.length}`;
@@ -452,7 +470,12 @@ export class GuidedTour {
     dt *= this.debugSpeed;
     s.t += dt;
     const t = clamp(s.t / s.dur, 0, 1);
-    const u = THREE.MathUtils.lerp(t, smooth(t), 0.45);   // gentle ease: the drone never quite stops between scenes
+    let u = THREE.MathUtils.lerp(t, smooth(t), 0.45);   // gentle ease: the drone never quite stops between scenes
+    if (p.times) {   // keys placed at chosen times (s) so the shots follow the narration
+      const T = p.times, n = T.length; let i = 0; while (i < n - 2 && s.t >= T[i + 1]) i++;
+      const g = clamp((s.t - T[i]) / (T[i + 1] - T[i]), 0, 1);
+      u = (i + THREE.MathUtils.lerp(g, smooth(g), 0.25)) / (n - 1);
+    }
     const a = p.anchor ? p.anchor() : ZERO;
     const pos = this.tmp.copy(s.curve.getPoint(u)).add(a);
     const look = this.tmp2.copy(s.lcurve.getPoint(u)).add(a);
@@ -461,7 +484,7 @@ export class GuidedTour {
     if (p.tick) p.tick(dt);
     this.easeFov(p.fov, dt);
     if (p.follow) { c.rig.flight = null; this.look = this.look || V(0, 0, 0); this.look.copy(c.rig.controls.target); this.fillEl.style.width = (t * 100).toFixed(1) + '%'; if (this.sceneOver(s)) { this.scene = null; this.begin(this.idx + 1); } return; }
-    if (p.lookFn) { const lw = p.lookFn(); if (lw) look.copy(lw); }
+    if (p.lookFn) { const lw = p.lookFn(s); if (lw) { const T = p.lookFnT, k = T ? smooth(clamp((s.t - T[0]) / (T[1] - T[0]), 0, 1)) : 1; look.lerp(lw, k); } }
     const w = smooth(clamp(s.t / s.blend, 0, 1));
     const wl = smooth(clamp(s.t / (s.blend * 0.4), 0, 1));   // the lens turns to the subject first
     if (w < 1) {
@@ -533,16 +556,16 @@ export class GuidedTour {
     let best = null, bs = -1;
     for (const p of live) {
       let n = 0; for (const o of live) if (Math.abs(o.y - p.y) < 3 && Math.hypot(o.x - p.x, o.z - p.z) < 10) n++;
-      let ok = 0; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; if (free(p.x + Math.cos(a) * 15, p.y + 5, p.z + Math.sin(a) * 15)) ok++; }
+      let ok = 0; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; if (free(p.x + Math.cos(a) * 17, p.y + 8, p.z + Math.sin(a) * 17)) ok++; }
       const score = n * 4 + ok * 1.5;
-      if (ok >= 2 && score > bs) { bs = score; best = p; }
+      if (ok >= 3 && score > bs) { bs = score; best = p; }
     }
     best = best || live[0];
-    const fr = []; for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8; if (free(best.x + Math.cos(a) * 15, best.y + 5, best.z + Math.sin(a) * 15)) fr.push(a); }
+    const fr = []; for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8; if (free(best.x + Math.cos(a) * 17, best.y + 8, best.z + Math.sin(a) * 17)) fr.push(a); }
     const a0 = fr.length ? fr[Math.floor(fr.length / 2)] : 0;
     const key = (da, r, y) => V(Math.cos(a0 + da) * r, y, Math.sin(a0 + da) * r);
     const pos = V(0, 0, 0);
-    return { anchor: () => pos.set(best.c.obj.position.x, best.c.obj.position.y, best.c.obj.position.z), keys: [key(-0.5, 18, 6), key(-0.15, 15, 5), key(0.2, 13, 4.5), key(0.55, 14, 5)] };
+    return { anchor: () => pos.set(best.x, best.y, best.z), keys: [key(-0.5, 21, 10), key(-0.15, 18, 8.5), key(0.2, 16, 7.5), key(0.55, 17, 8)] };
   }
 
   // ------------------------------------------------------------ narration
