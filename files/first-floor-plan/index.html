@@ -59,7 +59,7 @@ html[lang=ne] body,html[lang=ne] button{font-family:'Noto Sans Devanagari',Inter
 #plan h2{font:700 30px/1.1 Archivo,Inter,sans-serif;letter-spacing:-.02em;margin:0 0 6px}
 #plan .note{color:var(--mut);margin:0 0 14px}
 #plan svg{display:block;width:100%;height:auto;border:1.5px solid var(--ink);margin-bottom:20px}
-#plan table{font-size:14.5px}
+#plan .etab td,#plan .etab th{white-space:normal}#plan .etab .tot td{font-weight:700}#plan table{font-size:14.5px}
 .planmode #view{display:none}
 .planmode #plan{display:block}
 .planmode .only3d{display:none}
@@ -74,12 +74,12 @@ html[lang=ne] body,html[lang=ne] button{font-family:'Noto Sans Devanagari',Inter
 <section id="plan" aria-label="Floor plan"><div class="sheet">
 <h2>First floor plan</h2>
 <p class="note">Dimensions are wall centre to centre. Walls 9" outside, 4½" inside. The dashed orange line is the original 22'-6" × 24'-7" gray slab.</p>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 966" role="img" aria-label="Dimensioned first floor plan" font-family="Inter, Helvetica, Arial, sans-serif" xmlns:c2pa="http://c2pa.org/manifest">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 868 994" role="img" aria-label="Dimensioned first floor plan" font-family="Inter, Helvetica, Arial, sans-serif" xmlns:c2pa="http://c2pa.org/manifest">
 <defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#e6e9ef"/><line x1="0" y1="0" x2="0" y2="8" stroke="#b9c0cc" stroke-width="1.2"/></pattern>
-<pattern id="turf" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#cfe8b4"/><path d="M2,8 l1,-4 M6,9 l1,-5 M8,4 l-1,-3 M4,3 l0,-2" stroke="#86b85c" stroke-width="1"/></pattern>
-<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1b1b1b"/></marker>
-<style>.t{font-size:13px;fill:#1b1b1b}.h{fill:#fff;stroke:#fff;stroke-width:4px;stroke-linejoin:round}.n{font-size:15px;font-weight:600}.d{font-size:12px;fill:#444}.s{font-size:11px;fill:#555}.fur{fill:#fff;stroke:#8a8f99;stroke-width:1}.counter{fill:#ece4d8;stroke:#8a8f99;stroke-width:1}.fix{fill:#fff;stroke:#3d7d8c;stroke-width:1.1}.dim{stroke:#555;stroke-width:.9}</style></defs>
-<rect width="840" height="966" fill="#fff"/>
+    <pattern id="turf" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#cfe8b4"/><path d="M2,8 l1,-4 M6,9 l1,-5 M8,4 l-1,-3 M4,3 l0,-2" stroke="#86b85c" stroke-width="1"/></pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1b1b1b"/></marker>
+    <style>.t{font-size:13px;fill:#1b1b1b}.h{fill:#fff;stroke:#fff;stroke-width:4px;stroke-linejoin:round}.n{font-size:15px;font-weight:600}.d{font-size:12px;fill:#444}.s{font-size:11px;fill:#555}.fur{fill:#fff;stroke:#8a8f99;stroke-width:1}.counter{fill:#ece4d8;stroke:#8a8f99;stroke-width:1}.fix{fill:#fff;stroke:#3d7d8c;stroke-width:1.1}.dim{stroke:#555;stroke-width:.9}</style></defs>
+<rect width="868" height="994" fill="#fff"/>
 <rect x="120.0" y="172.0" width="288.0" height="180.0" fill="#f4e6d4"/>
 <rect x="120.0" y="352.0" width="288.0" height="188.0" fill="#f7efe3"/>
 <rect x="408.0" y="100.0" width="312.0" height="360.0" fill="#e4ebf5"/>
@@ -121,15 +121,20 @@ html[lang=ne] body,html[lang=ne] button{font-family:'Noto Sans Devanagari',Inter
 <text class="s" x="162.0" y="276.0" text-anchor="middle">hob</text>
 <rect class="fix" x="138.0" y="304.0" width="48.0" height="48.0" rx="2"/>
 <text class="s" x="162.0" y="332.0" text-anchor="middle">WM</text>
-<rect class="fur" x="344.0" y="296.0" width="54.0" height="56.0" rx="3"/>
-<text class="s" x="371.0" y="328.0" text-anchor="middle">fridge</text>
-<rect class="fur" x="204.0" y="408.0" width="120.0" height="60.0" rx="3"/>
-<rect class="fur" x="220.0" y="388.0" width="28.0" height="16.0" rx="3"/>
-<rect class="fur" x="220.0" y="472.0" width="28.0" height="16.0" rx="3"/>
-<rect class="fur" x="280.0" y="388.0" width="28.0" height="16.0" rx="3"/>
-<rect class="fur" x="280.0" y="472.0" width="28.0" height="16.0" rx="3"/>
-<rect class="fur" x="184.0" y="424.0" width="16.0" height="28.0" rx="3"/>
-<rect class="fur" x="328.0" y="424.0" width="16.0" height="28.0" rx="3"/>
+<ellipse class="fur" cx="366.0" cy="798.0" rx="42.0" ry="42.0"/><ellipse class="fur" cx="366.0" cy="798.0" rx="30.24" ry="25.2"/>
+<text class="s" x="366.0" y="802.0" text-anchor="middle">egg swing</text>
+<circle class="fur" cx="580.0" cy="792.0" r="20.0"/>
+<rect class="fur" x="530.0" y="778.0" width="28.0" height="28.0" rx="3"/>
+<rect class="fur" x="602.0" y="778.0" width="28.0" height="28.0" rx="3"/>
+<rect class="fur" x="138.0" y="354.0" width="56.0" height="54.0" rx="3"/>
+<text class="s" x="166.0" y="385.0" text-anchor="middle">fridge</text>
+<rect class="fur" x="220.0" y="436.0" width="120.0" height="60.0" rx="3"/>
+<rect class="fur" x="236.0" y="416.0" width="28.0" height="16.0" rx="3"/>
+<rect class="fur" x="236.0" y="500.0" width="28.0" height="16.0" rx="3"/>
+<rect class="fur" x="296.0" y="416.0" width="28.0" height="16.0" rx="3"/>
+<rect class="fur" x="296.0" y="500.0" width="28.0" height="16.0" rx="3"/>
+<rect class="fur" x="200.0" y="452.0" width="16.0" height="28.0" rx="3"/>
+<rect class="fur" x="344.0" y="452.0" width="16.0" height="28.0" rx="3"/>
 <rect class="fur" x="412.5" y="190.0" width="155.5" height="120.0" rx="3"/>
 <text class="s" x="490.25" y="254.0" text-anchor="middle">queen bed</text>
 <rect class="fur" x="412.5" y="154.0" width="35.5" height="32.0" rx="3"/>
@@ -152,6 +157,10 @@ html[lang=ne] body,html[lang=ne] button{font-family:'Noto Sans Devanagari',Inter
 <line x1="224.0" y1="754.5" x2="301.5" y2="828.0" stroke="#3d7d8c" stroke-width=".8"/><line x1="224.0" y1="828.0" x2="301.5" y2="754.5" stroke="#3d7d8c" stroke-width=".8"/><circle cx="262.75" cy="791.25" r="4" fill="#fff" stroke="#3d7d8c"/>
 <polyline points="144.0,352.0 144.0,544.0" fill="none" stroke="#2f6fb0" stroke-width="2" stroke-dasharray="5 3"/>
 <text class="t s h" x="154.0" y="418.0" transform="rotate(90 154.0 418.0)" fill="#2f6fb0">drain</text><text class="t s" x="154.0" y="418.0" transform="rotate(90 154.0 418.0)" fill="#2f6fb0">drain</text>
+<path d="M310.0,846.0 L310.0,870.0 L744.0,870.0 L744.0,750.0 L720.0,750.0 L720.0,846.0 Z" fill="#eef0e8"/>
+<polyline points="310.0,846.0 310.0,870.0 744.0,870.0 744.0,750.0 720.0,750.0" fill="none" stroke="#1b1b1b" stroke-width="2.4"/>
+<polyline points="310.0,846.0 310.0,870.0 744.0,870.0 744.0,750.0 720.0,750.0" fill="none" stroke="#fff" stroke-width="1" stroke-dasharray="2 4"/>
+<text class="t s h" x="520.0" y="866.0" text-anchor="middle" font-size="10.5">planter ledge · grill 1'-0" out from slab</text><text class="t s" x="520.0" y="866.0" text-anchor="middle" font-size="10.5">planter ledge · grill 1'-0" out from slab</text>
 <rect x="120.0" y="172.0" width="288.0" height="18.0" fill="#1b1b1b"/>
 <rect x="408.0" y="100.0" width="312.0" height="18.0" fill="#1b1b1b"/>
 <rect x="702.0" y="100.0" width="18.0" height="650.0" fill="#1b1b1b"/>
@@ -184,10 +193,10 @@ html[lang=ne] body,html[lang=ne] button{font-family:'Noto Sans Devanagari',Inter
 <line x1="180.0" y1="178.75" x2="288.0" y2="178.75" stroke="#2f6fb0" stroke-width="1.4"/>
 <line x1="180.0" y1="183.25" x2="288.0" y2="183.25" stroke="#2f6fb0" stroke-width="1.4"/>
 <line x1="180.0" y1="176.5" x2="180.0" y2="185.5" stroke="#1b1b1b"/><line x1="288.0" y1="176.5" x2="288.0" y2="185.5" stroke="#1b1b1b"/>
-<rect x="119.5" y="392.0" width="19.0" height="96.0" fill="#fff"/>
-<line x1="124.5" y1="392.0" x2="124.5" y2="488.0" stroke="#2f6fb0" stroke-width="1.4"/>
-<line x1="133.5" y1="392.0" x2="133.5" y2="488.0" stroke="#2f6fb0" stroke-width="1.4"/>
-<line x1="120.0" y1="392.0" x2="138.0" y2="392.0" stroke="#1b1b1b"/><line x1="120.0" y1="488.0" x2="138.0" y2="488.0" stroke="#1b1b1b"/>
+<rect x="119.5" y="424.0" width="19.0" height="96.0" fill="#fff"/>
+<line x1="124.5" y1="424.0" x2="124.5" y2="520.0" stroke="#2f6fb0" stroke-width="1.4"/>
+<line x1="133.5" y1="424.0" x2="133.5" y2="520.0" stroke="#2f6fb0" stroke-width="1.4"/>
+<line x1="120.0" y1="424.0" x2="138.0" y2="424.0" stroke="#1b1b1b"/><line x1="120.0" y1="520.0" x2="138.0" y2="520.0" stroke="#1b1b1b"/>
 <rect x="701.5" y="268.0" width="19.0" height="116.0" fill="#fff"/>
 <line x1="706.5" y1="268.0" x2="706.5" y2="384.0" stroke="#2f6fb0" stroke-width="1.4"/>
 <line x1="715.5" y1="268.0" x2="715.5" y2="384.0" stroke="#2f6fb0" stroke-width="1.4"/>
@@ -199,7 +208,7 @@ html[lang=ne] body,html[lang=ne] button{font-family:'Noto Sans Devanagari',Inter
 <rect x="156.0" y="160.0" width="540.0" height="590.0" fill="none" stroke="#c2410c" stroke-width="1" stroke-dasharray="5 5" opacity=".7"/>
 <text class="t n h" x="264.0" y="280.0" text-anchor="middle">Kitchen (open)</text><text class="t n" x="264.0" y="280.0" text-anchor="middle">Kitchen (open)</text>
 <text class="t d h" x="264.0" y="296.0" text-anchor="middle">12'-0" × 7'-6"</text><text class="t d" x="264.0" y="296.0" text-anchor="middle">12'-0" × 7'-6"</text>
-<text class="t h" x="264.0" y="510.0" text-anchor="middle" font-weight="600">Dining · 12'-0" × 7'-10"</text><text class="t" x="264.0" y="510.0" text-anchor="middle" font-weight="600">Dining · 12'-0" × 7'-10"</text>
+<text class="t h" x="320.0" y="534.0" text-anchor="middle" font-weight="600">Dining · 12'-0" × 7'-10"</text><text class="t" x="320.0" y="534.0" text-anchor="middle" font-weight="600">Dining · 12'-0" × 7'-10"</text>
 <text class="t n h" x="596.0" y="350.0" text-anchor="middle">Bedroom</text><text class="t n" x="596.0" y="350.0" text-anchor="middle">Bedroom</text>
 <text class="t d h" x="596.0" y="366.0" text-anchor="middle">13'-0" × 15'-0"</text><text class="t d" x="596.0" y="366.0" text-anchor="middle">13'-0" × 15'-0"</text>
 <text class="t n h" x="592.0" y="708.0" text-anchor="middle">Sitting area</text><text class="t n" x="592.0" y="708.0" text-anchor="middle">Sitting area</text>
@@ -208,8 +217,8 @@ html[lang=ne] body,html[lang=ne] button{font-family:'Noto Sans Devanagari',Inter
 <text class="t h" x="162.0" y="704.0" text-anchor="middle" font-size="12" font-weight="700">Bath</text><text class="t" x="162.0" y="704.0" text-anchor="middle" font-size="12" font-weight="700">Bath</text>
 <text class="t h" x="162.0" y="718.0" text-anchor="middle" font-size="12" font-weight="700">+ WC</text><text class="t" x="162.0" y="718.0" text-anchor="middle" font-size="12" font-weight="700">+ WC</text>
 <text class="t h" x="264.0" y="136.0" text-anchor="middle" font-weight="600">Kitchen utility (grill) · 12'-0" × 3'-0"</text><text class="t" x="264.0" y="136.0" text-anchor="middle" font-weight="600">Kitchen utility (grill) · 12'-0" × 3'-0"</text>
-<text class="t n h" x="516.0" y="798.0" text-anchor="middle">Balcony (artificial turf)</text><text class="t n" x="516.0" y="798.0" text-anchor="middle">Balcony (artificial turf)</text>
-<text class="t d h" x="516.0" y="814.0" text-anchor="middle">17'-1" × 4'-0"</text><text class="t d" x="516.0" y="814.0" text-anchor="middle">17'-1" × 4'-0"</text>
+<text class="t n h" x="576.0" y="822.0" text-anchor="middle">Balcony (artificial turf)</text><text class="t n" x="576.0" y="822.0" text-anchor="middle">Balcony (artificial turf)</text>
+<text class="t d h" x="576.0" y="838.0" text-anchor="middle">17'-1" × 4'-0"</text><text class="t d" x="576.0" y="838.0" text-anchor="middle">17'-1" × 4'-0"</text>
 <line class="dim" x1="120.0" y1="76.0" x2="408.0" y2="76.0"/>
 <line class="dim" x1="116.0" y1="80.0" x2="124.0" y2="72.0" stroke-width="1.4"/><line class="dim" x1="120.0" y1="70.0" x2="120.0" y2="82.0"/>
 <line class="dim" x1="404.0" y1="80.0" x2="412.0" y2="72.0" stroke-width="1.4"/><line class="dim" x1="408.0" y1="70.0" x2="408.0" y2="82.0"/>
@@ -222,30 +231,30 @@ html[lang=ne] body,html[lang=ne] button{font-family:'Noto Sans Devanagari',Inter
 <line class="dim" x1="116.0" y1="36.0" x2="124.0" y2="28.0" stroke-width="1.4"/><line class="dim" x1="120.0" y1="26.0" x2="120.0" y2="38.0"/>
 <line class="dim" x1="716.0" y1="36.0" x2="724.0" y2="28.0" stroke-width="1.4"/><line class="dim" x1="720.0" y1="26.0" x2="720.0" y2="38.0"/>
 <text class="t d h" x="420.0" y="27.0" text-anchor="middle">25'-0" overall (walls to parapet edge)</text><text class="t d" x="420.0" y="27.0" text-anchor="middle">25'-0" overall (walls to parapet edge)</text>
-<line class="dim" x1="120.0" y1="872.0" x2="156.0" y2="872.0"/>
-<line class="dim" x1="116.0" y1="876.0" x2="124.0" y2="868.0" stroke-width="1.4"/><line class="dim" x1="120.0" y1="866.0" x2="120.0" y2="878.0"/>
-<line class="dim" x1="152.0" y1="876.0" x2="160.0" y2="868.0" stroke-width="1.4"/><line class="dim" x1="156.0" y1="866.0" x2="156.0" y2="878.0"/>
-<text class="t d h" x="138.0" y="867.0" text-anchor="middle">1'-6"</text><text class="t d" x="138.0" y="867.0" text-anchor="middle">1'-6"</text>
-<line class="dim" x1="156.0" y1="872.0" x2="696.0" y2="872.0"/>
-<line class="dim" x1="152.0" y1="876.0" x2="160.0" y2="868.0" stroke-width="1.4"/><line class="dim" x1="156.0" y1="866.0" x2="156.0" y2="878.0"/>
-<line class="dim" x1="692.0" y1="876.0" x2="700.0" y2="868.0" stroke-width="1.4"/><line class="dim" x1="696.0" y1="866.0" x2="696.0" y2="878.0"/>
-<text class="t d h" x="426.0" y="867.0" text-anchor="middle">22'-6" gray slab (fixed)</text><text class="t d" x="426.0" y="867.0" text-anchor="middle">22'-6" gray slab (fixed)</text>
-<line class="dim" x1="696.0" y1="872.0" x2="720.0" y2="872.0"/>
-<line class="dim" x1="692.0" y1="876.0" x2="700.0" y2="868.0" stroke-width="1.4"/><line class="dim" x1="696.0" y1="866.0" x2="696.0" y2="878.0"/>
-<line class="dim" x1="716.0" y1="876.0" x2="724.0" y2="868.0" stroke-width="1.4"/><line class="dim" x1="720.0" y1="866.0" x2="720.0" y2="878.0"/>
-<text class="t d h" x="708.0" y="867.0" text-anchor="middle">1'-0"</text><text class="t d" x="708.0" y="867.0" text-anchor="middle">1'-0"</text>
-<line class="dim" x1="120.0" y1="916.0" x2="202.0" y2="916.0"/>
-<line class="dim" x1="116.0" y1="920.0" x2="124.0" y2="912.0" stroke-width="1.4"/><line class="dim" x1="120.0" y1="910.0" x2="120.0" y2="922.0"/>
-<line class="dim" x1="198.0" y1="920.0" x2="206.0" y2="912.0" stroke-width="1.4"/><line class="dim" x1="202.0" y1="910.0" x2="202.0" y2="922.0"/>
-<text class="t d h" x="161.0" y="911.0" text-anchor="middle">3'-5"</text><text class="t d" x="161.0" y="911.0" text-anchor="middle">3'-5"</text>
-<line class="dim" x1="202.0" y1="916.0" x2="394.0" y2="916.0"/>
-<line class="dim" x1="198.0" y1="920.0" x2="206.0" y2="912.0" stroke-width="1.4"/><line class="dim" x1="202.0" y1="910.0" x2="202.0" y2="922.0"/>
-<line class="dim" x1="390.0" y1="920.0" x2="398.0" y2="912.0" stroke-width="1.4"/><line class="dim" x1="394.0" y1="910.0" x2="394.0" y2="922.0"/>
-<text class="t d h" x="298.0" y="911.0" text-anchor="middle">8'-0" stairs</text><text class="t d" x="298.0" y="911.0" text-anchor="middle">8'-0" stairs</text>
-<line class="dim" x1="394.0" y1="916.0" x2="720.0" y2="916.0"/>
-<line class="dim" x1="390.0" y1="920.0" x2="398.0" y2="912.0" stroke-width="1.4"/><line class="dim" x1="394.0" y1="910.0" x2="394.0" y2="922.0"/>
-<line class="dim" x1="716.0" y1="920.0" x2="724.0" y2="912.0" stroke-width="1.4"/><line class="dim" x1="720.0" y1="910.0" x2="720.0" y2="922.0"/>
-<text class="t d h" x="557.0" y="911.0" text-anchor="middle">13'-7"</text><text class="t d" x="557.0" y="911.0" text-anchor="middle">13'-7"</text>
+<line class="dim" x1="120.0" y1="900.0" x2="156.0" y2="900.0"/>
+<line class="dim" x1="116.0" y1="904.0" x2="124.0" y2="896.0" stroke-width="1.4"/><line class="dim" x1="120.0" y1="894.0" x2="120.0" y2="906.0"/>
+<line class="dim" x1="152.0" y1="904.0" x2="160.0" y2="896.0" stroke-width="1.4"/><line class="dim" x1="156.0" y1="894.0" x2="156.0" y2="906.0"/>
+<text class="t d h" x="138.0" y="895.0" text-anchor="middle">1'-6"</text><text class="t d" x="138.0" y="895.0" text-anchor="middle">1'-6"</text>
+<line class="dim" x1="156.0" y1="900.0" x2="696.0" y2="900.0"/>
+<line class="dim" x1="152.0" y1="904.0" x2="160.0" y2="896.0" stroke-width="1.4"/><line class="dim" x1="156.0" y1="894.0" x2="156.0" y2="906.0"/>
+<line class="dim" x1="692.0" y1="904.0" x2="700.0" y2="896.0" stroke-width="1.4"/><line class="dim" x1="696.0" y1="894.0" x2="696.0" y2="906.0"/>
+<text class="t d h" x="426.0" y="895.0" text-anchor="middle">22'-6" gray slab (fixed)</text><text class="t d" x="426.0" y="895.0" text-anchor="middle">22'-6" gray slab (fixed)</text>
+<line class="dim" x1="696.0" y1="900.0" x2="720.0" y2="900.0"/>
+<line class="dim" x1="692.0" y1="904.0" x2="700.0" y2="896.0" stroke-width="1.4"/><line class="dim" x1="696.0" y1="894.0" x2="696.0" y2="906.0"/>
+<line class="dim" x1="716.0" y1="904.0" x2="724.0" y2="896.0" stroke-width="1.4"/><line class="dim" x1="720.0" y1="894.0" x2="720.0" y2="906.0"/>
+<text class="t d h" x="708.0" y="895.0" text-anchor="middle">1'-0"</text><text class="t d" x="708.0" y="895.0" text-anchor="middle">1'-0"</text>
+<line class="dim" x1="120.0" y1="944.0" x2="202.0" y2="944.0"/>
+<line class="dim" x1="116.0" y1="948.0" x2="124.0" y2="940.0" stroke-width="1.4"/><line class="dim" x1="120.0" y1="938.0" x2="120.0" y2="950.0"/>
+<line class="dim" x1="198.0" y1="948.0" x2="206.0" y2="940.0" stroke-width="1.4"/><line class="dim" x1="202.0" y1="938.0" x2="202.0" y2="950.0"/>
+<text class="t d h" x="161.0" y="939.0" text-anchor="middle">3'-5"</text><text class="t d" x="161.0" y="939.0" text-anchor="middle">3'-5"</text>
+<line class="dim" x1="202.0" y1="944.0" x2="394.0" y2="944.0"/>
+<line class="dim" x1="198.0" y1="948.0" x2="206.0" y2="940.0" stroke-width="1.4"/><line class="dim" x1="202.0" y1="938.0" x2="202.0" y2="950.0"/>
+<line class="dim" x1="390.0" y1="948.0" x2="398.0" y2="940.0" stroke-width="1.4"/><line class="dim" x1="394.0" y1="938.0" x2="394.0" y2="950.0"/>
+<text class="t d h" x="298.0" y="939.0" text-anchor="middle">8'-0" stairs</text><text class="t d" x="298.0" y="939.0" text-anchor="middle">8'-0" stairs</text>
+<line class="dim" x1="394.0" y1="944.0" x2="720.0" y2="944.0"/>
+<line class="dim" x1="390.0" y1="948.0" x2="398.0" y2="940.0" stroke-width="1.4"/><line class="dim" x1="394.0" y1="938.0" x2="394.0" y2="950.0"/>
+<line class="dim" x1="716.0" y1="948.0" x2="724.0" y2="940.0" stroke-width="1.4"/><line class="dim" x1="720.0" y1="938.0" x2="720.0" y2="950.0"/>
+<text class="t d h" x="557.0" y="939.0" text-anchor="middle">13'-7"</text><text class="t d" x="557.0" y="939.0" text-anchor="middle">13'-7"</text>
 <line class="dim" x1="92.0" y1="100.0" x2="92.0" y2="172.0"/>
 <line class="dim" x1="88.0" y1="104.0" x2="96.0" y2="96.0" stroke-width="1.4"/><line class="dim" x1="86.0" y1="100.0" x2="98.0" y2="100.0"/>
 <line class="dim" x1="88.0" y1="176.0" x2="96.0" y2="168.0" stroke-width="1.4"/><line class="dim" x1="86.0" y1="172.0" x2="98.0" y2="172.0"/>
@@ -278,21 +287,392 @@ html[lang=ne] body,html[lang=ne] button{font-family:'Noto Sans Devanagari',Inter
 <line class="dim" x1="36.0" y1="164.0" x2="44.0" y2="156.0" stroke-width="1.4"/><line class="dim" x1="34.0" y1="160.0" x2="46.0" y2="160.0"/>
 <line class="dim" x1="36.0" y1="754.0" x2="44.0" y2="746.0" stroke-width="1.4"/><line class="dim" x1="34.0" y1="750.0" x2="46.0" y2="750.0"/>
 <text class="t d h" x="35.0" y="455.0" text-anchor="middle" transform="rotate(-90 35.0 455.0)">24'-7" gray slab depth (fixed)</text><text class="t d" x="35.0" y="455.0" text-anchor="middle" transform="rotate(-90 35.0 455.0)">24'-7" gray slab depth (fixed)</text>
-<line class="dim" x1="748.0" y1="100.0" x2="748.0" y2="460.0"/>
-<line class="dim" x1="744.0" y1="104.0" x2="752.0" y2="96.0" stroke-width="1.4"/><line class="dim" x1="742.0" y1="100.0" x2="754.0" y2="100.0"/>
-<line class="dim" x1="744.0" y1="464.0" x2="752.0" y2="456.0" stroke-width="1.4"/><line class="dim" x1="742.0" y1="460.0" x2="754.0" y2="460.0"/>
-<text class="t d h" x="743.0" y="280.0" text-anchor="middle" transform="rotate(-90 743.0 280.0)">15'-0"</text><text class="t d" x="743.0" y="280.0" text-anchor="middle" transform="rotate(-90 743.0 280.0)">15'-0"</text>
-<line class="dim" x1="748.0" y1="460.0" x2="748.0" y2="750.0"/>
-<line class="dim" x1="744.0" y1="464.0" x2="752.0" y2="456.0" stroke-width="1.4"/><line class="dim" x1="742.0" y1="460.0" x2="754.0" y2="460.0"/>
-<line class="dim" x1="744.0" y1="754.0" x2="752.0" y2="746.0" stroke-width="1.4"/><line class="dim" x1="742.0" y1="750.0" x2="754.0" y2="750.0"/>
-<text class="t d h" x="743.0" y="605.0" text-anchor="middle" transform="rotate(-90 743.0 605.0)">12'-1"</text><text class="t d" x="743.0" y="605.0" text-anchor="middle" transform="rotate(-90 743.0 605.0)">12'-1"</text>
-<line class="dim" x1="748.0" y1="750.0" x2="748.0" y2="846.0"/>
-<line class="dim" x1="744.0" y1="754.0" x2="752.0" y2="746.0" stroke-width="1.4"/><line class="dim" x1="742.0" y1="750.0" x2="754.0" y2="750.0"/>
-<line class="dim" x1="744.0" y1="850.0" x2="752.0" y2="842.0" stroke-width="1.4"/><line class="dim" x1="742.0" y1="846.0" x2="754.0" y2="846.0"/>
-<text class="t d h" x="743.0" y="798.0" text-anchor="middle" transform="rotate(-90 743.0 798.0)">4'-0"</text><text class="t d" x="743.0" y="798.0" text-anchor="middle" transform="rotate(-90 743.0 798.0)">4'-0"</text>
-<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo4NDEzMDBhZi03YmFlLTRmNDctYWNhNi1kN2JhNDZlOTJlMDEAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaBoLPvArTWTfi1nNzCMxS1EAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo5N2Y2MDY4Mi0yMTkzLTQ0OWYtYTkyMC04NTEzNjZjMjY4N2JscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoRjKdCDYdQGp8+viS0SVCaAAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggnAVxNyzdWsz1Em2KdSHgRIAok8acbnbmKQpSCq2J1XKkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaMvD4IdBtYBrRgocd+8y3LcAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIGAlR9NVcpKkiiyV6mlSRvtkOP8hQKPQVgmOIrmLFctvZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GWLQZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjg0MTMwMGFmLTdiYWUtNGY0Ny1hY2E2LWQ3YmE0NmU5MmUwMS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjlmNGVmZjlhLTAzZjMtNDhkMy04YzFkLTYyNTIwODQ3ZGY4YnJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCCcBXE3LN1azPUSbYp1IeBEgCiTxpxuduYpClIKrYnVcqJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggGMq+YKGnX+KEmRRpIkrGHU6d/T3yvCcoah4OscC/4+yiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggHx69whJAk4YpBeVRbP1DqTQejxP0KB/6vr7RzWvBzMN0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQICr2Ma8hslb/HXeBT6wgJLFBDvIKnpXnNJPUa7F2DoYFIxn9SVaGGO8ZEAV0t7G+H3fR2kiba7SQKGYoYz/KzA=</c2pa:manifest></metadata></svg>
+<line class="dim" x1="772.0" y1="100.0" x2="772.0" y2="460.0"/>
+<line class="dim" x1="768.0" y1="104.0" x2="776.0" y2="96.0" stroke-width="1.4"/><line class="dim" x1="766.0" y1="100.0" x2="778.0" y2="100.0"/>
+<line class="dim" x1="768.0" y1="464.0" x2="776.0" y2="456.0" stroke-width="1.4"/><line class="dim" x1="766.0" y1="460.0" x2="778.0" y2="460.0"/>
+<text class="t d h" x="767.0" y="280.0" text-anchor="middle" transform="rotate(-90 767.0 280.0)">15'-0"</text><text class="t d" x="767.0" y="280.0" text-anchor="middle" transform="rotate(-90 767.0 280.0)">15'-0"</text>
+<line class="dim" x1="772.0" y1="460.0" x2="772.0" y2="750.0"/>
+<line class="dim" x1="768.0" y1="464.0" x2="776.0" y2="456.0" stroke-width="1.4"/><line class="dim" x1="766.0" y1="460.0" x2="778.0" y2="460.0"/>
+<line class="dim" x1="768.0" y1="754.0" x2="776.0" y2="746.0" stroke-width="1.4"/><line class="dim" x1="766.0" y1="750.0" x2="778.0" y2="750.0"/>
+<text class="t d h" x="767.0" y="605.0" text-anchor="middle" transform="rotate(-90 767.0 605.0)">12'-1"</text><text class="t d" x="767.0" y="605.0" text-anchor="middle" transform="rotate(-90 767.0 605.0)">12'-1"</text>
+<line class="dim" x1="772.0" y1="750.0" x2="772.0" y2="846.0"/>
+<line class="dim" x1="768.0" y1="754.0" x2="776.0" y2="746.0" stroke-width="1.4"/><line class="dim" x1="766.0" y1="750.0" x2="778.0" y2="750.0"/>
+<line class="dim" x1="768.0" y1="850.0" x2="776.0" y2="842.0" stroke-width="1.4"/><line class="dim" x1="766.0" y1="846.0" x2="778.0" y2="846.0"/>
+<text class="t d h" x="767.0" y="798.0" text-anchor="middle" transform="rotate(-90 767.0 798.0)">4'-0"</text><text class="t d" x="767.0" y="798.0" text-anchor="middle" transform="rotate(-90 767.0 798.0)">4'-0"</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTpiZmEwMGRmOC03MGM4LTRkOGMtYmYwZi1hOGQ3ZjdiNDBjYjcAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaDERs9kRO45/fWdFuCut6+IAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo4ZjcxN2I5Yy03YjZjLTQ0NTItYWQzMC0yZWZjYjQwMjFiODJscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNo3wFCjo/b/c32SB/nX23vTgAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFgg4uxhraPEclEXDhdNm4iLILERGz3zcYEu74aUcfMeCrikZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaDRHhHPPFp1ElsOOz36rMjAAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIK9XtzOAR/DdBTILm8AE0VDxUNpf20hS07WM8Ox8W8RVZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GWbtZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmJmYTAwZGY4LTcwYzgtNGQ4Yy1iZjBmLWE4ZDdmN2I0MGNiNy9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjVmZWY4OWFlLTljMWEtNGI3Mi1hZmNjLTE2N2NhNzJjYzQxZHJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCDi7GGto8RyURcOF02biIsgsREbPfNxgS7vhpRx8x4KuKJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggBlprb+L8PhGZxiemrw9Seu0qb9c00M4QM9KmE0uldEqiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggNwh1bucdhB7zGgxiuzQ/535LDHTRlp8ohUZIUvz1vgp0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQIi02Kq3gJos9mQSfSAHzIh27juThYK6AIdv8AwIw3q50+V9boFWcR04BNUYPSvIXQvb2air40TYGpCOd4nbaWU=</c2pa:manifest></metadata></svg>
 <h2 style="font-size:22px">Room sizes</h2>
-<table class="stack"><thead><tr><th>Space</th><th class="num">Size</th><th class="num">Sq ft</th><th>Notes</th></tr></thead><tbody><tr><td>Bedroom</td><td class="num">13'-0" × 15'-0"</td><td class="num">195</td><td>Top right, now running out to the edge where the bedroom balcony was. A 9 ft wide window on the outer wall, from the ceiling down to 1 ft above the floor, plus a side window. Queen bed on the kitchen wall, 8 ft wardrobe.</td></tr><tr><td>Sitting area</td><td class="num">13'-0" × 12'-1"</td><td class="num">157</td><td>Bottom right. 3 + 2 sofa set: the 3-seater backs onto the stair landing, the 2-seater sits against the bedroom wall. 65-inch TV on the solid side wall, mounted 4 in above a 6 ft cabinet. 8 ft sliding door to the balcony.</td></tr><tr><td>Kitchen (open)</td><td class="num">12'-0" × 7'-6"</td><td class="num">90</td><td>Top left. L-shaped counter, sink under the window to the grill utility, washing machine under the counter beside the hob. Its drain runs along the left wall into the bath.</td></tr><tr><td>Dining</td><td class="num">12'-0" × 7'-10"</td><td class="num">94</td><td>Between kitchen and lobby, open to both. Six-seat table (two each side, one at each end), window on the side wall.</td></tr><tr><td>Bath + WC</td><td class="num">L-shape</td><td class="num">62</td><td>Your option 2: a 3'-5" leg down the left wall, turning into a 7'-11" × 4'-0" end on the parapet strip. Basin in the leg, WC and shower side by side at the end, vent on the outer wall. Door from the lobby.</td></tr><tr><td>Stair lobby</td><td class="num">8'-7" × 2'-9"</td><td class="num">24</td><td>Open landing above the stair from the ground floor, between dining, bath door and the stairs.</td></tr><tr><td>Stair from ground</td><td class="num">8'-0" × 3'-0"</td><td class="num">24</td><td>Fixed, unchanged.</td></tr><tr><td>Stair to 2nd floor</td><td class="num">8'-0" × 3'-0"</td><td class="num">24</td><td>Now the full 8 ft, the same as the flight below, with nothing cutting it short.</td></tr><tr><td>Balcony</td><td class="num">17'-1" × 4'-0"</td><td class="num">68</td><td>The blue strip beyond the bath, artificial turf, 3 ft parapet. Reached through the sitting-area slider.</td></tr><tr><td>Kitchen utility</td><td class="num">12'-0" × 3'-0"</td><td class="num">36</td><td>Dark orange strip with grills, widened to 3 ft by moving the kitchen wall 6 in inward. Door from the kitchen.</td></tr></tbody></table>
+<table class="stack"><thead><tr><th>Space</th><th class="num">Size</th><th class="num">Sq ft</th><th>Notes</th></tr></thead><tbody><tr><td>Bedroom</td><td class="num">13'-0" × 15'-0"</td><td class="num">195</td><td>Top right, now running out to the edge where the bedroom balcony was. A 9 ft wide window on the outer wall, from the ceiling down to 1 ft above the floor, plus a side window. Queen bed on the kitchen wall, 8 ft wardrobe.</td></tr><tr><td>Sitting area</td><td class="num">13'-0" × 12'-1"</td><td class="num">157</td><td>Bottom right. 3 + 2 sofa set: the 3-seater backs onto the stair landing, the 2-seater sits against the bedroom wall. 65-inch TV on the solid side wall, mounted 4 in above a 6 ft cabinet. 8 ft sliding door to the balcony.</td></tr><tr><td>Kitchen (open)</td><td class="num">12'-0" × 7'-6"</td><td class="num">90</td><td>Top left. L-shaped counter, sink under the window to the grill utility, washing machine under the counter beside the hob, and the fridge right next to it on the left wall, so the walk to the utility door stays clear. The drain runs along the left wall into the bath.</td></tr><tr><td>Dining</td><td class="num">12'-0" × 7'-10"</td><td class="num">94</td><td>Between kitchen and lobby, open to both. Six-seat table (two each side, one at each end), set 14 in toward the stairs and 8 in toward the sitting area for a clear walkway past the fridge. The side window has moved down toward the bath to make room for the fridge.</td></tr><tr><td>Bath + WC</td><td class="num">L-shape</td><td class="num">62</td><td>Your option 2: a 3'-5" leg down the left wall, turning into a 7'-11" × 4'-0" end on the parapet strip. Basin in the leg, WC and shower side by side at the end, vent on the outer wall. Door from the lobby.</td></tr><tr><td>Stair lobby</td><td class="num">8'-7" × 2'-9"</td><td class="num">24</td><td>Open landing above the stair from the ground floor, between dining, bath door and the stairs.</td></tr><tr><td>Stair from ground</td><td class="num">8'-0" × 3'-0"</td><td class="num">24</td><td>Fixed, unchanged.</td></tr><tr><td>Stair to 2nd floor</td><td class="num">8'-0" × 3'-0"</td><td class="num">24</td><td>Now the full 8 ft, the same as the flight below, with nothing cutting it short.</td></tr><tr><td>Balcony</td><td class="num">17'-1" × 4'-0"</td><td class="num">68</td><td>The blue strip beyond the bath, artificial turf. The wrought iron grill stands 1 ft out past the slab edge on a steel tray, leaving a planter ledge for pots all along the front and side; the concrete is unchanged. Reached through the sitting-area slider.</td></tr><tr><td>Kitchen utility</td><td class="num">12'-0" × 3'-0"</td><td class="num">36</td><td>Dark orange strip with grills, widened to 3 ft by moving the kitchen wall 6 in inward. Door from the kitchen.</td></tr></tbody></table>
+<h2 style="font-size:22px;margin-top:28px">Electrical layout</h2>
+<p class="note">Dashed orange lines show which switch board controls each light or fan.</p>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1168 994" role="img" aria-label="Electrical layout" font-family="Inter, Helvetica, Arial, sans-serif" xmlns:c2pa="http://c2pa.org/manifest">
+<defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#e6e9ef"/><line x1="0" y1="0" x2="0" y2="8" stroke="#b9c0cc" stroke-width="1.2"/></pattern>
+    <pattern id="turf" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#cfe8b4"/><path d="M2,8 l1,-4 M6,9 l1,-5 M8,4 l-1,-3 M4,3 l0,-2" stroke="#86b85c" stroke-width="1"/></pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1b1b1b"/></marker>
+    <style>.t{font-size:13px;fill:#1b1b1b}.h{fill:#fff;stroke:#fff;stroke-width:4px;stroke-linejoin:round}.n{font-size:15px;font-weight:600}.d{font-size:12px;fill:#444}.s{font-size:11px;fill:#555}.fur{fill:#fff;stroke:#8a8f99;stroke-width:1}.counter{fill:#ece4d8;stroke:#8a8f99;stroke-width:1}.fix{fill:#fff;stroke:#3d7d8c;stroke-width:1.1}.dim{stroke:#555;stroke-width:.9}</style></defs>
+<rect width="1168" height="994" fill="#fff"/>
+<rect x="120.0" y="172.0" width="288.0" height="180.0" fill="#f4e6d4"/>
+<rect x="120.0" y="352.0" width="288.0" height="188.0" fill="#f7efe3"/>
+<rect x="408.0" y="100.0" width="312.0" height="360.0" fill="#e4ebf5"/>
+<rect x="408.0" y="460.0" width="312.0" height="290.0" fill="#f7efe3"/>
+<rect x="202.0" y="540.0" width="206.0" height="66.0" fill="#f7efe3"/>
+<rect x="120.0" y="540.0" width="82.0" height="210.0" fill="#d5ecf0"/>
+<rect x="120.0" y="750.0" width="190.0" height="96.0" fill="#d5ecf0"/>
+<rect x="202.0" y="606.0" width="192.0" height="72.0" fill="#cfe6d3"/>
+<rect x="202.0" y="678.0" width="192.0" height="72.0" fill="#e5f1d4"/>
+<rect x="120.0" y="100.0" width="288.0" height="72.0" fill="#f6dcc8"/>
+<rect x="310.0" y="750.0" width="410.0" height="96.0" fill="url(#turf)"/>
+<rect x="121.0" y="101.0" width="286.0" height="70.0" fill="none" stroke="#6b6f78" stroke-width="2" stroke-dasharray="2 3"/>
+<rect x="311.0" y="751.0" width="408.0" height="94.0" fill="none" stroke="#6b6f78" stroke-width="2" stroke-dasharray="none"/>
+<line x1="223.33333333333331" y1="606.0" x2="223.33333333333331" y2="678.0" stroke="#6b8f6f" stroke-width="1"/>
+<line x1="244.66666666666666" y1="606.0" x2="244.66666666666666" y2="678.0" stroke="#6b8f6f" stroke-width="1"/>
+<line x1="266.0" y1="606.0" x2="266.0" y2="678.0" stroke="#6b8f6f" stroke-width="1"/>
+<line x1="287.3333333333333" y1="606.0" x2="287.3333333333333" y2="678.0" stroke="#6b8f6f" stroke-width="1"/>
+<line x1="308.66666666666663" y1="606.0" x2="308.66666666666663" y2="678.0" stroke="#6b8f6f" stroke-width="1"/>
+<line x1="330.0" y1="606.0" x2="330.0" y2="678.0" stroke="#6b8f6f" stroke-width="1"/>
+<line x1="351.3333333333333" y1="606.0" x2="351.3333333333333" y2="678.0" stroke="#6b8f6f" stroke-width="1"/>
+<line x1="372.66666666666663" y1="606.0" x2="372.66666666666663" y2="678.0" stroke="#6b8f6f" stroke-width="1"/>
+<line x1="382.0" y1="652.0" x2="216.0" y2="652.0" stroke="#1b1b1b" stroke-width="1.4" marker-end="url(#ar)"/>
+<text class="t h" x="299.0" y="628.0" text-anchor="middle" font-size="12" font-weight="700">DN · from ground floor</text><text class="t" x="299.0" y="628.0" text-anchor="middle" font-size="12" font-weight="700">DN · from ground floor</text>
+<line x1="223.33333333333331" y1="678.0" x2="223.33333333333331" y2="750.0" stroke="#6b8f6f" stroke-width="1"/>
+<line x1="244.66666666666666" y1="678.0" x2="244.66666666666666" y2="750.0" stroke="#6b8f6f" stroke-width="1"/>
+<line x1="266.0" y1="678.0" x2="266.0" y2="750.0" stroke="#6b8f6f" stroke-width="1"/>
+<line x1="287.3333333333333" y1="678.0" x2="287.3333333333333" y2="750.0" stroke="#6b8f6f" stroke-width="1"/>
+<line x1="308.66666666666663" y1="678.0" x2="308.66666666666663" y2="750.0" stroke="#6b8f6f" stroke-width="1"/>
+<line x1="330.0" y1="678.0" x2="330.0" y2="750.0" stroke="#6b8f6f" stroke-width="1"/>
+<line x1="351.3333333333333" y1="678.0" x2="351.3333333333333" y2="750.0" stroke="#6b8f6f" stroke-width="1"/>
+<line x1="372.66666666666663" y1="678.0" x2="372.66666666666663" y2="750.0" stroke="#6b8f6f" stroke-width="1"/>
+<line x1="382.0" y1="724.0" x2="216.0" y2="724.0" stroke="#1b1b1b" stroke-width="1.4" marker-end="url(#ar)"/>
+<text class="t h" x="299.0" y="700.0" text-anchor="middle" font-size="12" font-weight="700">UP · to 2nd floor</text><text class="t" x="299.0" y="700.0" text-anchor="middle" font-size="12" font-weight="700">UP · to 2nd floor</text>
+<g opacity=".33">
+<rect class="counter" x="138.0" y="190.0" width="182.0" height="48.0" rx="2"/>
+<rect class="counter" x="138.0" y="238.0" width="48.0" height="114.0" rx="2"/>
+<rect class="fix" x="216.0" y="196.0" width="52.0" height="36.0" rx="2"/>
+<text class="s" x="242.0" y="218.0" text-anchor="middle">sink</text>
+<rect class="fix" x="144.0" y="248.0" width="36.0" height="48.0" rx="2"/>
+<text class="s" x="162.0" y="276.0" text-anchor="middle">hob</text>
+<rect class="fix" x="138.0" y="304.0" width="48.0" height="48.0" rx="2"/>
+<text class="s" x="162.0" y="332.0" text-anchor="middle">WM</text>
+<ellipse class="fur" cx="366.0" cy="798.0" rx="42.0" ry="42.0"/><ellipse class="fur" cx="366.0" cy="798.0" rx="30.24" ry="25.2"/>
+<text class="s" x="366.0" y="802.0" text-anchor="middle">egg swing</text>
+<circle class="fur" cx="580.0" cy="792.0" r="20.0"/>
+<rect class="fur" x="530.0" y="778.0" width="28.0" height="28.0" rx="3"/>
+<rect class="fur" x="602.0" y="778.0" width="28.0" height="28.0" rx="3"/>
+<rect class="fur" x="138.0" y="354.0" width="56.0" height="54.0" rx="3"/>
+<text class="s" x="166.0" y="385.0" text-anchor="middle">fridge</text>
+<rect class="fur" x="220.0" y="436.0" width="120.0" height="60.0" rx="3"/>
+<rect class="fur" x="236.0" y="416.0" width="28.0" height="16.0" rx="3"/>
+<rect class="fur" x="236.0" y="500.0" width="28.0" height="16.0" rx="3"/>
+<rect class="fur" x="296.0" y="416.0" width="28.0" height="16.0" rx="3"/>
+<rect class="fur" x="296.0" y="500.0" width="28.0" height="16.0" rx="3"/>
+<rect class="fur" x="200.0" y="452.0" width="16.0" height="28.0" rx="3"/>
+<rect class="fur" x="344.0" y="452.0" width="16.0" height="28.0" rx="3"/>
+<rect class="fur" x="412.5" y="190.0" width="155.5" height="120.0" rx="3"/>
+<text class="s" x="490.25" y="254.0" text-anchor="middle">queen bed</text>
+<rect class="fur" x="412.5" y="154.0" width="35.5" height="32.0" rx="3"/>
+<rect class="fur" x="412.5" y="314.0" width="35.5" height="32.0" rx="3"/>
+<rect class="fur" x="512.0" y="408.0" width="190.0" height="47.5" rx="3"/>
+<text class="s" x="607.0" y="435.75" text-anchor="middle">wardrobe</text>
+<rect class="fur" x="488.0" y="520.0" width="60.0" height="156.0" rx="3"/>
+<text class="s" x="518.0" y="602.0" text-anchor="middle" transform="rotate(-90 518.0 598.0)">3-seat sofa</text>
+<rect class="fur" x="552.0" y="470.0" width="112.0" height="62.0" rx="3"/>
+<text class="s" x="608.0" y="505.0" text-anchor="middle">2-seat sofa</text>
+<rect class="fur" x="572.0" y="556.0" width="52.0" height="80.0" rx="3"/>
+<rect class="fur" x="674.0" y="526.0" width="28.0" height="144.0" rx="3"/>
+<text class="s" x="688.0" y="602.0" text-anchor="middle" transform="rotate(-90 688.0 598.0)">65" TV</text>
+<rect class="fix" x="138.0" y="768.0" width="56.0" height="40.0" rx="2"/>
+<ellipse class="fix" cx="174.0" cy="788.0" rx="18.0" ry="14.0"/>
+<text class="s" x="166.0" y="792.0" text-anchor="middle">WC</text>
+<rect class="fix" x="138.0" y="624.0" width="32.0" height="48.0" rx="2"/>
+<text class="s" x="154.0" y="652.0" text-anchor="middle">basin</text>
+<rect class="fix" x="224.0" y="754.5" width="77.5" height="73.5" rx="2"/>
+<line x1="224.0" y1="754.5" x2="301.5" y2="828.0" stroke="#3d7d8c" stroke-width=".8"/><line x1="224.0" y1="828.0" x2="301.5" y2="754.5" stroke="#3d7d8c" stroke-width=".8"/><circle cx="262.75" cy="791.25" r="4" fill="#fff" stroke="#3d7d8c"/>
+<polyline points="144.0,352.0 144.0,544.0" fill="none" stroke="#2f6fb0" stroke-width="2" stroke-dasharray="5 3"/>
+<text class="t s h" x="154.0" y="418.0" transform="rotate(90 154.0 418.0)" fill="#2f6fb0">drain</text><text class="t s" x="154.0" y="418.0" transform="rotate(90 154.0 418.0)" fill="#2f6fb0">drain</text>
+</g>
+<path d="M310.0,846.0 L310.0,870.0 L744.0,870.0 L744.0,750.0 L720.0,750.0 L720.0,846.0 Z" fill="#eef0e8"/>
+<polyline points="310.0,846.0 310.0,870.0 744.0,870.0 744.0,750.0 720.0,750.0" fill="none" stroke="#1b1b1b" stroke-width="2.4"/>
+<polyline points="310.0,846.0 310.0,870.0 744.0,870.0 744.0,750.0 720.0,750.0" fill="none" stroke="#fff" stroke-width="1" stroke-dasharray="2 4"/>
+<rect x="120.0" y="172.0" width="288.0" height="18.0" fill="#1b1b1b"/>
+<rect x="408.0" y="100.0" width="312.0" height="18.0" fill="#1b1b1b"/>
+<rect x="702.0" y="100.0" width="18.0" height="650.0" fill="#1b1b1b"/>
+<rect x="202.0" y="732.0" width="518.0" height="18.0" fill="#1b1b1b"/>
+<rect x="120.0" y="828.0" width="190.0" height="18.0" fill="#1b1b1b"/>
+<rect x="120.0" y="172.0" width="18.0" height="674.0" fill="#1b1b1b"/>
+<rect x="403.5" y="100.0" width="9.0" height="360.0" fill="#1b1b1b"/>
+<rect x="408.0" y="455.5" width="312.0" height="9.0" fill="#1b1b1b"/>
+<rect x="120.0" y="535.5" width="82.0" height="9.0" fill="#1b1b1b"/>
+<rect x="197.5" y="540.0" width="9.0" height="201.0" fill="#1b1b1b"/>
+<rect x="305.5" y="741.0" width="9.0" height="105.0" fill="#1b1b1b"/>
+<line x1="206.5" y1="606.0" x2="394.0" y2="606.0" stroke="#1b1b1b" stroke-width="3" stroke-dasharray="7 3"/>
+<line x1="206.5" y1="678.0" x2="394.0" y2="678.0" stroke="#1b1b1b" stroke-width="3" stroke-dasharray="7 3"/>
+<rect x="424.0" y="455.0" width="66.0" height="10.0" fill="#fff"/>
+<line x1="424.0" y1="455.5" x2="424.0" y2="389.5" stroke="#1b1b1b" stroke-width="1.6"/>
+<path d="M424.0,389.5 A66.0,66.0 0 0 1 490.0,455.5" fill="none" stroke="#1b1b1b" stroke-width=".8" stroke-dasharray="3 2"/>
+<rect x="197.0" y="544.5" width="10.0" height="56.0" fill="#fff"/>
+<line x1="197.5" y1="544.5" x2="141.5" y2="544.5" stroke="#1b1b1b" stroke-width="1.6"/>
+<path d="M141.5,544.5 A56.0,56.0 0 0 0 197.5,600.5" fill="none" stroke="#1b1b1b" stroke-width=".8" stroke-dasharray="3 2"/>
+<rect x="336.0" y="176.0" width="60.0" height="10.0" fill="#fff"/>
+<line x1="396.0" y1="185.5" x2="396.0" y2="245.5" stroke="#1b1b1b" stroke-width="1.6"/>
+<path d="M396.0,245.5 A60.0,60.0 0 0 1 336.0,185.5" fill="none" stroke="#1b1b1b" stroke-width=".8" stroke-dasharray="3 2"/>
+<rect x="456.0" y="104.0" width="216.0" height="10.0" fill="#fff"/>
+<line x1="456.0" y1="106.75" x2="672.0" y2="106.75" stroke="#2f6fb0" stroke-width="1.4"/>
+<line x1="456.0" y1="111.25" x2="672.0" y2="111.25" stroke="#2f6fb0" stroke-width="1.4"/>
+<line x1="456.0" y1="104.5" x2="456.0" y2="113.5" stroke="#1b1b1b"/><line x1="672.0" y1="104.5" x2="672.0" y2="113.5" stroke="#1b1b1b"/>
+<rect x="480.0" y="731.5" width="192.0" height="19.0" fill="#fff"/>
+<line x1="480.0" y1="738.0" x2="584.0" y2="738.0" stroke="#1b1b1b" stroke-width="2"/><line x1="568.0" y1="744.0" x2="672.0" y2="744.0" stroke="#1b1b1b" stroke-width="2"/>
+<rect x="180.0" y="176.0" width="108.0" height="10.0" fill="#fff"/>
+<line x1="180.0" y1="178.75" x2="288.0" y2="178.75" stroke="#2f6fb0" stroke-width="1.4"/>
+<line x1="180.0" y1="183.25" x2="288.0" y2="183.25" stroke="#2f6fb0" stroke-width="1.4"/>
+<line x1="180.0" y1="176.5" x2="180.0" y2="185.5" stroke="#1b1b1b"/><line x1="288.0" y1="176.5" x2="288.0" y2="185.5" stroke="#1b1b1b"/>
+<rect x="119.5" y="424.0" width="19.0" height="96.0" fill="#fff"/>
+<line x1="124.5" y1="424.0" x2="124.5" y2="520.0" stroke="#2f6fb0" stroke-width="1.4"/>
+<line x1="133.5" y1="424.0" x2="133.5" y2="520.0" stroke="#2f6fb0" stroke-width="1.4"/>
+<line x1="120.0" y1="424.0" x2="138.0" y2="424.0" stroke="#1b1b1b"/><line x1="120.0" y1="520.0" x2="138.0" y2="520.0" stroke="#1b1b1b"/>
+<rect x="701.5" y="268.0" width="19.0" height="116.0" fill="#fff"/>
+<line x1="706.5" y1="268.0" x2="706.5" y2="384.0" stroke="#2f6fb0" stroke-width="1.4"/>
+<line x1="715.5" y1="268.0" x2="715.5" y2="384.0" stroke="#2f6fb0" stroke-width="1.4"/>
+<line x1="702.0" y1="268.0" x2="720.0" y2="268.0" stroke="#1b1b1b"/><line x1="702.0" y1="384.0" x2="720.0" y2="384.0" stroke="#1b1b1b"/>
+<rect x="160.0" y="832.0" width="48.0" height="10.0" fill="#fff"/>
+<line x1="160.0" y1="834.75" x2="208.0" y2="834.75" stroke="#2f6fb0" stroke-width="1.4"/>
+<line x1="160.0" y1="839.25" x2="208.0" y2="839.25" stroke="#2f6fb0" stroke-width="1.4"/>
+<line x1="160.0" y1="832.5" x2="160.0" y2="841.5" stroke="#1b1b1b"/><line x1="208.0" y1="832.5" x2="208.0" y2="841.5" stroke="#1b1b1b"/>
+<rect x="156.0" y="160.0" width="540.0" height="590.0" fill="none" stroke="#c2410c" stroke-width="1" stroke-dasharray="5 5" opacity=".7"/>
+<text class="t h" x="256.0" y="336.0" text-anchor="middle" font-size="13" font-weight="700" fill="#5b6068">Kitchen (open)</text><text class="t" x="256.0" y="336.0" text-anchor="middle" font-size="13" font-weight="700" fill="#5b6068">Kitchen (open)</text>
+<text class="t h" x="352.0" y="534.0" text-anchor="middle" font-size="13" font-weight="700" fill="#5b6068">Dining</text><text class="t" x="352.0" y="534.0" text-anchor="middle" font-size="13" font-weight="700" fill="#5b6068">Dining</text>
+<text class="t h" x="596.0" y="384.0" text-anchor="middle" font-size="13" font-weight="700" fill="#5b6068">Bedroom</text><text class="t" x="596.0" y="384.0" text-anchor="middle" font-size="13" font-weight="700" fill="#5b6068">Bedroom</text>
+<text class="t h" x="556.0" y="704.0" text-anchor="middle" font-size="13" font-weight="700" fill="#5b6068">Sitting area</text><text class="t" x="556.0" y="704.0" text-anchor="middle" font-size="13" font-weight="700" fill="#5b6068">Sitting area</text>
+<text class="t h" x="252.0" y="574.0" text-anchor="middle" font-size="13" font-weight="700" fill="#5b6068">Lobby</text><text class="t" x="252.0" y="574.0" text-anchor="middle" font-size="13" font-weight="700" fill="#5b6068">Lobby</text>
+<text class="t h" x="168.0" y="720.0" text-anchor="middle" font-size="13" font-weight="700" fill="#5b6068">Bath</text><text class="t" x="168.0" y="720.0" text-anchor="middle" font-size="13" font-weight="700" fill="#5b6068">Bath</text>
+<text class="t h" x="344.0" y="140.0" text-anchor="middle" font-size="13" font-weight="700" fill="#5b6068">Utility</text><text class="t" x="344.0" y="140.0" text-anchor="middle" font-size="13" font-weight="700" fill="#5b6068">Utility</text>
+<text class="t h" x="676.0" y="832.0" text-anchor="middle" font-size="13" font-weight="700" fill="#5b6068">Balcony</text><text class="t" x="676.0" y="832.0" text-anchor="middle" font-size="13" font-weight="700" fill="#5b6068">Balcony</text>
+<g id="elec">
+<path d="M392.5,208.0 Q324.2,216.1 284.0,272.0" fill="none" stroke="#c2410c" stroke-width="1.2" stroke-dasharray="4 3" opacity=".85"/>
+<path d="M392.5,208.0 Q371.2,217.7 364.0,240.0" fill="none" stroke="#c2410c" stroke-width="1.2" stroke-dasharray="4 3" opacity=".85"/>
+<path d="M392.5,208.0 Q344.1,143.7 264.0,136.0" fill="none" stroke="#c2410c" stroke-width="1.2" stroke-dasharray="4 3" opacity=".85"/>
+<path d="M392.5,368.0 Q314.7,392.2 280.0,466.0" fill="none" stroke="#c2410c" stroke-width="1.2" stroke-dasharray="4 3" opacity=".85"/>
+<path d="M392.5,368.0 Q327.5,458.9 340.0,570.0" fill="none" stroke="#c2410c" stroke-width="1.2" stroke-dasharray="4 3" opacity=".85"/>
+<path d="M392.5,368.0 Q268.4,522.8 215.5,714.0" fill="none" stroke="#c2410c" stroke-width="1.2" stroke-dasharray="4 3" opacity=".85"/>
+<path d="M180.0,524.5 Q158.0,552.7 164.0,588.0" fill="none" stroke="#c2410c" stroke-width="1.2" stroke-dasharray="4 3" opacity=".85"/>
+<path d="M180.0,524.5 Q136.3,579.0 147.0,648.0" fill="none" stroke="#c2410c" stroke-width="1.2" stroke-dasharray="4 3" opacity=".85"/>
+<path d="M180.0,524.5 Q142.0,670.8 184.0,816.0" fill="none" stroke="#c2410c" stroke-width="1.2" stroke-dasharray="4 3" opacity=".85"/>
+<path d="M180.0,524.5 Q192.1,685.5 280.0,821.0" fill="none" stroke="#c2410c" stroke-width="1.2" stroke-dasharray="4 3" opacity=".85"/>
+<path d="M508.0,444.5 Q577.8,389.0 584.0,300.0" fill="none" stroke="#c2410c" stroke-width="1.2" stroke-dasharray="4 3" opacity=".85"/>
+<path d="M508.0,444.5 Q522.6,400.5 500.0,360.0" fill="none" stroke="#c2410c" stroke-width="1.2" stroke-dasharray="4 3" opacity=".85"/>
+<path d="M508.0,444.5 Q619.7,343.8 664.0,200.0" fill="none" stroke="#c2410c" stroke-width="1.2" stroke-dasharray="4 3" opacity=".85"/>
+<path d="M530.0,475.5 Q534.2,544.5 588.0,588.0" fill="none" stroke="#c2410c" stroke-width="1.2" stroke-dasharray="4 3" opacity=".85"/>
+<path d="M530.0,475.5 Q487.6,471.5 456.0,500.0" fill="none" stroke="#c2410c" stroke-width="1.2" stroke-dasharray="4 3" opacity=".85"/>
+<path d="M530.0,475.5 Q562.7,608.3 664.0,700.0" fill="none" stroke="#c2410c" stroke-width="1.2" stroke-dasharray="4 3" opacity=".85"/>
+<path d="M464.0,721.0 Q476.4,768.8 520.0,792.0" fill="none" stroke="#c2410c" stroke-width="1.2" stroke-dasharray="4 3" opacity=".85"/>
+<path d="M464.0,721.0 Q571.8,778.5 692.0,757.0" fill="none" stroke="#c2410c" stroke-width="1.2" stroke-dasharray="4 3" opacity=".85"/>
+<rect x="385.5" y="201.0" width="14" height="14" fill="#c2410c" stroke="#1b1b1b" stroke-width="1"/><line x1="389.5" y1="204.5" x2="389.5" y2="211.5" stroke="#fff" stroke-width="1.6"/><line x1="395.5" y1="204.5" x2="395.5" y2="211.5" stroke="#fff" stroke-width="1.6"/>
+<text class="t h" x="380.5" y="212.0" text-anchor="end" font-size="10.5" font-weight="700" fill="#c2410c">SB-K</text><text class="t" x="380.5" y="212.0" text-anchor="end" font-size="10.5" font-weight="700" fill="#c2410c">SB-K</text>
+<g transform="translate(160.0,190.0) rotate(90.0)"><path d="M0,-7 A7,7 0 0 1 0,7 z" fill="#fff" stroke="#1b1b1b" stroke-width="1.5"/><line x1="7" y1="-3.2" x2="12" y2="-3.2" stroke="#1b1b1b" stroke-width="1.4"/><line x1="7" y1="3.2" x2="12" y2="3.2" stroke="#1b1b1b" stroke-width="1.4"/></g>
+<g transform="translate(200.0,190.0) rotate(90.0)"><path d="M0,-7 A7,7 0 0 1 0,7 z" fill="#fff" stroke="#1b1b1b" stroke-width="1.5"/><line x1="7" y1="-3.2" x2="12" y2="-3.2" stroke="#1b1b1b" stroke-width="1.4"/><line x1="7" y1="3.2" x2="12" y2="3.2" stroke="#1b1b1b" stroke-width="1.4"/></g>
+<g transform="translate(320.0,190.0) rotate(90.0)"><path d="M0,-7 A7,7 0 0 1 0,7 z" fill="#1b1b1b" stroke="#1b1b1b" stroke-width="1.5"/><line x1="7" y1="-3.2" x2="12" y2="-3.2" stroke="#1b1b1b" stroke-width="1.4"/><line x1="7" y1="3.2" x2="12" y2="3.2" stroke="#1b1b1b" stroke-width="1.4"/></g>
+<g transform="translate(138.0,232.0) rotate(0.0)"><path d="M0,-7 A7,7 0 0 1 0,7 z" fill="#1b1b1b" stroke="#1b1b1b" stroke-width="1.5"/><line x1="7" y1="-3.2" x2="12" y2="-3.2" stroke="#1b1b1b" stroke-width="1.4"/><line x1="7" y1="3.2" x2="12" y2="3.2" stroke="#1b1b1b" stroke-width="1.4"/></g>
+<g transform="translate(138.0,272.0) rotate(0.0)"><path d="M0,-7 A7,7 0 0 1 0,7 z" fill="#fff" stroke="#1b1b1b" stroke-width="1.5"/><line x1="7" y1="-3.2" x2="12" y2="-3.2" stroke="#1b1b1b" stroke-width="1.4"/><line x1="7" y1="3.2" x2="12" y2="3.2" stroke="#1b1b1b" stroke-width="1.4"/></g>
+<g transform="translate(138.0,328.0) rotate(0.0)"><path d="M0,-7 A7,7 0 0 1 0,7 z" fill="#1b1b1b" stroke="#1b1b1b" stroke-width="1.5"/><line x1="7" y1="-3.2" x2="12" y2="-3.2" stroke="#1b1b1b" stroke-width="1.4"/><line x1="7" y1="3.2" x2="12" y2="3.2" stroke="#1b1b1b" stroke-width="1.4"/></g>
+<g transform="translate(138.0,380.0) rotate(0.0)"><path d="M0,-7 A7,7 0 0 1 0,7 z" fill="#1b1b1b" stroke="#1b1b1b" stroke-width="1.5"/><line x1="7" y1="-3.2" x2="12" y2="-3.2" stroke="#1b1b1b" stroke-width="1.4"/><line x1="7" y1="3.2" x2="12" y2="3.2" stroke="#1b1b1b" stroke-width="1.4"/></g>
+<circle cx="284.0" cy="272.0" r="15" fill="#fff" stroke="#1b1b1b" stroke-width="1.6"/>
+<path d="M284.0,272.0 Q287.5,266.0 284.0,260.0 Q282.8333333333333,266.0 284.0,272.0z" fill="#1b1b1b"/>
+<path d="M284.0,272.0 Q287.44615242270663,278.0310889132455 294.39230484541326,278.0 Q289.77948575603995,273.98963702891814 284.0,272.0z" fill="#1b1b1b"/>
+<path d="M284.0,272.0 Q277.05384757729337,271.9689110867545 273.60769515458674,278.0 Q279.3871809106267,276.01036297108186 284.0,272.0z" fill="#1b1b1b"/>
+<circle cx="284.0" cy="272.0" r="3.2" fill="#fff4cc" stroke="#a16207"/>
+<circle cx="364.0" cy="240.0" r="9" fill="#fff4cc" stroke="#a16207" stroke-width="1.6"/>
+<path d="M357.7,233.7 L370.3,246.3 M357.7,246.3 L370.3,233.7" stroke="#a16207" stroke-width="1.3"/>
+<circle cx="264.0" cy="136.0" r="9" fill="#fff4cc" stroke="#a16207" stroke-width="1.6"/>
+<path d="M257.7,129.7 L270.3,142.3 M257.7,142.3 L270.3,129.7" stroke="#a16207" stroke-width="1.3"/>
+<g transform="translate(368.0,172.0) rotate(-90.0)"><path d="M0,-7 A7,7 0 0 1 0,7 z" fill="#fff" stroke="#1b1b1b" stroke-width="1.5"/><line x1="7" y1="-3.2" x2="12" y2="-3.2" stroke="#1b1b1b" stroke-width="1.4"/><line x1="7" y1="3.2" x2="12" y2="3.2" stroke="#1b1b1b" stroke-width="1.4"/></g>
+<rect x="385.5" y="361.0" width="14" height="14" fill="#c2410c" stroke="#1b1b1b" stroke-width="1"/><line x1="389.5" y1="364.5" x2="389.5" y2="371.5" stroke="#fff" stroke-width="1.6"/><line x1="395.5" y1="364.5" x2="395.5" y2="371.5" stroke="#fff" stroke-width="1.6"/>
+<text class="t h" x="380.5" y="372.0" text-anchor="end" font-size="10.5" font-weight="700" fill="#c2410c">SB-D</text><text class="t" x="380.5" y="372.0" text-anchor="end" font-size="10.5" font-weight="700" fill="#c2410c">SB-D</text>
+<rect x="130.0" y="514.5" width="28" height="16" fill="#1b1b1b"/><text x="144.0" y="526.5" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">DB</text>
+<circle cx="280.0" cy="466.0" r="9" fill="#fff4cc" stroke="#a16207" stroke-width="1.6"/>
+<path d="M273.7,459.7 L286.3,472.3 M273.7,472.3 L286.3,459.7" stroke="#a16207" stroke-width="1.3"/>
+<circle cx="280.0" cy="466.0" r="13" fill="none" stroke="#a16207" stroke-width="1.2" stroke-dasharray="3 2"/>
+<g transform="translate(138.0,528.0) rotate(0.0)"><path d="M0,-7 A7,7 0 0 1 0,7 z" fill="#fff" stroke="#1b1b1b" stroke-width="1.5"/><line x1="7" y1="-3.2" x2="12" y2="-3.2" stroke="#1b1b1b" stroke-width="1.4"/><line x1="7" y1="3.2" x2="12" y2="3.2" stroke="#1b1b1b" stroke-width="1.4"/></g>
+<g transform="translate(403.5,440.0) rotate(180.0)"><path d="M0,-7 A7,7 0 0 1 0,7 z" fill="#fff" stroke="#1b1b1b" stroke-width="1.5"/><line x1="7" y1="-3.2" x2="12" y2="-3.2" stroke="#1b1b1b" stroke-width="1.4"/><line x1="7" y1="3.2" x2="12" y2="3.2" stroke="#1b1b1b" stroke-width="1.4"/></g>
+<circle cx="340.0" cy="570.0" r="9" fill="#fff4cc" stroke="#a16207" stroke-width="1.6"/>
+<path d="M333.7,563.7 L346.3,576.3 M333.7,576.3 L346.3,563.7" stroke="#a16207" stroke-width="1.3"/>
+<line x1="206.5" y1="714.0" x2="215.5" y2="714.0" stroke="#a16207" stroke-width="1.4"/>
+<circle cx="215.5" cy="714.0" r="6.5" fill="#fff4cc" stroke="#a16207" stroke-width="1.4"/><path d="M211.0,709.5 L220.0,718.5 M211.0,718.5 L220.0,709.5" stroke="#a16207" stroke-width="1.1"/>
+<rect x="173.0" y="517.5" width="14" height="14" fill="#c2410c" stroke="#1b1b1b" stroke-width="1"/><line x1="177.0" y1="521.0" x2="177.0" y2="528.0" stroke="#fff" stroke-width="1.6"/><line x1="183.0" y1="521.0" x2="183.0" y2="528.0" stroke="#fff" stroke-width="1.6"/>
+<text class="t h" x="191.0" y="513.5" font-size="10.5" font-weight="700" fill="#c2410c">SB-W</text><text class="t" x="191.0" y="513.5" font-size="10.5" font-weight="700" fill="#c2410c">SB-W</text>
+<circle cx="164.0" cy="588.0" r="9" fill="#fff4cc" stroke="#a16207" stroke-width="1.6"/>
+<path d="M157.7,581.7 L170.3,594.3 M157.7,594.3 L170.3,581.7" stroke="#a16207" stroke-width="1.3"/>
+<line x1="138.0" y1="648.0" x2="147.0" y2="648.0" stroke="#a16207" stroke-width="1.4"/>
+<circle cx="147.0" cy="648.0" r="6.5" fill="#fff4cc" stroke="#a16207" stroke-width="1.4"/><path d="M142.5,643.5 L151.5,652.5 M142.5,652.5 L151.5,643.5" stroke="#a16207" stroke-width="1.1"/>
+<rect x="176.0" y="808.0" width="16" height="16" fill="#fff" stroke="#1b1b1b" stroke-width="1.4"/><circle cx="184.0" cy="816.0" r="5.5" fill="none" stroke="#1b1b1b"/><path d="M178.5,816.0 L189.5,816.0 M184.0,810.5 L184.0,821.5" stroke="#1b1b1b"/>
+<g transform="translate(138.0,688.0) rotate(0.0)"><path d="M0,-7 A7,7 0 0 1 0,7 z" fill="#fff" stroke="#1b1b1b" stroke-width="1.5"/><line x1="7" y1="-3.2" x2="12" y2="-3.2" stroke="#1b1b1b" stroke-width="1.4"/><line x1="7" y1="3.2" x2="12" y2="3.2" stroke="#1b1b1b" stroke-width="1.4"/></g>
+<g transform="translate(280.0,828.0) rotate(-90.0)"><path d="M0,-7 A7,7 0 0 1 0,7 z" fill="#1b1b1b" stroke="#1b1b1b" stroke-width="1.5"/><line x1="7" y1="-3.2" x2="12" y2="-3.2" stroke="#1b1b1b" stroke-width="1.4"/><line x1="7" y1="3.2" x2="12" y2="3.2" stroke="#1b1b1b" stroke-width="1.4"/></g>
+<rect x="501.0" y="437.5" width="14" height="14" fill="#c2410c" stroke="#1b1b1b" stroke-width="1"/><line x1="505.0" y1="441.0" x2="505.0" y2="448.0" stroke="#fff" stroke-width="1.6"/><line x1="511.0" y1="441.0" x2="511.0" y2="448.0" stroke="#fff" stroke-width="1.6"/>
+<text class="t h" x="519.0" y="433.5" font-size="10.5" font-weight="700" fill="#c2410c">SB-B</text><text class="t" x="519.0" y="433.5" font-size="10.5" font-weight="700" fill="#c2410c">SB-B</text>
+<rect x="416.5" y="141.0" width="14" height="14" fill="#c2410c" stroke="#1b1b1b" stroke-width="1"/><line x1="420.5" y1="144.5" x2="420.5" y2="151.5" stroke="#fff" stroke-width="1.6"/><line x1="426.5" y1="144.5" x2="426.5" y2="151.5" stroke="#fff" stroke-width="1.6"/>
+<text class="t h" x="435.5" y="152.0" text-anchor="start" font-size="10.5" font-weight="700" fill="#c2410c">SB-B2</text><text class="t" x="435.5" y="152.0" text-anchor="start" font-size="10.5" font-weight="700" fill="#c2410c">SB-B2</text>
+<g transform="translate(412.5,170.0) rotate(0.0)"><path d="M0,-7 A7,7 0 0 1 0,7 z" fill="#fff" stroke="#1b1b1b" stroke-width="1.5"/><line x1="7" y1="-3.2" x2="12" y2="-3.2" stroke="#1b1b1b" stroke-width="1.4"/><line x1="7" y1="3.2" x2="12" y2="3.2" stroke="#1b1b1b" stroke-width="1.4"/></g>
+<g transform="translate(412.5,330.0) rotate(0.0)"><path d="M0,-7 A7,7 0 0 1 0,7 z" fill="#fff" stroke="#1b1b1b" stroke-width="1.5"/><line x1="7" y1="-3.2" x2="12" y2="-3.2" stroke="#1b1b1b" stroke-width="1.4"/><line x1="7" y1="3.2" x2="12" y2="3.2" stroke="#1b1b1b" stroke-width="1.4"/></g>
+<rect x="413.5" y="293.0" width="22" height="14" rx="2" fill="#e0f2fe" stroke="#1b1b1b" stroke-width="1.3"/><text x="424.5" y="303.6" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1b1b1b">AC</text>
+<g transform="translate(702.0,200.0) rotate(180.0)"><path d="M0,-7 A7,7 0 0 1 0,7 z" fill="#fff" stroke="#1b1b1b" stroke-width="1.5"/><line x1="7" y1="-3.2" x2="12" y2="-3.2" stroke="#1b1b1b" stroke-width="1.4"/><line x1="7" y1="3.2" x2="12" y2="3.2" stroke="#1b1b1b" stroke-width="1.4"/></g>
+<g transform="translate(702.0,420.0) rotate(180.0)"><path d="M0,-7 A7,7 0 0 1 0,7 z" fill="#fff" stroke="#1b1b1b" stroke-width="1.5"/><line x1="7" y1="-3.2" x2="12" y2="-3.2" stroke="#1b1b1b" stroke-width="1.4"/><line x1="7" y1="3.2" x2="12" y2="3.2" stroke="#1b1b1b" stroke-width="1.4"/></g>
+<circle cx="584.0" cy="300.0" r="15" fill="#fff" stroke="#1b1b1b" stroke-width="1.6"/>
+<path d="M584.0,300.0 Q587.5,294.0 584.0,288.0 Q582.8333333333334,294.0 584.0,300.0z" fill="#1b1b1b"/>
+<path d="M584.0,300.0 Q587.4461524227066,306.0310889132455 594.3923048454133,306.0 Q589.77948575604,301.98963702891814 584.0,300.0z" fill="#1b1b1b"/>
+<path d="M584.0,300.0 Q577.0538475772934,299.9689110867545 573.6076951545867,306.0 Q579.3871809106267,304.01036297108186 584.0,300.0z" fill="#1b1b1b"/>
+<circle cx="584.0" cy="300.0" r="3.2" fill="#fff4cc" stroke="#a16207"/>
+<circle cx="500.0" cy="360.0" r="9" fill="#fff4cc" stroke="#a16207" stroke-width="1.6"/>
+<path d="M493.7,353.7 L506.3,366.3 M493.7,366.3 L506.3,353.7" stroke="#a16207" stroke-width="1.3"/>
+<circle cx="664.0" cy="200.0" r="9" fill="#fff4cc" stroke="#a16207" stroke-width="1.6"/>
+<path d="M657.7,193.7 L670.3,206.3 M657.7,206.3 L670.3,193.7" stroke="#a16207" stroke-width="1.3"/>
+<rect x="523.0" y="468.5" width="14" height="14" fill="#c2410c" stroke="#1b1b1b" stroke-width="1"/><line x1="527.0" y1="472.0" x2="527.0" y2="479.0" stroke="#fff" stroke-width="1.6"/><line x1="533.0" y1="472.0" x2="533.0" y2="479.0" stroke="#fff" stroke-width="1.6"/>
+<text class="t h" x="541.0" y="492.5" font-size="10.5" font-weight="700" fill="#c2410c">SB-L</text><text class="t" x="541.0" y="492.5" font-size="10.5" font-weight="700" fill="#c2410c">SB-L</text>
+<rect x="457.0" y="714.0" width="14" height="14" fill="#c2410c" stroke="#1b1b1b" stroke-width="1"/><line x1="461.0" y1="717.5" x2="461.0" y2="724.5" stroke="#fff" stroke-width="1.6"/><line x1="467.0" y1="717.5" x2="467.0" y2="724.5" stroke="#fff" stroke-width="1.6"/>
+<text class="t h" x="475.0" y="710.0" font-size="10.5" font-weight="700" fill="#c2410c">SB-P</text><text class="t" x="475.0" y="710.0" font-size="10.5" font-weight="700" fill="#c2410c">SB-P</text>
+<circle cx="588.0" cy="588.0" r="15" fill="#fff" stroke="#1b1b1b" stroke-width="1.6"/>
+<path d="M588.0,588.0 Q591.5,582.0 588.0,576.0 Q586.8333333333334,582.0 588.0,588.0z" fill="#1b1b1b"/>
+<path d="M588.0,588.0 Q591.4461524227066,594.0310889132455 598.3923048454133,594.0 Q593.77948575604,589.9896370289182 588.0,588.0z" fill="#1b1b1b"/>
+<path d="M588.0,588.0 Q581.0538475772934,587.9689110867545 577.6076951545867,594.0 Q583.3871809106267,592.0103629710818 588.0,588.0z" fill="#1b1b1b"/>
+<circle cx="588.0" cy="588.0" r="3.2" fill="#fff4cc" stroke="#a16207"/>
+<circle cx="456.0" cy="500.0" r="9" fill="#fff4cc" stroke="#a16207" stroke-width="1.6"/>
+<path d="M449.7,493.7 L462.3,506.3 M449.7,506.3 L462.3,493.7" stroke="#a16207" stroke-width="1.3"/>
+<circle cx="664.0" cy="700.0" r="9" fill="#fff4cc" stroke="#a16207" stroke-width="1.6"/>
+<path d="M657.7,693.7 L670.3,706.3 M657.7,706.3 L670.3,693.7" stroke="#a16207" stroke-width="1.3"/>
+<g transform="translate(702.0,570.0) rotate(180.0)"><path d="M0,-7 A7,7 0 0 1 0,7 z" fill="#fff" stroke="#1b1b1b" stroke-width="1.5"/><line x1="7" y1="-3.2" x2="12" y2="-3.2" stroke="#1b1b1b" stroke-width="1.4"/><line x1="7" y1="3.2" x2="12" y2="3.2" stroke="#1b1b1b" stroke-width="1.4"/></g>
+<rect x="679.0" y="591.0" width="22" height="14" rx="2" fill="#fff" stroke="#1b1b1b" stroke-width="1.3"/><text x="690.0" y="601.6" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1b1b1b">TV</text>
+<rect x="677.0" y="619.0" width="26" height="14" rx="2" fill="#fff" stroke="#1b1b1b" stroke-width="1.3"/><text x="690.0" y="629.6" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1b1b1b">LAN</text>
+<g transform="translate(702.0,654.0) rotate(180.0)"><path d="M0,-7 A7,7 0 0 1 0,7 z" fill="#fff" stroke="#1b1b1b" stroke-width="1.5"/><line x1="7" y1="-3.2" x2="12" y2="-3.2" stroke="#1b1b1b" stroke-width="1.4"/><line x1="7" y1="3.2" x2="12" y2="3.2" stroke="#1b1b1b" stroke-width="1.4"/></g>
+<rect x="679.0" y="641.0" width="22" height="14" rx="2" fill="#e0f2fe" stroke="#1b1b1b" stroke-width="1.3"/><text x="690.0" y="651.6" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1b1b1b">AC</text>
+<g transform="translate(460.0,464.5) rotate(90.0)"><path d="M0,-7 A7,7 0 0 1 0,7 z" fill="#fff" stroke="#1b1b1b" stroke-width="1.5"/><line x1="7" y1="-3.2" x2="12" y2="-3.2" stroke="#1b1b1b" stroke-width="1.4"/><line x1="7" y1="3.2" x2="12" y2="3.2" stroke="#1b1b1b" stroke-width="1.4"/></g>
+<g transform="translate(436.0,732.0) rotate(-90.0)"><path d="M0,-7 A7,7 0 0 1 0,7 z" fill="#fff" stroke="#1b1b1b" stroke-width="1.5"/><line x1="7" y1="-3.2" x2="12" y2="-3.2" stroke="#1b1b1b" stroke-width="1.4"/><line x1="7" y1="3.2" x2="12" y2="3.2" stroke="#1b1b1b" stroke-width="1.4"/></g>
+<g transform="translate(702.0,712.0) rotate(180.0)"><path d="M0,-7 A7,7 0 0 1 0,7 z" fill="#fff" stroke="#1b1b1b" stroke-width="1.5"/><line x1="7" y1="-3.2" x2="12" y2="-3.2" stroke="#1b1b1b" stroke-width="1.4"/><line x1="7" y1="3.2" x2="12" y2="3.2" stroke="#1b1b1b" stroke-width="1.4"/></g>
+<circle cx="520.0" cy="792.0" r="9" fill="#fff4cc" stroke="#a16207" stroke-width="1.6"/>
+<path d="M513.7,785.7 L526.3,798.3 M513.7,798.3 L526.3,785.7" stroke="#a16207" stroke-width="1.3"/>
+<g transform="translate(692.0,750.0) rotate(90.0)"><path d="M0,-7 A7,7 0 0 1 0,7 z" fill="#fff" stroke="#1b1b1b" stroke-width="1.5"/><line x1="7" y1="-3.2" x2="12" y2="-3.2" stroke="#1b1b1b" stroke-width="1.4"/><line x1="7" y1="3.2" x2="12" y2="3.2" stroke="#1b1b1b" stroke-width="1.4"/></g>
+</g>
+<text class="t h" x="830.0" y="110.0" font-size="15" font-weight="700">Legend</text><text class="t" x="830.0" y="110.0" font-size="15" font-weight="700">Legend</text>
+<circle cx="846.0" cy="138.0" r="9" fill="#fff4cc" stroke="#a16207" stroke-width="1.6"/>
+<path d="M839.7,131.7 L852.3,144.3 M839.7,144.3 L852.3,131.7" stroke="#a16207" stroke-width="1.3"/>
+<text class="t h" x="870.0" y="142.0" font-size="12">LED ceiling light (9)</text><text class="t" x="870.0" y="142.0" font-size="12">LED ceiling light (9)</text>
+<circle cx="846.0" cy="168.0" r="9" fill="#fff4cc" stroke="#a16207" stroke-width="1.6"/>
+<path d="M839.7,161.7 L852.3,174.3 M839.7,174.3 L852.3,161.7" stroke="#a16207" stroke-width="1.3"/>
+<circle cx="846.0" cy="168.0" r="13" fill="none" stroke="#a16207" stroke-width="1.2" stroke-dasharray="3 2"/>
+<text class="t h" x="870.0" y="172.0" font-size="12">Pendant light (1)</text><text class="t" x="870.0" y="172.0" font-size="12">Pendant light (1)</text>
+<line x1="837.0" y1="198.0" x2="846.0" y2="198.0" stroke="#a16207" stroke-width="1.4"/>
+<circle cx="846.0" cy="198.0" r="6.5" fill="#fff4cc" stroke="#a16207" stroke-width="1.4"/><path d="M841.5,193.5 L850.5,202.5 M841.5,202.5 L850.5,193.5" stroke="#a16207" stroke-width="1.1"/>
+<text class="t h" x="870.0" y="202.0" font-size="12">Wall light (2)</text><text class="t" x="870.0" y="202.0" font-size="12">Wall light (2)</text>
+<circle cx="846.0" cy="228.0" r="15" fill="#fff" stroke="#1b1b1b" stroke-width="1.6"/>
+<path d="M846.0,228.0 Q849.5,222.0 846.0,216.0 Q844.8333333333334,222.0 846.0,228.0z" fill="#1b1b1b"/>
+<path d="M846.0,228.0 Q849.4461524227066,234.03108891324553 856.3923048454133,234.0 Q851.77948575604,229.98963702891817 846.0,228.0z" fill="#1b1b1b"/>
+<path d="M846.0,228.0 Q839.0538475772934,227.96891108675447 835.6076951545867,234.0 Q841.3871809106267,232.01036297108183 846.0,228.0z" fill="#1b1b1b"/>
+<circle cx="846.0" cy="228.0" r="3.2" fill="#fff4cc" stroke="#a16207"/>
+<text class="t h" x="870.0" y="232.0" font-size="12">Ceiling fan with light kit (3)</text><text class="t" x="870.0" y="232.0" font-size="12">Ceiling fan with light kit (3)</text>
+<rect x="838.0" y="250.0" width="16" height="16" fill="#fff" stroke="#1b1b1b" stroke-width="1.4"/><circle cx="846.0" cy="258.0" r="5.5" fill="none" stroke="#1b1b1b"/><path d="M840.5,258.0 L851.5,258.0 M846.0,252.5 L846.0,263.5" stroke="#1b1b1b"/>
+<text class="t h" x="870.0" y="262.0" font-size="12">Exhaust fan (1)</text><text class="t" x="870.0" y="262.0" font-size="12">Exhaust fan (1)</text>
+<g transform="translate(839.0,288.0) rotate(0.0)"><path d="M0,-7 A7,7 0 0 1 0,7 z" fill="#fff" stroke="#1b1b1b" stroke-width="1.5"/><line x1="7" y1="-3.2" x2="12" y2="-3.2" stroke="#1b1b1b" stroke-width="1.4"/><line x1="7" y1="3.2" x2="12" y2="3.2" stroke="#1b1b1b" stroke-width="1.4"/></g>
+<text class="t h" x="870.0" y="292.0" font-size="12">6 A socket (lights, TV, chargers) (17)</text><text class="t" x="870.0" y="292.0" font-size="12">6 A socket (lights, TV, chargers) (17)</text>
+<g transform="translate(839.0,318.0) rotate(0.0)"><path d="M0,-7 A7,7 0 0 1 0,7 z" fill="#1b1b1b" stroke="#1b1b1b" stroke-width="1.5"/><line x1="7" y1="-3.2" x2="12" y2="-3.2" stroke="#1b1b1b" stroke-width="1.4"/><line x1="7" y1="3.2" x2="12" y2="3.2" stroke="#1b1b1b" stroke-width="1.4"/></g>
+<text class="t h" x="870.0" y="322.0" font-size="12">16 A power socket (appliances, geyser) (5)</text><text class="t" x="870.0" y="322.0" font-size="12">16 A power socket (appliances, geyser) (5)</text>
+<rect x="835.0" y="341.0" width="22" height="14" rx="2" fill="#e0f2fe" stroke="#1b1b1b" stroke-width="1.3"/><text x="846.0" y="351.6" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1b1b1b">AC</text>
+<text class="t h" x="870.0" y="352.0" font-size="12">20 A AC point (2)</text><text class="t" x="870.0" y="352.0" font-size="12">20 A AC point (2)</text>
+<rect x="835.0" y="371.0" width="22" height="14" rx="2" fill="#fff" stroke="#1b1b1b" stroke-width="1.3"/><text x="846.0" y="381.6" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1b1b1b">TV</text>
+<text class="t h" x="870.0" y="382.0" font-size="12">TV cable / dish point (1)</text><text class="t" x="870.0" y="382.0" font-size="12">TV cable / dish point (1)</text>
+<rect x="833.0" y="401.0" width="26" height="14" rx="2" fill="#fff" stroke="#1b1b1b" stroke-width="1.3"/><text x="846.0" y="411.6" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1b1b1b">LAN</text>
+<text class="t h" x="870.0" y="412.0" font-size="12">Internet (LAN) point (1)</text><text class="t" x="870.0" y="412.0" font-size="12">Internet (LAN) point (1)</text>
+<rect x="839.0" y="431.0" width="14" height="14" fill="#c2410c" stroke="#1b1b1b" stroke-width="1"/><line x1="843.0" y1="434.5" x2="843.0" y2="441.5" stroke="#fff" stroke-width="1.6"/><line x1="849.0" y1="434.5" x2="849.0" y2="441.5" stroke="#fff" stroke-width="1.6"/>
+<text class="t h" x="870.0" y="442.0" font-size="12">Switch board (7)</text><text class="t" x="870.0" y="442.0" font-size="12">Switch board (7)</text>
+<rect x="832.0" y="460.0" width="28" height="16" fill="#1b1b1b"/><text x="846.0" y="472.0" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">DB</text>
+<text class="t h" x="870.0" y="472.0" font-size="12">Main distribution board (1)</text><text class="t" x="870.0" y="472.0" font-size="12">Main distribution board (1)</text>
+<path d="M830.0,502.0 Q846.0,488.0 862.0,502.0" fill="none" stroke="#c2410c" stroke-width="1.2" stroke-dasharray="4 3"/>
+<text class="t h" x="870.0" y="502.0" font-size="12">Switch to light / fan</text><text class="t" x="870.0" y="502.0" font-size="12">Switch to light / fan</text>
+<text class="t s h" x="830.0" y="534.0" font-size="11.5">Socket heights: 12" low, 30" bedside,</text><text class="t s" x="830.0" y="534.0" font-size="11.5">Socket heights: 12" low, 30" bedside,</text>
+<text class="t s h" x="830.0" y="550.0" font-size="11.5">36" behind TV, 42" kitchen counter,</text><text class="t s" x="830.0" y="550.0" font-size="11.5">36" behind TV, 42" kitchen counter,</text>
+<text class="t s h" x="830.0" y="566.0" font-size="11.5">48" fridge and switch boards,</text><text class="t s" x="830.0" y="566.0" font-size="11.5">48" fridge and switch boards,</text>
+<text class="t s h" x="830.0" y="582.0" font-size="11.5">60" DB, 84" geyser and chimney,</text><text class="t s" x="830.0" y="582.0" font-size="11.5">60" DB, 84" geyser and chimney,</text>
+<text class="t s h" x="830.0" y="598.0" font-size="11.5">102" AC. Separate MCB circuits for</text><text class="t s" x="830.0" y="598.0" font-size="11.5">102" AC. Separate MCB circuits for</text>
+<text class="t s h" x="830.0" y="614.0" font-size="11.5">lights, 6 A sockets, kitchen, AC</text><text class="t s" x="830.0" y="614.0" font-size="11.5">lights, 6 A sockets, kitchen, AC</text>
+<text class="t s h" x="830.0" y="630.0" font-size="11.5">and geyser; RCCB on all sockets.</text><text class="t s" x="830.0" y="630.0" font-size="11.5">and geyser; RCCB on all sockets.</text>
+<text class="t n h" x="120.0" y="16.0" font-size="17">Electrical layout</text><text class="t n" x="120.0" y="16.0" font-size="17">Electrical layout</text>
+<line class="dim" x1="120.0" y1="76.0" x2="408.0" y2="76.0"/>
+<line class="dim" x1="116.0" y1="80.0" x2="124.0" y2="72.0" stroke-width="1.4"/><line class="dim" x1="120.0" y1="70.0" x2="120.0" y2="82.0"/>
+<line class="dim" x1="404.0" y1="80.0" x2="412.0" y2="72.0" stroke-width="1.4"/><line class="dim" x1="408.0" y1="70.0" x2="408.0" y2="82.0"/>
+<text class="t d h" x="264.0" y="71.0" text-anchor="middle">12'-0"</text><text class="t d" x="264.0" y="71.0" text-anchor="middle">12'-0"</text>
+<line class="dim" x1="408.0" y1="76.0" x2="720.0" y2="76.0"/>
+<line class="dim" x1="404.0" y1="80.0" x2="412.0" y2="72.0" stroke-width="1.4"/><line class="dim" x1="408.0" y1="70.0" x2="408.0" y2="82.0"/>
+<line class="dim" x1="716.0" y1="80.0" x2="724.0" y2="72.0" stroke-width="1.4"/><line class="dim" x1="720.0" y1="70.0" x2="720.0" y2="82.0"/>
+<text class="t d h" x="564.0" y="71.0" text-anchor="middle">13'-0"</text><text class="t d" x="564.0" y="71.0" text-anchor="middle">13'-0"</text>
+<line class="dim" x1="120.0" y1="32.0" x2="720.0" y2="32.0"/>
+<line class="dim" x1="116.0" y1="36.0" x2="124.0" y2="28.0" stroke-width="1.4"/><line class="dim" x1="120.0" y1="26.0" x2="120.0" y2="38.0"/>
+<line class="dim" x1="716.0" y1="36.0" x2="724.0" y2="28.0" stroke-width="1.4"/><line class="dim" x1="720.0" y1="26.0" x2="720.0" y2="38.0"/>
+<text class="t d h" x="420.0" y="27.0" text-anchor="middle">25'-0" overall (walls to parapet edge)</text><text class="t d" x="420.0" y="27.0" text-anchor="middle">25'-0" overall (walls to parapet edge)</text>
+<line class="dim" x1="120.0" y1="900.0" x2="156.0" y2="900.0"/>
+<line class="dim" x1="116.0" y1="904.0" x2="124.0" y2="896.0" stroke-width="1.4"/><line class="dim" x1="120.0" y1="894.0" x2="120.0" y2="906.0"/>
+<line class="dim" x1="152.0" y1="904.0" x2="160.0" y2="896.0" stroke-width="1.4"/><line class="dim" x1="156.0" y1="894.0" x2="156.0" y2="906.0"/>
+<text class="t d h" x="138.0" y="895.0" text-anchor="middle">1'-6"</text><text class="t d" x="138.0" y="895.0" text-anchor="middle">1'-6"</text>
+<line class="dim" x1="156.0" y1="900.0" x2="696.0" y2="900.0"/>
+<line class="dim" x1="152.0" y1="904.0" x2="160.0" y2="896.0" stroke-width="1.4"/><line class="dim" x1="156.0" y1="894.0" x2="156.0" y2="906.0"/>
+<line class="dim" x1="692.0" y1="904.0" x2="700.0" y2="896.0" stroke-width="1.4"/><line class="dim" x1="696.0" y1="894.0" x2="696.0" y2="906.0"/>
+<text class="t d h" x="426.0" y="895.0" text-anchor="middle">22'-6" gray slab (fixed)</text><text class="t d" x="426.0" y="895.0" text-anchor="middle">22'-6" gray slab (fixed)</text>
+<line class="dim" x1="696.0" y1="900.0" x2="720.0" y2="900.0"/>
+<line class="dim" x1="692.0" y1="904.0" x2="700.0" y2="896.0" stroke-width="1.4"/><line class="dim" x1="696.0" y1="894.0" x2="696.0" y2="906.0"/>
+<line class="dim" x1="716.0" y1="904.0" x2="724.0" y2="896.0" stroke-width="1.4"/><line class="dim" x1="720.0" y1="894.0" x2="720.0" y2="906.0"/>
+<text class="t d h" x="708.0" y="895.0" text-anchor="middle">1'-0"</text><text class="t d" x="708.0" y="895.0" text-anchor="middle">1'-0"</text>
+<line class="dim" x1="120.0" y1="944.0" x2="202.0" y2="944.0"/>
+<line class="dim" x1="116.0" y1="948.0" x2="124.0" y2="940.0" stroke-width="1.4"/><line class="dim" x1="120.0" y1="938.0" x2="120.0" y2="950.0"/>
+<line class="dim" x1="198.0" y1="948.0" x2="206.0" y2="940.0" stroke-width="1.4"/><line class="dim" x1="202.0" y1="938.0" x2="202.0" y2="950.0"/>
+<text class="t d h" x="161.0" y="939.0" text-anchor="middle">3'-5"</text><text class="t d" x="161.0" y="939.0" text-anchor="middle">3'-5"</text>
+<line class="dim" x1="202.0" y1="944.0" x2="394.0" y2="944.0"/>
+<line class="dim" x1="198.0" y1="948.0" x2="206.0" y2="940.0" stroke-width="1.4"/><line class="dim" x1="202.0" y1="938.0" x2="202.0" y2="950.0"/>
+<line class="dim" x1="390.0" y1="948.0" x2="398.0" y2="940.0" stroke-width="1.4"/><line class="dim" x1="394.0" y1="938.0" x2="394.0" y2="950.0"/>
+<text class="t d h" x="298.0" y="939.0" text-anchor="middle">8'-0" stairs</text><text class="t d" x="298.0" y="939.0" text-anchor="middle">8'-0" stairs</text>
+<line class="dim" x1="394.0" y1="944.0" x2="720.0" y2="944.0"/>
+<line class="dim" x1="390.0" y1="948.0" x2="398.0" y2="940.0" stroke-width="1.4"/><line class="dim" x1="394.0" y1="938.0" x2="394.0" y2="950.0"/>
+<line class="dim" x1="716.0" y1="948.0" x2="724.0" y2="940.0" stroke-width="1.4"/><line class="dim" x1="720.0" y1="938.0" x2="720.0" y2="950.0"/>
+<text class="t d h" x="557.0" y="939.0" text-anchor="middle">13'-7"</text><text class="t d" x="557.0" y="939.0" text-anchor="middle">13'-7"</text>
+<line class="dim" x1="92.0" y1="100.0" x2="92.0" y2="172.0"/>
+<line class="dim" x1="88.0" y1="104.0" x2="96.0" y2="96.0" stroke-width="1.4"/><line class="dim" x1="86.0" y1="100.0" x2="98.0" y2="100.0"/>
+<line class="dim" x1="88.0" y1="176.0" x2="96.0" y2="168.0" stroke-width="1.4"/><line class="dim" x1="86.0" y1="172.0" x2="98.0" y2="172.0"/>
+<text class="t d h" x="87.0" y="136.0" text-anchor="middle" transform="rotate(-90 87.0 136.0)">3'-0"</text><text class="t d" x="87.0" y="136.0" text-anchor="middle" transform="rotate(-90 87.0 136.0)">3'-0"</text>
+<line class="dim" x1="92.0" y1="172.0" x2="92.0" y2="352.0"/>
+<line class="dim" x1="88.0" y1="176.0" x2="96.0" y2="168.0" stroke-width="1.4"/><line class="dim" x1="86.0" y1="172.0" x2="98.0" y2="172.0"/>
+<line class="dim" x1="88.0" y1="356.0" x2="96.0" y2="348.0" stroke-width="1.4"/><line class="dim" x1="86.0" y1="352.0" x2="98.0" y2="352.0"/>
+<text class="t d h" x="87.0" y="262.0" text-anchor="middle" transform="rotate(-90 87.0 262.0)">7'-6"</text><text class="t d" x="87.0" y="262.0" text-anchor="middle" transform="rotate(-90 87.0 262.0)">7'-6"</text>
+<line class="dim" x1="92.0" y1="352.0" x2="92.0" y2="540.0"/>
+<line class="dim" x1="88.0" y1="356.0" x2="96.0" y2="348.0" stroke-width="1.4"/><line class="dim" x1="86.0" y1="352.0" x2="98.0" y2="352.0"/>
+<line class="dim" x1="88.0" y1="544.0" x2="96.0" y2="536.0" stroke-width="1.4"/><line class="dim" x1="86.0" y1="540.0" x2="98.0" y2="540.0"/>
+<text class="t d h" x="87.0" y="446.0" text-anchor="middle" transform="rotate(-90 87.0 446.0)">7'-10"</text><text class="t d" x="87.0" y="446.0" text-anchor="middle" transform="rotate(-90 87.0 446.0)">7'-10"</text>
+<line class="dim" x1="92.0" y1="540.0" x2="92.0" y2="606.0"/>
+<line class="dim" x1="88.0" y1="544.0" x2="96.0" y2="536.0" stroke-width="1.4"/><line class="dim" x1="86.0" y1="540.0" x2="98.0" y2="540.0"/>
+<line class="dim" x1="88.0" y1="610.0" x2="96.0" y2="602.0" stroke-width="1.4"/><line class="dim" x1="86.0" y1="606.0" x2="98.0" y2="606.0"/>
+<text class="t d h" x="87.0" y="573.0" text-anchor="middle" transform="rotate(-90 87.0 573.0)">2'-9"</text><text class="t d" x="87.0" y="573.0" text-anchor="middle" transform="rotate(-90 87.0 573.0)">2'-9"</text>
+<line class="dim" x1="92.0" y1="606.0" x2="92.0" y2="678.0"/>
+<line class="dim" x1="88.0" y1="610.0" x2="96.0" y2="602.0" stroke-width="1.4"/><line class="dim" x1="86.0" y1="606.0" x2="98.0" y2="606.0"/>
+<line class="dim" x1="88.0" y1="682.0" x2="96.0" y2="674.0" stroke-width="1.4"/><line class="dim" x1="86.0" y1="678.0" x2="98.0" y2="678.0"/>
+<text class="t d h" x="87.0" y="642.0" text-anchor="middle" transform="rotate(-90 87.0 642.0)">3'-0"</text><text class="t d" x="87.0" y="642.0" text-anchor="middle" transform="rotate(-90 87.0 642.0)">3'-0"</text>
+<line class="dim" x1="92.0" y1="678.0" x2="92.0" y2="750.0"/>
+<line class="dim" x1="88.0" y1="682.0" x2="96.0" y2="674.0" stroke-width="1.4"/><line class="dim" x1="86.0" y1="678.0" x2="98.0" y2="678.0"/>
+<line class="dim" x1="88.0" y1="754.0" x2="96.0" y2="746.0" stroke-width="1.4"/><line class="dim" x1="86.0" y1="750.0" x2="98.0" y2="750.0"/>
+<text class="t d h" x="87.0" y="714.0" text-anchor="middle" transform="rotate(-90 87.0 714.0)">3'-0"</text><text class="t d" x="87.0" y="714.0" text-anchor="middle" transform="rotate(-90 87.0 714.0)">3'-0"</text>
+<line class="dim" x1="92.0" y1="750.0" x2="92.0" y2="846.0"/>
+<line class="dim" x1="88.0" y1="754.0" x2="96.0" y2="746.0" stroke-width="1.4"/><line class="dim" x1="86.0" y1="750.0" x2="98.0" y2="750.0"/>
+<line class="dim" x1="88.0" y1="850.0" x2="96.0" y2="842.0" stroke-width="1.4"/><line class="dim" x1="86.0" y1="846.0" x2="98.0" y2="846.0"/>
+<text class="t d h" x="87.0" y="798.0" text-anchor="middle" transform="rotate(-90 87.0 798.0)">4'-0"</text><text class="t d" x="87.0" y="798.0" text-anchor="middle" transform="rotate(-90 87.0 798.0)">4'-0"</text>
+<line class="dim" x1="40.0" y1="160.0" x2="40.0" y2="750.0"/>
+<line class="dim" x1="36.0" y1="164.0" x2="44.0" y2="156.0" stroke-width="1.4"/><line class="dim" x1="34.0" y1="160.0" x2="46.0" y2="160.0"/>
+<line class="dim" x1="36.0" y1="754.0" x2="44.0" y2="746.0" stroke-width="1.4"/><line class="dim" x1="34.0" y1="750.0" x2="46.0" y2="750.0"/>
+<text class="t d h" x="35.0" y="455.0" text-anchor="middle" transform="rotate(-90 35.0 455.0)">24'-7" gray slab depth (fixed)</text><text class="t d" x="35.0" y="455.0" text-anchor="middle" transform="rotate(-90 35.0 455.0)">24'-7" gray slab depth (fixed)</text>
+<line class="dim" x1="772.0" y1="100.0" x2="772.0" y2="460.0"/>
+<line class="dim" x1="768.0" y1="104.0" x2="776.0" y2="96.0" stroke-width="1.4"/><line class="dim" x1="766.0" y1="100.0" x2="778.0" y2="100.0"/>
+<line class="dim" x1="768.0" y1="464.0" x2="776.0" y2="456.0" stroke-width="1.4"/><line class="dim" x1="766.0" y1="460.0" x2="778.0" y2="460.0"/>
+<text class="t d h" x="767.0" y="280.0" text-anchor="middle" transform="rotate(-90 767.0 280.0)">15'-0"</text><text class="t d" x="767.0" y="280.0" text-anchor="middle" transform="rotate(-90 767.0 280.0)">15'-0"</text>
+<line class="dim" x1="772.0" y1="460.0" x2="772.0" y2="750.0"/>
+<line class="dim" x1="768.0" y1="464.0" x2="776.0" y2="456.0" stroke-width="1.4"/><line class="dim" x1="766.0" y1="460.0" x2="778.0" y2="460.0"/>
+<line class="dim" x1="768.0" y1="754.0" x2="776.0" y2="746.0" stroke-width="1.4"/><line class="dim" x1="766.0" y1="750.0" x2="778.0" y2="750.0"/>
+<text class="t d h" x="767.0" y="605.0" text-anchor="middle" transform="rotate(-90 767.0 605.0)">12'-1"</text><text class="t d" x="767.0" y="605.0" text-anchor="middle" transform="rotate(-90 767.0 605.0)">12'-1"</text>
+<line class="dim" x1="772.0" y1="750.0" x2="772.0" y2="846.0"/>
+<line class="dim" x1="768.0" y1="754.0" x2="776.0" y2="746.0" stroke-width="1.4"/><line class="dim" x1="766.0" y1="750.0" x2="778.0" y2="750.0"/>
+<line class="dim" x1="768.0" y1="850.0" x2="776.0" y2="842.0" stroke-width="1.4"/><line class="dim" x1="766.0" y1="846.0" x2="778.0" y2="846.0"/>
+<text class="t d h" x="767.0" y="798.0" text-anchor="middle" transform="rotate(-90 767.0 798.0)">4'-0"</text><text class="t d" x="767.0" y="798.0" text-anchor="middle" transform="rotate(-90 767.0 798.0)">4'-0"</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTozNzYyNmZmOS02NzRhLTQ1N2UtOGZkMy01Y2M5NmI4NTBjNmYAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaA+Lt1O9OSCzeLXxEjAtg9AAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDphNTNkNjY1My01NTdkLTQ4ZDUtYmI0MC02NThlY2UwZDFkMTZscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNokbSPQQeTXxl8ma2ZxY9DTQAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggyA8abUYLFhcEMd5ewCEVoKR8qDd0EQAs2z+AHZfpC3CkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaOk2nyyiOJ8aqMqmtnxIHhwAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYICdnbkrticthbVruaAyMKcpmYQv4bmoY84PIg2U+nv0aZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GcW8Zmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjM3NjI2ZmY5LTY3NGEtNDU3ZS04ZmQzLTVjYzk2Yjg1MGM2Zi9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjRjMGViZjljLTFjZjUtNDZjYi1iYjk5LTg5Y2RlMDYzOWYxZHJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCDIDxptRgsWFwQx3l7AIRWgpHyoN3QRACzbP4Adl+kLcKJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggNJibLpOxC9FrjopMFUG0lbEO6R+Dd9NyCkfZChAx4euiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggYnJ/LIJ1T5b/8Oup6L405BGxabQX3EmoZ3fi3tpzOz10Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQIvOAQd7h5WI9ZDMl121vzNwh72bwz7UcnOb4HdjGposgmOR9fHKTL7syNxZbEegO0MHEi5g6UaUzxMvc3csO9I=</c2pa:manifest></metadata></svg>
+<h2 style="font-size:22px">Electrical points by room</h2>
+<div style="overflow-x:auto"><table class="etab"><thead><tr><th>Room</th><th class="num">Lights</th><th class="num">Fans</th><th class="num">6 A</th><th class="num">16 A</th><th class="num">AC</th><th class="num">TV / LAN</th><th class="num">Switch boards</th><th>Dedicated points</th></tr></thead><tbody><tr><td>Kitchen</td><td class="num">1</td><td class="num">1</td><td class="num">3</td><td class="num">4</td><td class="num">–</td><td class="num">–</td><td class="num">1</td><td>counter, water purifier, microwave, induction / hob, chimney, washing machine, fridge</td></tr><tr><td>Kitchen utility</td><td class="num">1</td><td class="num">–</td><td class="num">1</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td>utility</td></tr><tr><td>Dining</td><td class="num">1</td><td class="num">–</td><td class="num">2</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">1</td><td>Main DB (MCBs + RCCB)</td></tr><tr><td>Stair lobby</td><td class="num">1</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td></td></tr><tr><td>Stair up</td><td class="num">1</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td></td></tr><tr><td>Bath + WC</td><td class="num">2</td><td class="num">1</td><td class="num">1</td><td class="num">1</td><td class="num">–</td><td class="num">–</td><td class="num">1</td><td>mirror light, shaver / dryer, geyser</td></tr><tr><td>Bedroom</td><td class="num">2</td><td class="num">1</td><td class="num">4</td><td class="num">–</td><td class="num">1</td><td class="num">–</td><td class="num">2</td><td>bedside, AC 1.5 ton, dresser / study</td></tr><tr><td>Sitting area</td><td class="num">2</td><td class="num">1</td><td class="num">5</td><td class="num">–</td><td class="num">1</td><td class="num">2</td><td class="num">2</td><td>TV, TV cable / dish, internet (LAN), set-top box / sound bar, AC 1.5 ton, floor lamp</td></tr><tr><td>Balcony</td><td class="num">1</td><td class="num">–</td><td class="num">1</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td>weatherproof</td></tr><tr class="tot"><td>Total</td><td class="num">12</td><td class="num">4</td><td class="num">17</td><td class="num">5</td><td class="num">2</td><td class="num">2</td><td class="num">7</td><td></td></tr></tbody></table></div>
 </div></section>
 <button id="showUi" aria-label="Show controls">Show controls</button>
 <div class="panel" id="panel">
@@ -322,7 +702,7 @@ html[lang=ne] body,html[lang=ne] button{font-family:'Noto Sans Devanagari',Inter
 <p class="hint">Drag to orbit, scroll or pinch to zoom, right-drag to pan. Press H to hide or show the controls.</p>
 </div>
 </div>
-<script type="application/json" id="data">{"units": "inches", "origin": "outer top-left of enclosed shell (left parapet edge at gray top edge); x right, y down", "wall_thickness": {"external": 9, "internal": 4.5}, "floor_to_floor_hint_in": 120, "shell": [0, 0, 300, 295], "fixed": {"gray_slab": [18, 0, 288, 295], "stair_from_ground": [41, 223, 137, 259], "stair_to_second": [41, 259, 137, 295], "bath_zone_rev_d": [[0, 190, 41, 295], [0, 295, 95, 343]]}, "rooms": [{"id": "kitchen", "name": "Kitchen (open)", "kind": "kitchen", "rects": [[0, 6, 144, 96]]}, {"id": "dining", "name": "Dining", "kind": "living", "rects": [[0, 96, 144, 190]]}, {"id": "bedroom", "name": "Bedroom", "kind": "bed", "rects": [[144, -30, 300, 150]]}, {"id": "living", "name": "Sitting area", "kind": "living", "rects": [[144, 150, 300, 295]]}, {"id": "lobby", "name": "Stair lobby", "kind": "living", "rects": [[41, 190, 144, 223]]}, {"id": "bath", "name": "Bath + WC", "kind": "wet", "rects": [[0, 190, 41, 295], [0, 295, 95, 343]]}, {"id": "stair_dn", "name": "Stair from ground (fixed)", "kind": "stair_dn", "rects": [[41, 223, 137, 259]]}, {"id": "stair_up", "name": "Stair up (fixed)", "kind": "stair_up", "rects": [[41, 259, 137, 295]]}, {"id": "utility", "name": "Kitchen utility (grill)", "kind": "utility", "rects": [[0, -30, 144, 6]], "outdoor": true}, {"id": "balcony", "name": "Balcony (artificial turf)", "kind": "turf", "rects": [[95, 295, 300, 343]], "outdoor": true}], "walls": [[0, 10.5, 144, 10.5, 9, "external"], [144, -25.5, 300, -25.5, 9, "external"], [295.5, -30, 295.5, 295, 9, "external"], [41, 290.5, 300, 290.5, 9, "external"], [0, 338.5, 95, 338.5, 9, "external"], [4.5, 6, 4.5, 343, 9, "external"], [144, -30, 144, 150, 4.5, "internal"], [144, 150, 300, 150, 4.5, "internal"], [0, 190, 41, 190, 4.5, "internal"], [41, 190, 41, 290.5, 4.5, "internal"], [95, 290.5, 95, 343, 4.5, "internal"]], "services": [{"type": "drain", "label": "washer drain to bath", "pts": [[12, 96], [12, 192]]}], "railings": [[43.25, 223, 137, 223], [43.25, 259, 137, 259]], "openings": [{"type": "door", "room": "bedroom", "axis": "h", "at": 150, "from": 152, "to": 185, "swing": -1}, {"type": "door", "room": "bath", "axis": "v", "at": 41, "from": 192.25, "to": 220.25, "swing": -1}, {"type": "door", "room": "kitchen", "axis": "h", "at": 10.5, "from": 108, "to": 138, "swing": 1, "hinge": "end"}, {"type": "window", "axis": "h", "at": -25.5, "from": 168, "to": 276, "sill": 12, "head": 120}, {"type": "slider", "room": "living", "axis": "h", "at": 290.5, "from": 180, "to": 276}, {"type": "window", "axis": "h", "at": 10.5, "from": 30, "to": 84}, {"type": "window", "axis": "v", "at": 4.5, "from": 116, "to": 164}, {"type": "window", "axis": "v", "at": 295.5, "from": 54, "to": 112}, {"type": "window", "axis": "h", "at": 338.5, "from": 20, "to": 44}], "furniture": [{"id": "counter_top", "label": "", "shape": "rect", "r": [9, 15, 100, 39], "cls": "counter"}, {"id": "counter_left", "label": "", "shape": "rect", "r": [9, 39, 33, 96], "cls": "counter"}, {"id": "sink", "label": "sink", "shape": "rect", "r": [48, 18, 74, 36], "cls": "fix"}, {"id": "hob", "label": "hob", "shape": "rect", "r": [12, 44, 30, 68], "cls": "fix"}, {"id": "washer", "label": "WM", "shape": "rect", "r": [9, 72, 33, 96], "cls": "fix"}, {"id": "fridge", "label": "fridge", "shape": "rect", "r": [112, 68, 139, 96], "cls": "fur"}, {"id": "table", "label": "", "shape": "rect", "r": [42, 124, 102, 154], "cls": "fur"}, {"id": "chairs", "label": "", "shape": "chairs", "r": [42, 124, 102, 154], "cls": "fur"}, {"id": "bed", "label": "queen bed", "shape": "rect", "r": [146.25, 15, 224, 75], "cls": "fur"}, {"id": "bedside1", "label": "", "shape": "rect", "r": [146.25, -3, 164, 13], "cls": "fur"}, {"id": "bedside2", "label": "", "shape": "rect", "r": [146.25, 77, 164, 93], "cls": "fur"}, {"id": "wardrobe", "label": "wardrobe", "shape": "rect", "r": [196, 124, 291, 147.75], "cls": "fur"}, {"id": "sofa3", "label": "3-seat sofa", "shape": "rect", "r": [184, 180, 214, 258], "cls": "fur"}, {"id": "sofa2", "label": "2-seat sofa", "shape": "rect", "r": [216, 155, 272, 186], "cls": "fur"}, {"id": "coffee", "label": "", "shape": "rect", "r": [226, 198, 252, 238], "cls": "fur"}, {"id": "tv", "label": "65\" TV", "shape": "rect", "r": [277, 183, 291, 255], "cls": "fur"}, {"id": "wc", "label": "WC", "shape": "wc", "r": [9, 304, 37, 324], "cls": "fix"}, {"id": "basin", "label": "basin", "shape": "rect", "r": [9, 232, 25, 256], "cls": "fix", "wall": "left"}, {"id": "shower", "label": "shower", "shape": "shower", "r": [52, 297.25, 90.75, 334], "cls": "fix", "glass": "left"}]}</script>
+<script type="application/json" id="data">{"units": "inches", "origin": "outer top-left of enclosed shell (left parapet edge at gray top edge); x right, y down", "wall_thickness": {"external": 9, "internal": 4.5}, "floor_to_floor_hint_in": 120, "shell": [0, 0, 300, 295], "fixed": {"gray_slab": [18, 0, 288, 295], "stair_from_ground": [41, 223, 137, 259], "stair_to_second": [41, 259, 137, 295], "bath_zone_rev_d": [[0, 190, 41, 295], [0, 295, 95, 343]]}, "rooms": [{"id": "kitchen", "name": "Kitchen (open)", "kind": "kitchen", "rects": [[0, 6, 144, 96]]}, {"id": "dining", "name": "Dining", "kind": "living", "rects": [[0, 96, 144, 190]]}, {"id": "bedroom", "name": "Bedroom", "kind": "bed", "rects": [[144, -30, 300, 150]]}, {"id": "living", "name": "Sitting area", "kind": "living", "rects": [[144, 150, 300, 295]]}, {"id": "lobby", "name": "Stair lobby", "kind": "living", "rects": [[41, 190, 144, 223]]}, {"id": "bath", "name": "Bath + WC", "kind": "wet", "rects": [[0, 190, 41, 295], [0, 295, 95, 343]]}, {"id": "stair_dn", "name": "Stair from ground (fixed)", "kind": "stair_dn", "rects": [[41, 223, 137, 259]]}, {"id": "stair_up", "name": "Stair up (fixed)", "kind": "stair_up", "rects": [[41, 259, 137, 295]]}, {"id": "utility", "name": "Kitchen utility (grill)", "kind": "utility", "rects": [[0, -30, 144, 6]], "outdoor": true}, {"id": "balcony", "name": "Balcony (artificial turf)", "kind": "turf", "rects": [[95, 295, 300, 343]], "outdoor": true}], "walls": [[0, 10.5, 144, 10.5, 9, "external"], [144, -25.5, 300, -25.5, 9, "external"], [295.5, -30, 295.5, 295, 9, "external"], [41, 290.5, 300, 290.5, 9, "external"], [0, 338.5, 95, 338.5, 9, "external"], [4.5, 6, 4.5, 343, 9, "external"], [144, -30, 144, 150, 4.5, "internal"], [144, 150, 300, 150, 4.5, "internal"], [0, 190, 41, 190, 4.5, "internal"], [41, 190, 41, 290.5, 4.5, "internal"], [95, 290.5, 95, 343, 4.5, "internal"]], "services": [{"type": "drain", "label": "washer drain to bath", "pts": [[12, 96], [12, 192]]}], "railings": [[43.25, 223, 137, 223], [43.25, 259, 137, 259]], "openings": [{"type": "door", "room": "bedroom", "axis": "h", "at": 150, "from": 152, "to": 185, "swing": -1}, {"type": "door", "room": "bath", "axis": "v", "at": 41, "from": 192.25, "to": 220.25, "swing": -1}, {"type": "door", "room": "kitchen", "axis": "h", "at": 10.5, "from": 108, "to": 138, "swing": 1, "hinge": "end"}, {"type": "window", "axis": "h", "at": -25.5, "from": 168, "to": 276, "sill": 12, "head": 120}, {"type": "slider", "room": "living", "axis": "h", "at": 290.5, "from": 180, "to": 276}, {"type": "window", "axis": "h", "at": 10.5, "from": 30, "to": 84}, {"type": "window", "axis": "v", "at": 4.5, "from": 132, "to": 180}, {"type": "window", "axis": "v", "at": 295.5, "from": 54, "to": 112}, {"type": "window", "axis": "h", "at": 338.5, "from": 20, "to": 44}], "furniture": [{"id": "counter_top", "label": "", "shape": "rect", "r": [9, 15, 100, 39], "cls": "counter"}, {"id": "counter_left", "label": "", "shape": "rect", "r": [9, 39, 33, 96], "cls": "counter"}, {"id": "sink", "label": "sink", "shape": "rect", "r": [48, 18, 74, 36], "cls": "fix"}, {"id": "hob", "label": "hob", "shape": "rect", "r": [12, 44, 30, 68], "cls": "fix"}, {"id": "washer", "label": "WM", "shape": "rect", "r": [9, 72, 33, 96], "cls": "fix"}, {"id": "swing", "label": "egg swing", "shape": "circle", "r": [102, 298, 144, 340], "cls": "fur"}, {"id": "bistro", "label": "", "shape": "bistro", "r": [220, 306, 240, 326], "cls": "fur"}, {"id": "fridge", "label": "fridge", "shape": "rect", "r": [9, 97, 37, 124], "cls": "fur"}, {"id": "table", "label": "", "shape": "rect", "r": [50, 138, 110, 168], "cls": "fur"}, {"id": "chairs", "label": "", "shape": "chairs", "r": [50, 138, 110, 168], "cls": "fur"}, {"id": "bed", "label": "queen bed", "shape": "rect", "r": [146.25, 15, 224, 75], "cls": "fur"}, {"id": "bedside1", "label": "", "shape": "rect", "r": [146.25, -3, 164, 13], "cls": "fur"}, {"id": "bedside2", "label": "", "shape": "rect", "r": [146.25, 77, 164, 93], "cls": "fur"}, {"id": "wardrobe", "label": "wardrobe", "shape": "rect", "r": [196, 124, 291, 147.75], "cls": "fur"}, {"id": "sofa3", "label": "3-seat sofa", "shape": "rect", "r": [184, 180, 214, 258], "cls": "fur"}, {"id": "sofa2", "label": "2-seat sofa", "shape": "rect", "r": [216, 155, 272, 186], "cls": "fur"}, {"id": "coffee", "label": "", "shape": "rect", "r": [226, 198, 252, 238], "cls": "fur"}, {"id": "tv", "label": "65\" TV", "shape": "rect", "r": [277, 183, 291, 255], "cls": "fur"}, {"id": "wc", "label": "WC", "shape": "wc", "r": [9, 304, 37, 324], "cls": "fix"}, {"id": "basin", "label": "basin", "shape": "rect", "r": [9, 232, 25, 256], "cls": "fix", "wall": "left"}, {"id": "shower", "label": "shower", "shape": "shower", "r": [52, 297.25, 90.75, 334], "cls": "fix", "glass": "left"}], "electrical": [{"t": "sb", "x": 141.75, "y": 24, "n": [-1, 0], "z": 48, "room": "kitchen", "id": "SB-K", "note": "kitchen lights, fan, utility light"}, {"t": "s6", "x": 20, "y": 15, "n": [0, 1], "z": 42, "room": "kitchen", "note": "counter"}, {"t": "s6", "x": 40, "y": 15, "n": [0, 1], "z": 60, "room": "kitchen", "note": "water purifier"}, {"t": "s16", "x": 100, "y": 15, "n": [0, 1], "z": 42, "room": "kitchen", "note": "microwave"}, {"t": "s16", "x": 9, "y": 36, "n": [1, 0], "z": 42, "room": "kitchen", "note": "induction / hob"}, {"t": "s6", "x": 9, "y": 56, "n": [1, 0], "z": 84, "room": "kitchen", "note": "chimney"}, {"t": "s16", "x": 9, "y": 84, "n": [1, 0], "z": 42, "room": "kitchen", "note": "washing machine"}, {"t": "s16", "x": 9, "y": 110, "n": [1, 0], "z": 60, "room": "kitchen", "note": "fridge"}, {"t": "fan", "x": 82, "y": 56, "room": "kitchen", "sb": "SB-K", "size": 36}, {"t": "light", "x": 122, "y": 40, "room": "kitchen", "sb": "SB-K"}, {"t": "light", "x": 72, "y": -12, "room": "utility", "sb": "SB-K"}, {"t": "s6", "x": 124, "y": 6, "n": [0, -1], "z": 42, "room": "utility", "note": "utility"}, {"t": "sb", "x": 141.75, "y": 104, "n": [-1, 0], "z": 48, "room": "dining", "id": "SB-D", "note": "dining pendant, lobby and stair lights (2-way)"}, {"t": "db", "x": 12, "y": 187.75, "n": [0, -1], "z": 60, "room": "dining", "note": "main distribution board with MCBs and RCCB"}, {"t": "pendant", "x": 80, "y": 153, "room": "dining", "sb": "SB-D"}, {"t": "s6", "x": 9, "y": 184, "n": [1, 0], "z": 12, "room": "dining"}, {"t": "s6", "x": 141.75, "y": 140, "n": [-1, 0], "z": 12, "room": "dining"}, {"t": "light", "x": 110, "y": 205, "room": "lobby", "sb": "SB-D"}, {"t": "wlight", "x": 43.25, "y": 277, "n": [1, 0], "z": 84, "room": "stair_up", "sb": "SB-D"}, {"t": "sb", "x": 30, "y": 187.75, "n": [0, -1], "z": 48, "room": "bath", "id": "SB-W", "note": "bath light, mirror light, exhaust, geyser (outside the bath)"}, {"t": "light", "x": 22, "y": 214, "room": "bath", "sb": "SB-W"}, {"t": "wlight", "x": 9, "y": 244, "n": [1, 0], "z": 72, "room": "bath", "sb": "SB-W", "note": "mirror light"}, {"t": "exhaust", "x": 32, "y": 334, "n": [0, -1], "z": 96, "room": "bath", "sb": "SB-W"}, {"t": "s6", "x": 9, "y": 264, "n": [1, 0], "z": 48, "room": "bath", "note": "shaver / dryer"}, {"t": "s16", "x": 80, "y": 334, "n": [0, -1], "z": 84, "room": "bath", "sb": "SB-W", "note": "geyser"}, {"t": "sb", "x": 194, "y": 147.75, "n": [0, -1], "z": 48, "room": "bedroom", "id": "SB-B", "note": "bedroom lights, fan"}, {"t": "sb", "x": 146.25, "y": -6, "n": [1, 0], "z": 30, "room": "bedroom", "id": "SB-B2", "note": "bedside 2-way: light and fan"}, {"t": "s6", "x": 146.25, "y": 5, "n": [1, 0], "z": 30, "room": "bedroom", "note": "bedside"}, {"t": "s6", "x": 146.25, "y": 85, "n": [1, 0], "z": 30, "room": "bedroom", "note": "bedside"}, {"t": "ac", "x": 146.25, "y": 70, "n": [1, 0], "z": 102, "room": "bedroom", "note": "AC 1.5 ton"}, {"t": "s6", "x": 291, "y": 20, "n": [-1, 0], "z": 12, "room": "bedroom", "note": "dresser / study"}, {"t": "s6", "x": 291, "y": 130, "n": [-1, 0], "z": 12, "room": "bedroom"}, {"t": "fan", "x": 232, "y": 70, "room": "bedroom", "sb": "SB-B", "size": 48}, {"t": "light", "x": 190, "y": 100, "room": "bedroom", "sb": "SB-B"}, {"t": "light", "x": 272, "y": 20, "room": "bedroom", "sb": "SB-B"}, {"t": "sb", "x": 205, "y": 152.25, "n": [0, 1], "z": 48, "room": "living", "id": "SB-L", "note": "living lights, fan"}, {"t": "sb", "x": 172, "y": 286, "n": [0, -1], "z": 48, "room": "living", "id": "SB-P", "note": "balcony light, outdoor socket"}, {"t": "fan", "x": 234, "y": 214, "room": "living", "sb": "SB-L", "size": 52}, {"t": "light", "x": 168, "y": 170, "room": "living", "sb": "SB-L"}, {"t": "light", "x": 272, "y": 270, "room": "living", "sb": "SB-L"}, {"t": "s6", "x": 291, "y": 205, "n": [-1, 0], "z": 36, "room": "living", "note": "TV"}, {"t": "tv", "x": 291, "y": 219, "n": [-1, 0], "z": 36, "room": "living", "note": "TV cable / dish"}, {"t": "data", "x": 291, "y": 233, "n": [-1, 0], "z": 36, "room": "living", "note": "internet (LAN)"}, {"t": "s6", "x": 291, "y": 247, "n": [-1, 0], "z": 36, "room": "living", "note": "set-top box / sound bar"}, {"t": "ac", "x": 291, "y": 244, "n": [-1, 0], "z": 102, "room": "living", "note": "AC 1.5 ton"}, {"t": "s6", "x": 170, "y": 152.25, "n": [0, 1], "z": 12, "room": "living", "note": "floor lamp"}, {"t": "s6", "x": 158, "y": 286, "n": [0, -1], "z": 12, "room": "living"}, {"t": "s6", "x": 291, "y": 276, "n": [-1, 0], "z": 12, "room": "living"}, {"t": "light", "x": 200, "y": 316, "room": "balcony", "sb": "SB-P"}, {"t": "s6", "x": 286, "y": 295, "n": [0, 1], "z": 18, "room": "balcony", "note": "weatherproof", "sb": "SB-P"}]}</script>
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -440,7 +820,10 @@ P.walls.forEach(wallPieces);
 const par = (x1, y1, x2, y2) => box(x1, y1, x2, y2, 0, 36, mat.wall, grp.walls, true);
 // balcony: wrought iron grill instead of a parapet wall
 { const iron = M('#1d1d1f', {roughness: .5, metalness: .6}); mat.iron = iron;
-  const runs = [[97.25, 340, 300, 340], [297, 295, 297, 340]];
+  // the grill stands 1 ft out from the slab edge (front and side) on a steel planter tray; the concrete is unchanged
+  const runs = [[95, 355, 312, 355], [312, 295, 312, 355], [95, 343, 95, 355], [300, 295, 312, 295]];
+  box(95, 343, 312, 355, -1.5, 0, iron, grp.walls); box(300, 295, 312, 343, -1.5, 0, iron, grp.walls);
+  box(95, 354.2, 312, 355.8, 0, 3, iron, grp.walls); box(311.2, 295, 312.8, 355, 0, 3, iron, grp.walls);
   for (const [x1, y1, x2, y2] of runs) {
     for (const z of [2, 34, 36]) box(x1 - .8, y1 - .8, x2 + .8, y2 + .8, z - 1, z + .6, iron, grp.walls);
     const len = Math.hypot(x2 - x1, y2 - y1), n = Math.round(len / 4.5);
@@ -472,6 +855,15 @@ box(-3, -33, 303, -30, WH, WH + 9, mat.roof, grp.roof); box(-3, 343, 303, 346, W
 box(-3, -30, 0, 343, WH, WH + 9, mat.roof, grp.roof); box(300, -30, 303, 343, WH, WH + 9, mat.roof, grp.roof);
 // basic furniture
 const FU = Object.fromEntries(P.furniture.map(f => [f.id, f.r]));
+// egg-shaped hanging swing chair on its own arched stand, balcony corner by the bath wall, opening turned 45° between the view and the bistro set
+if (FU.swing) { const [sx1, sy1, sx2, sy2] = FU.swing, ex = (sx1 + sx2) / 2, ey = (sy1 + sy2) / 2, G = grp.fur;
+  const steel = M('#2b2b2e', {roughness: .4, metalness: .6}), rattan = M('#b07a4a', {roughness: .85, side: THREE.DoubleSide}), cush = M('#f1ede6', {roughness: .95});
+  cyl(ex, ey, 0, 1.5, (sx2 - sx1) / 2, (sx2 - sx1) / 2, steel, G, 32);
+  const pts = [[ex - 13.4, ey - 13.4, 1], [ex - 14.8, ey - 14.8, 40], [ex - 11.3, ey - 11.3, 72], [ex - 4.9, ey - 4.9, 82], [ex, ey, 80]].map(([x, y, z]) => new THREE.Vector3(F(x), F(z), F(y)));
+  const arch = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, F(1.1), 8), steel); arch.castShadow = true; G.add(arch);
+  cyl(ex, ey, 64, 80, .3, .3, steel, G, 6);
+  const shell = new THREE.Mesh(new THREE.SphereGeometry(F(17), 28, 18, Math.PI * 1.05, Math.PI * 1.4), rattan); shell.scale.set(1, 1.45, 1); shell.position.set(F(ex), F(40), F(ey)); shell.castShadow = true; G.add(shell);
+  cyl(ex, ey, 22, 27, 13, 13, cush, G, 24); const back = new THREE.Mesh(new THREE.SphereGeometry(F(5), 12, 8), cush); back.scale.set(1.35, 1.3, 1.35); back.position.set(F(ex - 6.4), F(36), F(ey - 6.4)); G.add(back); }
 const fb = (r, z0, z1, m, p = grp.fur) => box(r[0], r[1], r[2], r[3], z0, z1, m, p);
 {
   const ct = FU.counter_top, cl = FU.counter_left;
@@ -483,7 +875,7 @@ const fb = (r, z0, z1, m, p = grp.fur) => box(r[0], r[1], r[2], r[3], z0, z1, m,
   const tb = FU.table; fb(tb, 28.5, 30, mat.wood); for (const [x, y] of [[tb[0] + 2, tb[1] + 2], [tb[2] - 2, tb[1] + 2], [tb[0] + 2, tb[3] - 2], [tb[2] - 2, tb[3] - 2]]) box(x - 1, y - 1, x + 1, y + 1, 0, 28.5, mat.wood, grp.fur);
   const chair = (cx, cy, bx, by) => { box(cx - 8, cy - 8, cx + 8, cy + 8, 16, 18, mat.light, grp.fur); box(cx - 7, cy - 7, cx + 7, cy + 7, 0, 16, mat.wood, grp.fur);
     const xa = bx ? cx + (bx > 0 ? 6 : -8) : cx - 8, xb = bx ? xa + 2 : cx + 8, ya = by ? cy + (by > 0 ? 6 : -8) : cy - 8, yb = by ? ya + 2 : cy + 8; box(xa, ya, xb, yb, 18, 34, mat.wood, grp.fur); };
-  for (const cx of [57, 87]) { chair(cx, tb[1] - 9, 0, -1); chair(cx, tb[3] + 9, 0, 1); }
+  for (const cx of [tb[0] + 15, tb[0] + 45]) { chair(cx, tb[1] - 9, 0, -1); chair(cx, tb[3] + 9, 0, 1); }
   chair(tb[0] - 9, (tb[1] + tb[3]) / 2, -1, 0); chair(tb[2] + 9, (tb[1] + tb[3]) / 2, 1, 0);
   const bd = FU.bed; fb(bd, 0, 13, mat.wood); fb([bd[0] + 2, bd[1] + 1, bd[2] - 1, bd[3] - 1], 13, 21, mat.linen); fb([bd[0] + 28, bd[1] + 1, bd[2] - 1, bd[3] - 1], 21, 22.5, mat.throw);
   fb([bd[0], bd[1], bd[0] + 3, bd[3]], 0, 42, mat.wood); fb([bd[0] + 5, bd[1] + 6, bd[0] + 17, bd[1] + 28], 21, 26, mat.white); fb([bd[0] + 5, bd[3] - 28, bd[0] + 17, bd[3] - 6], 21, 26, mat.white);
@@ -516,16 +908,16 @@ const fb = (r, z0, z1, m, p = grp.fur) => box(r[0], r[1], r[2], r[3], z0, z1, m,
   b(82, 16, 99, 30, 35.4, 46, mat.dark); b(84, 30, 95, 30.3, 37, 44, mat.glass);
   cyl(42, 24, 35.4, 43, 3, 2.6, mat.chrome); cyl(16, 22, 35.4, 42, 2, 2, mat.terra); for (let i = 0; i < 4; i++) cyl(15 + i * .7, 22, 42, 47, .25, .25, mat.wood, D, 6);
   b(36, 26, 50, 36, 35.4, 36.2, mat.light); cyl(21, 84, 35.4, 38, 5, 4, mat.white); sph(19, 83, 39, 2, ART[0]); sph(23, 85, 39, 2, ART[2]); sph(21, 86, 40.5, 2, M('#9bbf3a'));
-  const fr = FU.fridge; b(fr[0] - .3, fr[1] + 4, fr[0], fr[1] + 5, 30, 50, mat.chrome);
+  const fr = FU.fridge; b(fr[2], fr[3] - 5, fr[2] + .3, fr[3] - 4, 30, 50, mat.chrome);
   b(9, 15, 9.4, 26, 70, 72, mat.wood);
-  const tb = FU.table, tcy = (tb[1] + tb[3]) / 2;
+  const tb = FU.table, tcy = (tb[1] + tb[3]) / 2, tcx = (tb[0] + tb[2]) / 2;
   const place = (x, y, ax) => { cyl(x, y, 30, 30.4, 4.8, 4.8, mat.plate, D, 24);
     if (ax === 'y') { b(x - 6.6, y - 3.5, x - 6, y + 3.5, 30, 30.25, mat.chrome); b(x + 6, y - 3.5, x + 6.6, y + 3.5, 30, 30.25, mat.chrome); cyl(x + 6.3, y + (y < tcy ? 6 : -6), 30, 34.5, 1.2, 1.4, mat.glass, D, 12); }
     else { b(x - 3.5, y - 6.6, x + 3.5, y - 6, 30, 30.25, mat.chrome); b(x - 3.5, y + 6, x + 3.5, y + 6.6, 30, 30.25, mat.chrome); } };
-  for (const x of [57, 87]) { place(x, tb[1] + 6, 'y'); place(x, tb[3] - 6, 'y'); }
+  for (const x of [tb[0] + 15, tb[0] + 45]) { place(x, tb[1] + 6, 'y'); place(x, tb[3] - 6, 'y'); }
   place(tb[0] + 6, tcy, 'x'); place(tb[2] - 6, tcy, 'x');
-  cyl(72, tcy, 30, 38, 2, 2.6, mat.glass); for (let i = 0; i < 6; i++) sph(72 + (rnd() - .5) * 5, tcy + (rnd() - .5) * 5, 38 + rnd() * 5, 1.6, ART[i % 6]);
-  cyl(72, tcy, 84, 120, .2, .2, mat.steel, D, 6); cyl(72, tcy, 78, 86, 9, 3, mat.dark, D, 28); cyl(72, tcy, 77.6, 78.2, 8.6, 8.6, mat.glow, D, 28);
+  cyl(tcx, tcy, 30, 38, 2, 2.6, mat.glass); for (let i = 0; i < 6; i++) sph(tcx + (rnd() - .5) * 5, tcy + (rnd() - .5) * 5, 38 + rnd() * 5, 1.6, ART[i % 6]);
+  cyl(tcx, tcy, 84, 120, .2, .2, mat.steel, D, 6); cyl(tcx, tcy, 78, 86, 9, 3, mat.dark, D, 28); cyl(tcx, tcy, 77.6, 78.2, 8.6, 8.6, mat.glow, D, 28);
   b(176, 166, 270, 264, .6, 1, mat.rug); b(182, 172, 264, 258, 1, 1.1, mat.rug2); b(186, 176, 260, 254, 1.1, 1.2, mat.rug);
   const s3 = FU.sofa3, s2 = FU.sofa2;
   [[198, ART[0]], [219, ART[2]], [240, ART[1]]].forEach(([y, m]) => b(s3[0] + 8, y - 7, s3[0] + 12, y + 7, 17, 31, m));
@@ -536,7 +928,19 @@ const fb = (r, z0, z1, m, p = grp.fur) => box(r[0], r[1], r[2], r[3], z0, z1, m,
   for (const [x0, x1, z0, z1, m] of [[220, 236, 46, 68, ART[1]], [240, 256, 50, 64, ART[0]], [260, 272, 46, 68, ART[3]]]) { b(x0, 152.25, x1, 153.4, z0, z1, mat.frame); b(x0 + 1.5, 153.4, x1 - 1.5, 153.6, z0 + 1.5, z1 - 1.5, m); }
   b(279, 196, 287, 242, 18, 21, mat.dark); cyl(281, 250, 18, 26, 2, 1.4, mat.white); plant(284, 276, .8); plant(160, 276, .9); plant(280, -8, .9);
   for (const [y0, y1, z0, z1, m] of [[104, 120, 50, 70, ART[2]], [124, 140, 54, 66, ART[4]]]) { b(140.6, y0, 141.75, y1, z0, z1, mat.frame); b(140.4, y0 + 1.5, 140.6, y1 - 1.5, z0 + 1.5, z1 - 1.5, m); }
-  { const ck = cyl(9.6, 180, 74, 74.1, 6, 6, mat.white, D, 32); ck.rotation.z = Math.PI / 2; const rim = cyl(9.3, 180, 74, 74.1, 6.6, 6.6, mat.frame, D, 32); rim.rotation.z = Math.PI / 2; }
+  // round mirror moved to the bath wall on the dining side (the side window now fills its old spot)
+  { const mir = M('#cfdde3', {metalness: .15, roughness: .06}); const g = cyl(27, 187.1, 80, 80.2, 9, 9, mir, D, 40); g.rotation.x = Math.PI / 2; const rim = cyl(27, 187.5, 80, 80.6, 10, 10, mat.gold, D, 40); rim.rotation.x = Math.PI / 2; }
+  // taps: gooseneck mixer at the kitchen sink, pillar mixer at the basin
+  { const tube = (pts, r) => { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(([x, y, z]) => new THREE.Vector3(F(x), F(z), F(y)))), 32, F(r), 10), mat.chrome); m.castShadow = true; D.add(m); };
+    const sk = FU.sink, kx = (sk[0] + sk[2]) / 2, ky = sk[1] - .5;
+    cyl(kx, ky, 35.4, 37, 1.4, 1.4, mat.chrome, D, 16);
+    tube([[kx, ky, 36.5], [kx, ky, 46], [kx, ky + .6, 51], [kx, ky + 3, 53.5], [kx, ky + 6, 52.5], [kx, ky + 7.5, 49]], .55);
+    cyl(kx, ky + 7.5, 47.6, 49.2, .8, .7, mat.chrome, D, 12);
+    b(kx + 1.2, ky - .5, kx + 4.5, ky + .5, 41, 41.8, mat.chrome);
+    const bs = FU.basin, bx = bs[0] + 2.5, bcy = (bs[1] + bs[3]) / 2;
+    cyl(bx, bcy, 34, 41.5, 1, 1, mat.chrome, D, 16);
+    tube([[bx, bcy, 40.5], [bx + 2.5, bcy, 41], [bx + 4.5, bcy, 40], [bx + 5, bcy, 38.8]], .45);
+    b(bx - .4, bcy - .4, bx + 3.2, bcy + .4, 41.5, 42.2, mat.chrome); }
   for (const r of [FU.bedside1, FU.bedside2]) { const x = (r[0] + r[2]) / 2, y = (r[1] + r[3]) / 2; cyl(x, y, 22, 28, 2, 2.5, mat.gold); cyl(x, y, 28, 36, 5, 3.5, mat.lampShade, D, 24); }
   b(226, 2, 262, 88, .6, 1, mat.rug2); b(229, 5, 259, 85, 1, 1.1, mat.rug);
   const wd = FU.wardrobe; for (let x = wd[0] + 24; x < wd[2] - 2; x += 24) b(x - .3, wd[1] - .3, x + .3, wd[1], 2, 82, mat.wood);
@@ -547,24 +951,30 @@ const fb = (r, z0, z1, m, p = grp.fur) => box(r[0], r[1], r[2], r[3], z0, z1, m,
   const curtain = (ax, at, f0, f1, z0, z1, dir) => { const n = 5, w = (f1 - f0) / n; for (let i = 0; i < n; i++) { const off = (i % 2) * 1.2 * dir; ax === 'h' ? b(f0 + i * w, at + off, f0 + (i + 1) * w, at + off + 1, z0, z1, mat.curtain) : b(at + off, f0 + i * w, at + off + 1, f0 + (i + 1) * w, z0, z1, mat.curtain); } };
   curtain('h', -19.5, 156, 172, 6, 114, 1); curtain('h', -19.5, 272, 288, 6, 114, 1); b(152, -18.2, 290, -17.6, 114, 115, mat.steel);
   curtain('v', 286.5, 44, 58, 30, 92, -1); curtain('v', 286.5, 108, 122, 30, 92, -1); b(287.5, 42, 288.1, 124, 92, 93, mat.steel);
-  curtain('v', 10.5, 106, 120, 30, 92, 1); curtain('v', 10.5, 160, 174, 30, 92, 1); b(11, 104, 11.6, 176, 92, 93, mat.steel);
+  curtain('v', 10.5, 125, 134, 30, 92, 1); curtain('v', 10.5, 178, 187, 30, 92, 1); b(11, 124.5, 11.6, 187.5, 92, 93, mat.steel);
   curtain('h', 282.5, 168, 184, 4, 100, -1); curtain('h', 282.5, 272, 288, 4, 100, -1); b(166, 283.6, 290, 284.2, 100, 101, mat.steel);
   const plate = (ax, at, pos, z, w, h, nrm) => ax === 'x' ? b(at, pos - w / 2, at + .35 * nrm, pos + w / 2, z, z + h, mat.white) : b(pos - w / 2, at, pos + w / 2, at + .35 * nrm, z, z + h, mat.white);
-  [['y', 15.4, 20, 42, 1], ['y', 15.4, 92, 42, 1], ['x', 9.4, 34, 42, 1], ['x', 141.4, 60, 70, -1], ['x', 9.4, 186, 12, 1], ['x', 290.6, 262, 12, -1], ['x', 290.6, 196, 12, -1], ['x', 290.6, 216, 104, -1],
-   ['x', 146.6, -8, 24, 1], ['x', 146.6, 100, 24, 1], ['x', 290.6, 20, 12, -1], ['x', 146.6, 30, 104, 1], ['y', 285.6, 160, 12, -1], ['x', 43.6, 236, 12, 1]].forEach(([ax, at, pos, z, n]) => plate(ax, at, pos, z, 3.5, 3, n));
-  [['y', 147.4, 194, 46, -1], ['y', 152.6, 205, 46, 1], ['y', 187.4, 30, 46, -1], ['x', 141.4, 104, 46, -1], ['x', 43.6, 194, 46, 1], ['y', 15.4, 104, 46, 1]].forEach(([ax, at, pos, z, n]) => plate(ax, at, pos, z, 7, 4, n));
+  // sockets, switch boards, DB and wall fittings from the electrical layout (same data as the drawing)
+  const WSZ = {s6: [3.5, 3], s16: [4, 4], ac: [4, 3.5], tv: [3.5, 3], data: [3.5, 3], sb: [7, 4.5], db: [12, 16], exhaust: [8, 8], wlight: [7, 4]};
+  for (const e of P.electrical) {
+    const sz = WSZ[e.t]; if (!sz || !e.n) continue;
+    const [w, h] = sz, ax = e.n[0] ? 'x' : 'y', at = ax === 'x' ? e.x : e.y, pos = ax === 'x' ? e.y : e.x, nrm = ax === 'x' ? e.n[0] : e.n[1];
+    const z = e.z - h / 2, dp = e.t === 'db' ? 3 : e.t === 'wlight' ? 2 : .35;
+    const m = e.t === 'db' ? mat.dark : e.t === 'wlight' ? mat.glow : e.t === 'exhaust' ? mat.steel : mat.white;
+    ax === 'x' ? b(Math.min(at, at + dp * nrm), pos - w / 2, Math.max(at, at + dp * nrm), pos + w / 2, z, z + h, m) : b(pos - w / 2, Math.min(at, at + dp * nrm), pos + w / 2, Math.max(at, at + dp * nrm), z, z + h, m);
+  }
   b(9, 230, 9.6, 258, 42, 66, mat.chrome); b(9, 228, 13, 260, 40, 41, mat.white);
   b(37.6, 262, 38.75, 284, 52, 53, mat.chrome); b(37.2, 264, 38.4, 282, 36, 52, ART[1]);
   cyl(10.5, 318, 22, 26, 2, 2, mat.white);
-  [[110, 330, .9], [140, 331, .7], [255, 331, .8], [284, 330, 1.1], [286, 302, .7]].forEach(([x, y, s]) => plant(x, y, s));
-  cyl(190, 316, 0, 28, 1, 1, mat.steel, D, 8); cyl(190, 316, 28, 29, 10, 10, mat.wood, D, 28);
-  for (const x of [172, 208]) { b(x - 7, 309, x + 7, 323, 16, 17.5, mat.wood); for (const [dx, dy] of [[-6, -6], [6, -6], [-6, 6], [6, 6]]) b(x + dx - .5, 316 + dy - .5, x + dx + .5, 316 + dy + .5, 0, 16, mat.steel); b(x < 190 ? x - 7 : x + 6, 309, x < 190 ? x - 6 : x + 7, 323, 17.5, 32, mat.wood); }
+  for (let x = 106; x < 306; x += 22) plant(x, 349, .55 + ((x / 22) % 3) * .15); for (let y = 304; y < 343; y += 20) plant(306, y, .6 + ((y / 20) % 2) * .2);
+  cyl(230, 316, 0, 28, 1, 1, mat.steel, D, 8); cyl(230, 316, 28, 29, 10, 10, mat.wood, D, 28);
+  for (const x of [212, 248]) { b(x - 7, 309, x + 7, 323, 16, 17.5, mat.wood); for (const [dx, dy] of [[-6, -6], [6, -6], [-6, 6], [6, 6]]) b(x + dx - .5, 316 + dy - .5, x + dx + .5, 316 + dy + .5, 0, 16, mat.steel); b(x < 230 ? x - 7 : x + 6, 309, x < 230 ? x - 6 : x + 7, 323, 17.5, 32, mat.wood); }
   for (const y of [-22, -16, -10]) b(60, y - .3, 110, y + .3, 38, 38.6, mat.chrome); b(60, -24, 61, -8, 0, 38, mat.chrome); b(109, -24, 110, -8, 0, 38, mat.chrome);
   cyl(124, -14, 0, 12, 5, 6, ART[1]);
 }
 {
   // LED panel lights stay everywhere except where a fan now hangs (those spots light from the fan's light kit)
-  const spots = [[72, 140, 1], [21, 245, 1], [110, 205, 1], [190, 316, 1], [82, 56, 0], [234, 214, 0], [232, 70, 0]];
+  const spots = P.electrical.filter(e => ['light', 'pendant', 'fan'].includes(e.t)).map(e => [e.x, e.y, e.t === 'light' ? 1 : 0]);
   for (const [x, y, disc] of spots) { if (disc) cyl(x, y, 118.8, 119.4, 3, 3, mat.glow, grp.ceil, 20); const L = new THREE.PointLight('#ffd9a8', 9, 0, 1.6); L.position.set(F(x), F(disc ? 110 : 96), F(y)); grp.lights.add(L); }
   for (const [x, y] of [[40, 40], [104, 40], [40, 120], [104, 160], [180, 180], [270, 180], [180, 270], [270, 270], [180, 20], [270, 20], [180, 110], [270, 110]]) cyl(x, y, 119, 119.4, 2, 2, mat.glow, grp.ceil, 16);
 }
@@ -592,7 +1002,7 @@ function applyLight() {
   setPressed('tDay', !n); setPressed('tNight', n);
 }
 const fi = v => { const i = Math.round(v); return `${Math.floor(i / 12)}'-${i % 12}"`; };
-const LAB = {kitchen: [72, 60], dining: [72, 140], bedroom: [238, 95], living: [236, 274], lobby: [90, 207], bath: [21, 272], stair_dn: [89, 241], stair_up: [89, 277], utility: [72, -12], balcony: [198, 319]};
+const LAB = {kitchen: [72, 60], dining: [80, 153], bedroom: [238, 95], living: [236, 274], lobby: [90, 207], bath: [21, 272], stair_dn: [89, 241], stair_up: [89, 277], utility: [72, -12], balcony: [198, 319]};
 const tr = [];
 for (const r of P.rooms) {
   const [x1, y1, x2, y2] = r.rects[0];
@@ -634,7 +1044,7 @@ const MODES = {
   roof: {note: 'Closed up with the slab of the floor above, seen from outside. The opening over the stairs leads on to the second floor.', roof: true, detail: false, cut: 10, labels: false, view: 'vOut'},
   furnished: {note: 'Fully furnished with typical market sizes: modular kitchen, appliances, ceiling fans, lights, AC, outlets, curtains, plants and decor. Try the room cameras.', roof: false, detail: true, cut: 10, labels: false, view: 'vDoll'},
   real: {note: 'Realistic materials: porcelain and oak floors, granite, teak, fabric, ceramic, metal and glass, lit by a daylight sky with soft ambient occlusion. Slower on phones.', roof: false, detail: true, real: true, cut: 10, labels: false, view: 'vDoll'},
-  plan: {note: 'The dimensioned floor plan, with every room size listed below it.', plan: true}};
+  plan: {note: 'The dimensioned floor plan with every room size, followed by the electrical layout.', plan: true}};
 function applyFur() { grp.fur.visible = furOn; grp.detail.visible = furOn && !!(MODES[mode] || {}).detail; grp.lights.visible = grp.detail.visible; }
 const setLabels = on => grp.labels.children.forEach(o => { o.visible = on; o.element.style.display = on ? '' : 'none'; });
 tog('tLab', on => setLabels(on));
@@ -738,6 +1148,7 @@ for (const side of ['In', 'Out']) {
 }
 // ---- language: English / Nepali ----
 const NE = {
+'egg swing': 'झुलुङ्गे कुर्सी', 'planter ledge · grill 1\'-0" out from slab': 'गमला राख्ने ठाउँ · ग्रिल स्ल्याबभन्दा १\'-०" बाहिर', 'Electrical layout': 'विद्युत नक्सा', 'Dashed orange lines show which switch board controls each light or fan.': 'सुन्तला धर्काले कुन स्विच बोर्डले कुन बत्ती वा पङ्खा चलाउँछ भनेर देखाउँछ।', 'Electrical points by room': 'कोठाअनुसार विद्युत बिन्दु', 'Room': 'कोठा', 'Lights': 'बत्ती', 'Fans': 'पङ्खा', '6 A': '६ A', '16 A': '१६ A', 'AC': 'एसी', 'TV / LAN': 'टिभी / LAN', 'Switch boards': 'स्विच बोर्ड', 'Dedicated points': 'विशेष बिन्दु', 'Total': 'जम्मा', 'Legend': 'सङ्केत', 'Utility': 'युटिलिटी', 'TV': 'टिभी', 'LAN': 'LAN', 'DB': 'DB', 'Socket heights: 12" low, 30" bedside,': 'सकेटको उचाइ: तल्लो १२", खाटछेउ ३०",', '36" behind TV, 42" kitchen counter,': 'टिभीपछाडि ३६", भान्सा काउन्टर ४२",', '48" fridge and switch boards,': 'फ्रिज र स्विच बोर्ड ४८",', '60" DB, 84" geyser and chimney,': 'DB ६०", गिजर र चिम्नी ८४",', '102" AC. Separate MCB circuits for': 'एसी १०२"। बत्ती, ६ A सकेट, भान्सा, एसी', 'lights, 6 A sockets, kitchen, AC': 'र गिजरका लागि छुट्टाछुट्टै MCB सर्किट;', 'and geyser; RCCB on all sockets.': 'सबै सकेटमा RCCB।', 'Sockets, switch boards, lights, fans, AC, TV and internet points, with the main distribution board on the dining wall by the bath. Dashed orange lines show which switch board controls each light or fan.': 'सकेट, स्विच बोर्ड, बत्ती, पङ्खा, एसी, टिभी र इन्टरनेट बिन्दु, मुख्य वितरण बोर्ड बाथरुम छेउको भोजन कक्षको भित्तामा। सुन्तला धर्काले कुन स्विच बोर्डले कुन बत्ती वा पङ्खा चलाउँछ भनेर देखाउँछ।', 'Electrical layout ': 'विद्युत नक्सा', 
 'First floor': 'पहिलो तल्ला', 'Hide controls': 'नियन्त्रण लुकाउनुहोस्', 'Show controls': 'नियन्त्रण देखाउनुहोस्', 'Hide controls (H)': 'नियन्त्रण लुकाउनुहोस् (H)',
 'Model': 'मोडेल', 'Roof on': 'छानासहित', 'Furnished': 'सजाइएको', 'Realistic': 'यथार्थ', 'Floor plan': 'नक्सा', 'View': 'दृश्य',
 'Camera': 'क्यामेरा', 'Top': 'माथिबाट', 'Living': 'बैठक', 'Kitchen': 'भान्सा', 'Bedroom': 'सुत्ने कोठा', 'Balcony': 'बार्दली',
@@ -751,7 +1162,7 @@ const NE = {
 'Closed up with the slab of the floor above, seen from outside. The opening over the stairs leads on to the second floor.': 'माथिल्लो तल्लाको स्ल्याबले छोपिएको, बाहिरबाट हेर्दा। भर्याङमाथिको खुला भागबाट दोस्रो तल्लामा जान सकिन्छ।',
 'Fully furnished with typical market sizes: modular kitchen, appliances, ceiling fans, lights, AC, outlets, curtains, plants and decor. Try the room cameras.': 'बजारमा पाइने सामान्य नापका सामानले पूरा सजाइएको: मोड्युलर भान्सा, उपकरण, सिलिङ पङ्खा, बत्ती, एसी, प्लग, पर्दा, बिरुवा र सजावट। कोठाका क्यामेरा प्रयोग गर्नुहोस्।',
 'Realistic materials: porcelain and oak floors, granite, teak, fabric, ceramic, metal and glass, lit by a daylight sky with soft ambient occlusion. Slower on phones.': 'यथार्थ सामग्री: पोर्सिलेन र ओक काठको भुइँ, ग्रेनाइट, सागौन, कपडा, सिरामिक, धातु र सिसा, दिनको उज्यालोमा। फोनमा अलि ढिलो चल्छ।',
-'The dimensioned floor plan, with every room size listed below it.': 'नापसहितको नक्सा, तल हरेक कोठाको नापको तालिका।',
+'The dimensioned floor plan with every room size, followed by the electrical layout.': 'नापसहितको नक्सा र हरेक कोठाको नाप, त्यसपछि विद्युत नक्सा।',
 'Ivory': 'हात्तीदाँते', 'Warm grey': 'न्यानो खैरो', 'Sage': 'हल्का हरियो', 'Mist blue': 'हल्का नीलो', 'Blush': 'हल्का गुलाबी', 'Butter': 'हल्का पहेँलो',
 'Off white': 'हल्का सेतो', 'Sand': 'बालुवा रङ', 'Terracotta': 'माटो रङ', 'Slate': 'स्लेट खैरो', 'Olive': 'जैतुनी', 'Charcoal': 'गाढा खैरो',
 'Kitchen (open)': 'भान्सा (खुला)', 'Dining': 'भोजन कक्ष', 'Sitting area': 'बैठक कोठा', 'Stair lobby': 'भर्याङ लबी', 'Bath + WC': 'बाथरुम + शौचालय',
@@ -763,18 +1174,18 @@ const NE = {
 'DN · from ground floor': 'तल · भुइँ तल्लाबाट', 'UP · to 2nd floor': 'माथि · दोस्रो तल्लामा', 'basin': 'बेसिन', 'drain': 'ढल', 'fridge': 'फ्रिज', 'hob': 'चुलो', 'queen bed': 'क्वीन खाट', 'sink': 'सिंक', 'wardrobe': 'दराज',
 'Top right, now running out to the edge where the bedroom balcony was. A 9 ft wide window on the outer wall, from the ceiling down to 1 ft above the floor, plus a side window. Queen bed on the kitchen wall, 8 ft wardrobe.': 'माथि दायाँ, पहिलेको बार्दली भएको किनारासम्म। बाहिरी भित्तामा ९ फिट चौडा झ्याल, सिलिङदेखि भुइँभन्दा १ फिट माथिसम्म, साथै छेउमा अर्को झ्याल। भान्साको भित्तातिर क्वीन खाट, ८ फिटको दराज।',
 'Bottom right. 3 + 2 sofa set: the 3-seater backs onto the stair landing, the 2-seater sits against the bedroom wall. 65-inch TV on the solid side wall, mounted 4 in above a 6 ft cabinet. 8 ft sliding door to the balcony.': 'तल दायाँ। ३ + २ सोफा सेट: ३ सिटे भर्याङतिर फर्केर, २ सिटे सुत्ने कोठाको भित्तामा। ६५ इन्चको टिभी झ्याल नभएको भित्तामा, ६ फिटको क्याबिनेटभन्दा ४ इन्च माथि। बार्दलीतिर ८ फिटको स्लाइडिङ ढोका।',
-'Top left. L-shaped counter, sink under the window to the grill utility, washing machine under the counter beside the hob. Its drain runs along the left wall into the bath.': 'माथि बायाँ। L आकारको काउन्टर, ग्रिल युटिलिटीतर्फको झ्यालमुनि सिंक, चुलोको छेउमा काउन्टरमुनि वाशिङ मेसिन। यसको ढल बायाँ भित्ता हुँदै बाथरुममा जान्छ।',
-'Between kitchen and lobby, open to both. Six-seat table (two each side, one at each end), window on the side wall.': 'भान्सा र लबीको बीचमा, दुवैतिर खुला। ६ जनाको टेबल (दुवै छेउमा दुई-दुई, दुवै टुप्पामा एक-एक), छेउको भित्तामा झ्याल।',
+'Top left. L-shaped counter, sink under the window to the grill utility, washing machine under the counter beside the hob, and the fridge right next to it on the left wall, so the walk to the utility door stays clear. The drain runs along the left wall into the bath.': 'माथि बायाँ। L आकारको काउन्टर, ग्रिल युटिलिटीतर्फको झ्यालमुनि सिंक, चुलोको छेउमा काउन्टरमुनि वाशिङ मेसिन, र त्यसकै छेउमा बायाँ भित्तामा फ्रिज, जसले गर्दा युटिलिटीको ढोकासम्म बाटो खुला रहन्छ। ढल बायाँ भित्ता हुँदै बाथरुममा जान्छ।',
+'Between kitchen and lobby, open to both. Six-seat table (two each side, one at each end), set 14 in toward the stairs and 8 in toward the sitting area for a clear walkway past the fridge. The side window has moved down toward the bath to make room for the fridge.': 'भान्सा र लबीको बीचमा, दुवैतिर खुला। ६ जनाको टेबल (दुवै छेउमा दुई-दुई, दुवै टुप्पामा एक-एक), फ्रिजको छेउबाट हिँड्ने बाटो खुला राख्न भर्याङतिर १४ इन्च र बैठकतिर ८ इन्च सारिएको। फ्रिजका लागि ठाउँ बनाउन छेउको झ्याल बाथरुमतिर सारिएको छ।',
 'Your option 2: a 3\'-5" leg down the left wall, turning into a 7\'-11" × 4\'-0" end on the parapet strip. Basin in the leg, WC and shower side by side at the end, vent on the outer wall. Door from the lobby.': 'तपाईंको विकल्प २: बायाँ भित्तामा ३\'-५" चौडा भाग, जुन प्यारापेटमा ७\'-११" × ४\'-०" मा मोडिन्छ। सानो भागमा बेसिन, अन्तिम भागमा शौचालय र सावर, बाहिरी भित्तामा भेन्ट। ढोका लबीबाट।',
 'Open landing above the stair from the ground floor, between dining, bath door and the stairs.': 'भुइँ तल्लाबाट आउने भर्याङमाथिको खुला ठाउँ, भोजन कक्ष, बाथरुमको ढोका र भर्याङको बीचमा।',
 'Fixed, unchanged.': 'स्थिर, परिवर्तन छैन।',
 'Now the full 8 ft, the same as the flight below, with nothing cutting it short.': 'अब पूरा ८ फिट, तलको भर्याङ जत्तिकै, कुनै अवरोध बिना।',
-'The blue strip beyond the bath, artificial turf, 3 ft parapet. Reached through the sitting-area slider.': 'बाथरुमपछिको नीलो भाग, कृत्रिम घाँस, फलामे ग्रिल। बैठक कोठाको स्लाइडिङ ढोकाबाट पुगिन्छ।',
+'The blue strip beyond the bath, artificial turf. The wrought iron grill stands 1 ft out past the slab edge on a steel tray, leaving a planter ledge for pots all along the front and side; the concrete is unchanged. Reached through the sitting-area slider.': 'बाथरुमपछिको नीलो भाग, कृत्रिम घाँस। फलामे ग्रिल स्ल्याबको किनाराभन्दा १ फिट बाहिर स्टिलको ट्रेमा राखिएको छ, जसले गर्दा अगाडि र छेउमा गमला राख्ने ठाउँ बन्छ; कंक्रिट परिवर्तन छैन। बैठक कोठाको स्लाइडिङ ढोकाबाट पुगिन्छ।',
 'Dark orange strip with grills, widened to 3 ft by moving the kitchen wall 6 in inward. Door from the kitchen.': 'ग्रिलसहितको गाढा सुन्तला भाग, भान्साको भित्ता ६ इन्च भित्र सारेर ३ फिट बनाइएको। ढोका भान्साबाट।',
 'Dimensioned first floor plan': 'नापसहितको पहिलो तल्लाको नक्सा'
 };
 // pieces inside longer strings (dimension labels, sizes)
-const NE_PART = {'Dining': 'भोजन कक्ष', 'Kitchen utility (grill)': 'भान्सा युटिलिटी (ग्रिल)', ' stairs': ' भर्याङ', ' TV': ' टिभी', ' gray slab depth (fixed)': ' खैरो स्ल्याबको गहिराइ (स्थिर)', ' gray slab (fixed)': ' खैरो स्ल्याब (स्थिर)',
+const NE_PART = {'LED ceiling light': 'LED सिलिङ बत्ती', 'Pendant light': 'झुन्डिने बत्ती', 'Wall light': 'भित्ते बत्ती', 'Ceiling fan with light kit': 'बत्तीसहितको सिलिङ पङ्खा', 'Exhaust fan': 'एक्जस्ट पङ्खा', '6 A socket (lights, TV, chargers)': '६ A सकेट (बत्ती, टिभी, चार्जर)', '16 A power socket (appliances, geyser)': '१६ A पावर सकेट (उपकरण, गिजर)', '20 A AC point': '२० A एसी बिन्दु', 'TV cable / dish point': 'टिभी केबल / डिस बिन्दु', 'Internet (LAN) point': 'इन्टरनेट (LAN) बिन्दु', 'Switch board': 'स्विच बोर्ड', 'Main distribution board': 'मुख्य वितरण बोर्ड', 'Switch to light / fan': 'स्विचदेखि बत्ती / पङ्खासम्म', 'counter': 'काउन्टर', 'water purifier': 'पानी शुद्धिकरण', 'microwave': 'माइक्रोवेभ', 'induction / hob': 'इन्डक्सन / चुलो', 'chimney': 'चिम्नी', 'washing machine': 'वाशिङ मेसिन', 'fridge': 'फ्रिज', 'utility': 'युटिलिटी', 'Main DB (MCBs + RCCB)': 'मुख्य DB (MCB + RCCB)', 'mirror light': 'ऐना बत्ती', 'shaver / dryer': 'सेभर / ड्रायर', 'geyser': 'गिजर', 'bedside': 'खाटछेउ', 'AC 1.5 ton': 'एसी १.५ टन', 'dresser / study': 'ड्रेसर / पढाइ', 'TV cable / dish': 'टिभी केबल / डिस', 'internet (LAN)': 'इन्टरनेट (LAN)', 'set-top box / sound bar': 'सेट-टप बक्स / साउन्ड बार', 'floor lamp': 'फ्लोर ल्याम्प', 'weatherproof': 'पानी नछिर्ने', ', ': ', ', 'TV': 'टिभी', 'Dining': 'भोजन कक्ष', 'Kitchen utility (grill)': 'भान्सा युटिलिटी (ग्रिल)', ' stairs': ' भर्याङ', ' TV': ' टिभी', ' gray slab depth (fixed)': ' खैरो स्ल्याबको गहिराइ (स्थिर)', ' gray slab (fixed)': ' खैरो स्ल्याब (स्थिर)',
   ' overall (walls to parapet edge)': ' जम्मा (प्यारापेटको किनारासम्म)', ' sq ft': ' वर्ग फुट', 'L-shape': 'L आकार', 'Loading real materials': 'यथार्थ सामग्री लोड हुँदै', ' of ': ' / '};
 const partRe = new RegExp(Object.keys(NE_PART).sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
 const DEV = '०१२३४५६७८९';
@@ -806,6 +1217,7 @@ const start = location.hash.slice(1);
 setMode(MODES[start] ? start : 'model', true);
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (MODES[h] && h !== mode) setMode(h); });
 document.getElementById('msg').remove();
+{ const q = new URLSearchParams(location.search).get('cam'); if (q) { const [x, y, h, tx, ty, th] = q.split(',').map(Number); views.vCustom = () => [new THREE.Vector3(F(x), F(h), F(y)), new THREE.Vector3(F(tx), F(th), F(ty))]; views.vCustom.btn = false; setTimeout(() => go('vCustom', true), 300); } }
 renderer.setAnimationLoop(now => {
   if (mode === 'plan') return;
   if (anim) { const k = Math.min(1, (now - anim.s) / 900), e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;

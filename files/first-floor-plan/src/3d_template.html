@@ -59,7 +59,7 @@ html[lang=ne] body,html[lang=ne] button{font-family:'Noto Sans Devanagari',Inter
 #plan h2{font:700 30px/1.1 Archivo,Inter,sans-serif;letter-spacing:-.02em;margin:0 0 6px}
 #plan .note{color:var(--mut);margin:0 0 14px}
 #plan svg{display:block;width:100%;height:auto;border:1.5px solid var(--ink);margin-bottom:20px}
-#plan table{font-size:14.5px}
+#plan .etab td,#plan .etab th{white-space:normal}#plan .etab .tot td{font-weight:700}#plan table{font-size:14.5px}
 .planmode #view{display:none}
 .planmode #plan{display:block}
 .planmode .only3d{display:none}
@@ -77,6 +77,11 @@ html[lang=ne] body,html[lang=ne] button{font-family:'Noto Sans Devanagari',Inter
 __SVG__
 <h2 style="font-size:22px">Room sizes</h2>
 __TABLE__
+<h2 style="font-size:22px;margin-top:28px">Electrical layout</h2>
+<p class="note">Dashed orange lines show which switch board controls each light or fan.</p>
+__ESVG__
+<h2 style="font-size:22px">Electrical points by room</h2>
+<div style="overflow-x:auto">__ETABLE__</div>
 </div></section>
 <button id="showUi" aria-label="Show controls">Show controls</button>
 <div class="panel" id="panel">
@@ -224,7 +229,10 @@ P.walls.forEach(wallPieces);
 const par = (x1, y1, x2, y2) => box(x1, y1, x2, y2, 0, 36, mat.wall, grp.walls, true);
 // balcony: wrought iron grill instead of a parapet wall
 { const iron = M('#1d1d1f', {roughness: .5, metalness: .6}); mat.iron = iron;
-  const runs = [[97.25, 340, 300, 340], [297, 295, 297, 340]];
+  // the grill stands 1 ft out from the slab edge (front and side) on a steel planter tray; the concrete is unchanged
+  const runs = [[95, 355, 312, 355], [312, 295, 312, 355], [95, 343, 95, 355], [300, 295, 312, 295]];
+  box(95, 343, 312, 355, -1.5, 0, iron, grp.walls); box(300, 295, 312, 343, -1.5, 0, iron, grp.walls);
+  box(95, 354.2, 312, 355.8, 0, 3, iron, grp.walls); box(311.2, 295, 312.8, 355, 0, 3, iron, grp.walls);
   for (const [x1, y1, x2, y2] of runs) {
     for (const z of [2, 34, 36]) box(x1 - .8, y1 - .8, x2 + .8, y2 + .8, z - 1, z + .6, iron, grp.walls);
     const len = Math.hypot(x2 - x1, y2 - y1), n = Math.round(len / 4.5);
@@ -256,6 +264,15 @@ box(-3, -33, 303, -30, WH, WH + 9, mat.roof, grp.roof); box(-3, 343, 303, 346, W
 box(-3, -30, 0, 343, WH, WH + 9, mat.roof, grp.roof); box(300, -30, 303, 343, WH, WH + 9, mat.roof, grp.roof);
 // basic furniture
 const FU = Object.fromEntries(P.furniture.map(f => [f.id, f.r]));
+// egg-shaped hanging swing chair on its own arched stand, balcony corner by the bath wall, opening turned 45° between the view and the bistro set
+if (FU.swing) { const [sx1, sy1, sx2, sy2] = FU.swing, ex = (sx1 + sx2) / 2, ey = (sy1 + sy2) / 2, G = grp.fur;
+  const steel = M('#2b2b2e', {roughness: .4, metalness: .6}), rattan = M('#b07a4a', {roughness: .85, side: THREE.DoubleSide}), cush = M('#f1ede6', {roughness: .95});
+  cyl(ex, ey, 0, 1.5, (sx2 - sx1) / 2, (sx2 - sx1) / 2, steel, G, 32);
+  const pts = [[ex - 13.4, ey - 13.4, 1], [ex - 14.8, ey - 14.8, 40], [ex - 11.3, ey - 11.3, 72], [ex - 4.9, ey - 4.9, 82], [ex, ey, 80]].map(([x, y, z]) => new THREE.Vector3(F(x), F(z), F(y)));
+  const arch = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, F(1.1), 8), steel); arch.castShadow = true; G.add(arch);
+  cyl(ex, ey, 64, 80, .3, .3, steel, G, 6);
+  const shell = new THREE.Mesh(new THREE.SphereGeometry(F(17), 28, 18, Math.PI * 1.05, Math.PI * 1.4), rattan); shell.scale.set(1, 1.45, 1); shell.position.set(F(ex), F(40), F(ey)); shell.castShadow = true; G.add(shell);
+  cyl(ex, ey, 22, 27, 13, 13, cush, G, 24); const back = new THREE.Mesh(new THREE.SphereGeometry(F(5), 12, 8), cush); back.scale.set(1.35, 1.3, 1.35); back.position.set(F(ex - 6.4), F(36), F(ey - 6.4)); G.add(back); }
 const fb = (r, z0, z1, m, p = grp.fur) => box(r[0], r[1], r[2], r[3], z0, z1, m, p);
 {
   const ct = FU.counter_top, cl = FU.counter_left;
@@ -267,7 +284,7 @@ const fb = (r, z0, z1, m, p = grp.fur) => box(r[0], r[1], r[2], r[3], z0, z1, m,
   const tb = FU.table; fb(tb, 28.5, 30, mat.wood); for (const [x, y] of [[tb[0] + 2, tb[1] + 2], [tb[2] - 2, tb[1] + 2], [tb[0] + 2, tb[3] - 2], [tb[2] - 2, tb[3] - 2]]) box(x - 1, y - 1, x + 1, y + 1, 0, 28.5, mat.wood, grp.fur);
   const chair = (cx, cy, bx, by) => { box(cx - 8, cy - 8, cx + 8, cy + 8, 16, 18, mat.light, grp.fur); box(cx - 7, cy - 7, cx + 7, cy + 7, 0, 16, mat.wood, grp.fur);
     const xa = bx ? cx + (bx > 0 ? 6 : -8) : cx - 8, xb = bx ? xa + 2 : cx + 8, ya = by ? cy + (by > 0 ? 6 : -8) : cy - 8, yb = by ? ya + 2 : cy + 8; box(xa, ya, xb, yb, 18, 34, mat.wood, grp.fur); };
-  for (const cx of [57, 87]) { chair(cx, tb[1] - 9, 0, -1); chair(cx, tb[3] + 9, 0, 1); }
+  for (const cx of [tb[0] + 15, tb[0] + 45]) { chair(cx, tb[1] - 9, 0, -1); chair(cx, tb[3] + 9, 0, 1); }
   chair(tb[0] - 9, (tb[1] + tb[3]) / 2, -1, 0); chair(tb[2] + 9, (tb[1] + tb[3]) / 2, 1, 0);
   const bd = FU.bed; fb(bd, 0, 13, mat.wood); fb([bd[0] + 2, bd[1] + 1, bd[2] - 1, bd[3] - 1], 13, 21, mat.linen); fb([bd[0] + 28, bd[1] + 1, bd[2] - 1, bd[3] - 1], 21, 22.5, mat.throw);
   fb([bd[0], bd[1], bd[0] + 3, bd[3]], 0, 42, mat.wood); fb([bd[0] + 5, bd[1] + 6, bd[0] + 17, bd[1] + 28], 21, 26, mat.white); fb([bd[0] + 5, bd[3] - 28, bd[0] + 17, bd[3] - 6], 21, 26, mat.white);
@@ -300,16 +317,16 @@ const fb = (r, z0, z1, m, p = grp.fur) => box(r[0], r[1], r[2], r[3], z0, z1, m,
   b(82, 16, 99, 30, 35.4, 46, mat.dark); b(84, 30, 95, 30.3, 37, 44, mat.glass);
   cyl(42, 24, 35.4, 43, 3, 2.6, mat.chrome); cyl(16, 22, 35.4, 42, 2, 2, mat.terra); for (let i = 0; i < 4; i++) cyl(15 + i * .7, 22, 42, 47, .25, .25, mat.wood, D, 6);
   b(36, 26, 50, 36, 35.4, 36.2, mat.light); cyl(21, 84, 35.4, 38, 5, 4, mat.white); sph(19, 83, 39, 2, ART[0]); sph(23, 85, 39, 2, ART[2]); sph(21, 86, 40.5, 2, M('#9bbf3a'));
-  const fr = FU.fridge; b(fr[0] - .3, fr[1] + 4, fr[0], fr[1] + 5, 30, 50, mat.chrome);
+  const fr = FU.fridge; b(fr[2], fr[3] - 5, fr[2] + .3, fr[3] - 4, 30, 50, mat.chrome);
   b(9, 15, 9.4, 26, 70, 72, mat.wood);
-  const tb = FU.table, tcy = (tb[1] + tb[3]) / 2;
+  const tb = FU.table, tcy = (tb[1] + tb[3]) / 2, tcx = (tb[0] + tb[2]) / 2;
   const place = (x, y, ax) => { cyl(x, y, 30, 30.4, 4.8, 4.8, mat.plate, D, 24);
     if (ax === 'y') { b(x - 6.6, y - 3.5, x - 6, y + 3.5, 30, 30.25, mat.chrome); b(x + 6, y - 3.5, x + 6.6, y + 3.5, 30, 30.25, mat.chrome); cyl(x + 6.3, y + (y < tcy ? 6 : -6), 30, 34.5, 1.2, 1.4, mat.glass, D, 12); }
     else { b(x - 3.5, y - 6.6, x + 3.5, y - 6, 30, 30.25, mat.chrome); b(x - 3.5, y + 6, x + 3.5, y + 6.6, 30, 30.25, mat.chrome); } };
-  for (const x of [57, 87]) { place(x, tb[1] + 6, 'y'); place(x, tb[3] - 6, 'y'); }
+  for (const x of [tb[0] + 15, tb[0] + 45]) { place(x, tb[1] + 6, 'y'); place(x, tb[3] - 6, 'y'); }
   place(tb[0] + 6, tcy, 'x'); place(tb[2] - 6, tcy, 'x');
-  cyl(72, tcy, 30, 38, 2, 2.6, mat.glass); for (let i = 0; i < 6; i++) sph(72 + (rnd() - .5) * 5, tcy + (rnd() - .5) * 5, 38 + rnd() * 5, 1.6, ART[i % 6]);
-  cyl(72, tcy, 84, 120, .2, .2, mat.steel, D, 6); cyl(72, tcy, 78, 86, 9, 3, mat.dark, D, 28); cyl(72, tcy, 77.6, 78.2, 8.6, 8.6, mat.glow, D, 28);
+  cyl(tcx, tcy, 30, 38, 2, 2.6, mat.glass); for (let i = 0; i < 6; i++) sph(tcx + (rnd() - .5) * 5, tcy + (rnd() - .5) * 5, 38 + rnd() * 5, 1.6, ART[i % 6]);
+  cyl(tcx, tcy, 84, 120, .2, .2, mat.steel, D, 6); cyl(tcx, tcy, 78, 86, 9, 3, mat.dark, D, 28); cyl(tcx, tcy, 77.6, 78.2, 8.6, 8.6, mat.glow, D, 28);
   b(176, 166, 270, 264, .6, 1, mat.rug); b(182, 172, 264, 258, 1, 1.1, mat.rug2); b(186, 176, 260, 254, 1.1, 1.2, mat.rug);
   const s3 = FU.sofa3, s2 = FU.sofa2;
   [[198, ART[0]], [219, ART[2]], [240, ART[1]]].forEach(([y, m]) => b(s3[0] + 8, y - 7, s3[0] + 12, y + 7, 17, 31, m));
@@ -320,7 +337,19 @@ const fb = (r, z0, z1, m, p = grp.fur) => box(r[0], r[1], r[2], r[3], z0, z1, m,
   for (const [x0, x1, z0, z1, m] of [[220, 236, 46, 68, ART[1]], [240, 256, 50, 64, ART[0]], [260, 272, 46, 68, ART[3]]]) { b(x0, 152.25, x1, 153.4, z0, z1, mat.frame); b(x0 + 1.5, 153.4, x1 - 1.5, 153.6, z0 + 1.5, z1 - 1.5, m); }
   b(279, 196, 287, 242, 18, 21, mat.dark); cyl(281, 250, 18, 26, 2, 1.4, mat.white); plant(284, 276, .8); plant(160, 276, .9); plant(280, -8, .9);
   for (const [y0, y1, z0, z1, m] of [[104, 120, 50, 70, ART[2]], [124, 140, 54, 66, ART[4]]]) { b(140.6, y0, 141.75, y1, z0, z1, mat.frame); b(140.4, y0 + 1.5, 140.6, y1 - 1.5, z0 + 1.5, z1 - 1.5, m); }
-  { const ck = cyl(9.6, 180, 74, 74.1, 6, 6, mat.white, D, 32); ck.rotation.z = Math.PI / 2; const rim = cyl(9.3, 180, 74, 74.1, 6.6, 6.6, mat.frame, D, 32); rim.rotation.z = Math.PI / 2; }
+  // round mirror moved to the bath wall on the dining side (the side window now fills its old spot)
+  { const mir = M('#cfdde3', {metalness: .15, roughness: .06}); const g = cyl(27, 187.1, 80, 80.2, 9, 9, mir, D, 40); g.rotation.x = Math.PI / 2; const rim = cyl(27, 187.5, 80, 80.6, 10, 10, mat.gold, D, 40); rim.rotation.x = Math.PI / 2; }
+  // taps: gooseneck mixer at the kitchen sink, pillar mixer at the basin
+  { const tube = (pts, r) => { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(([x, y, z]) => new THREE.Vector3(F(x), F(z), F(y)))), 32, F(r), 10), mat.chrome); m.castShadow = true; D.add(m); };
+    const sk = FU.sink, kx = (sk[0] + sk[2]) / 2, ky = sk[1] - .5;
+    cyl(kx, ky, 35.4, 37, 1.4, 1.4, mat.chrome, D, 16);
+    tube([[kx, ky, 36.5], [kx, ky, 46], [kx, ky + .6, 51], [kx, ky + 3, 53.5], [kx, ky + 6, 52.5], [kx, ky + 7.5, 49]], .55);
+    cyl(kx, ky + 7.5, 47.6, 49.2, .8, .7, mat.chrome, D, 12);
+    b(kx + 1.2, ky - .5, kx + 4.5, ky + .5, 41, 41.8, mat.chrome);
+    const bs = FU.basin, bx = bs[0] + 2.5, bcy = (bs[1] + bs[3]) / 2;
+    cyl(bx, bcy, 34, 41.5, 1, 1, mat.chrome, D, 16);
+    tube([[bx, bcy, 40.5], [bx + 2.5, bcy, 41], [bx + 4.5, bcy, 40], [bx + 5, bcy, 38.8]], .45);
+    b(bx - .4, bcy - .4, bx + 3.2, bcy + .4, 41.5, 42.2, mat.chrome); }
   for (const r of [FU.bedside1, FU.bedside2]) { const x = (r[0] + r[2]) / 2, y = (r[1] + r[3]) / 2; cyl(x, y, 22, 28, 2, 2.5, mat.gold); cyl(x, y, 28, 36, 5, 3.5, mat.lampShade, D, 24); }
   b(226, 2, 262, 88, .6, 1, mat.rug2); b(229, 5, 259, 85, 1, 1.1, mat.rug);
   const wd = FU.wardrobe; for (let x = wd[0] + 24; x < wd[2] - 2; x += 24) b(x - .3, wd[1] - .3, x + .3, wd[1], 2, 82, mat.wood);
@@ -331,24 +360,30 @@ const fb = (r, z0, z1, m, p = grp.fur) => box(r[0], r[1], r[2], r[3], z0, z1, m,
   const curtain = (ax, at, f0, f1, z0, z1, dir) => { const n = 5, w = (f1 - f0) / n; for (let i = 0; i < n; i++) { const off = (i % 2) * 1.2 * dir; ax === 'h' ? b(f0 + i * w, at + off, f0 + (i + 1) * w, at + off + 1, z0, z1, mat.curtain) : b(at + off, f0 + i * w, at + off + 1, f0 + (i + 1) * w, z0, z1, mat.curtain); } };
   curtain('h', -19.5, 156, 172, 6, 114, 1); curtain('h', -19.5, 272, 288, 6, 114, 1); b(152, -18.2, 290, -17.6, 114, 115, mat.steel);
   curtain('v', 286.5, 44, 58, 30, 92, -1); curtain('v', 286.5, 108, 122, 30, 92, -1); b(287.5, 42, 288.1, 124, 92, 93, mat.steel);
-  curtain('v', 10.5, 106, 120, 30, 92, 1); curtain('v', 10.5, 160, 174, 30, 92, 1); b(11, 104, 11.6, 176, 92, 93, mat.steel);
+  curtain('v', 10.5, 125, 134, 30, 92, 1); curtain('v', 10.5, 178, 187, 30, 92, 1); b(11, 124.5, 11.6, 187.5, 92, 93, mat.steel);
   curtain('h', 282.5, 168, 184, 4, 100, -1); curtain('h', 282.5, 272, 288, 4, 100, -1); b(166, 283.6, 290, 284.2, 100, 101, mat.steel);
   const plate = (ax, at, pos, z, w, h, nrm) => ax === 'x' ? b(at, pos - w / 2, at + .35 * nrm, pos + w / 2, z, z + h, mat.white) : b(pos - w / 2, at, pos + w / 2, at + .35 * nrm, z, z + h, mat.white);
-  [['y', 15.4, 20, 42, 1], ['y', 15.4, 92, 42, 1], ['x', 9.4, 34, 42, 1], ['x', 141.4, 60, 70, -1], ['x', 9.4, 186, 12, 1], ['x', 290.6, 262, 12, -1], ['x', 290.6, 196, 12, -1], ['x', 290.6, 216, 104, -1],
-   ['x', 146.6, -8, 24, 1], ['x', 146.6, 100, 24, 1], ['x', 290.6, 20, 12, -1], ['x', 146.6, 30, 104, 1], ['y', 285.6, 160, 12, -1], ['x', 43.6, 236, 12, 1]].forEach(([ax, at, pos, z, n]) => plate(ax, at, pos, z, 3.5, 3, n));
-  [['y', 147.4, 194, 46, -1], ['y', 152.6, 205, 46, 1], ['y', 187.4, 30, 46, -1], ['x', 141.4, 104, 46, -1], ['x', 43.6, 194, 46, 1], ['y', 15.4, 104, 46, 1]].forEach(([ax, at, pos, z, n]) => plate(ax, at, pos, z, 7, 4, n));
+  // sockets, switch boards, DB and wall fittings from the electrical layout (same data as the drawing)
+  const WSZ = {s6: [3.5, 3], s16: [4, 4], ac: [4, 3.5], tv: [3.5, 3], data: [3.5, 3], sb: [7, 4.5], db: [12, 16], exhaust: [8, 8], wlight: [7, 4]};
+  for (const e of P.electrical) {
+    const sz = WSZ[e.t]; if (!sz || !e.n) continue;
+    const [w, h] = sz, ax = e.n[0] ? 'x' : 'y', at = ax === 'x' ? e.x : e.y, pos = ax === 'x' ? e.y : e.x, nrm = ax === 'x' ? e.n[0] : e.n[1];
+    const z = e.z - h / 2, dp = e.t === 'db' ? 3 : e.t === 'wlight' ? 2 : .35;
+    const m = e.t === 'db' ? mat.dark : e.t === 'wlight' ? mat.glow : e.t === 'exhaust' ? mat.steel : mat.white;
+    ax === 'x' ? b(Math.min(at, at + dp * nrm), pos - w / 2, Math.max(at, at + dp * nrm), pos + w / 2, z, z + h, m) : b(pos - w / 2, Math.min(at, at + dp * nrm), pos + w / 2, Math.max(at, at + dp * nrm), z, z + h, m);
+  }
   b(9, 230, 9.6, 258, 42, 66, mat.chrome); b(9, 228, 13, 260, 40, 41, mat.white);
   b(37.6, 262, 38.75, 284, 52, 53, mat.chrome); b(37.2, 264, 38.4, 282, 36, 52, ART[1]);
   cyl(10.5, 318, 22, 26, 2, 2, mat.white);
-  [[110, 330, .9], [140, 331, .7], [255, 331, .8], [284, 330, 1.1], [286, 302, .7]].forEach(([x, y, s]) => plant(x, y, s));
-  cyl(190, 316, 0, 28, 1, 1, mat.steel, D, 8); cyl(190, 316, 28, 29, 10, 10, mat.wood, D, 28);
-  for (const x of [172, 208]) { b(x - 7, 309, x + 7, 323, 16, 17.5, mat.wood); for (const [dx, dy] of [[-6, -6], [6, -6], [-6, 6], [6, 6]]) b(x + dx - .5, 316 + dy - .5, x + dx + .5, 316 + dy + .5, 0, 16, mat.steel); b(x < 190 ? x - 7 : x + 6, 309, x < 190 ? x - 6 : x + 7, 323, 17.5, 32, mat.wood); }
+  for (let x = 106; x < 306; x += 22) plant(x, 349, .55 + ((x / 22) % 3) * .15); for (let y = 304; y < 343; y += 20) plant(306, y, .6 + ((y / 20) % 2) * .2);
+  cyl(230, 316, 0, 28, 1, 1, mat.steel, D, 8); cyl(230, 316, 28, 29, 10, 10, mat.wood, D, 28);
+  for (const x of [212, 248]) { b(x - 7, 309, x + 7, 323, 16, 17.5, mat.wood); for (const [dx, dy] of [[-6, -6], [6, -6], [-6, 6], [6, 6]]) b(x + dx - .5, 316 + dy - .5, x + dx + .5, 316 + dy + .5, 0, 16, mat.steel); b(x < 230 ? x - 7 : x + 6, 309, x < 230 ? x - 6 : x + 7, 323, 17.5, 32, mat.wood); }
   for (const y of [-22, -16, -10]) b(60, y - .3, 110, y + .3, 38, 38.6, mat.chrome); b(60, -24, 61, -8, 0, 38, mat.chrome); b(109, -24, 110, -8, 0, 38, mat.chrome);
   cyl(124, -14, 0, 12, 5, 6, ART[1]);
 }
 {
   // LED panel lights stay everywhere except where a fan now hangs (those spots light from the fan's light kit)
-  const spots = [[72, 140, 1], [21, 245, 1], [110, 205, 1], [190, 316, 1], [82, 56, 0], [234, 214, 0], [232, 70, 0]];
+  const spots = P.electrical.filter(e => ['light', 'pendant', 'fan'].includes(e.t)).map(e => [e.x, e.y, e.t === 'light' ? 1 : 0]);
   for (const [x, y, disc] of spots) { if (disc) cyl(x, y, 118.8, 119.4, 3, 3, mat.glow, grp.ceil, 20); const L = new THREE.PointLight('#ffd9a8', 9, 0, 1.6); L.position.set(F(x), F(disc ? 110 : 96), F(y)); grp.lights.add(L); }
   for (const [x, y] of [[40, 40], [104, 40], [40, 120], [104, 160], [180, 180], [270, 180], [180, 270], [270, 270], [180, 20], [270, 20], [180, 110], [270, 110]]) cyl(x, y, 119, 119.4, 2, 2, mat.glow, grp.ceil, 16);
 }
@@ -376,7 +411,7 @@ function applyLight() {
   setPressed('tDay', !n); setPressed('tNight', n);
 }
 const fi = v => { const i = Math.round(v); return `${Math.floor(i / 12)}'-${i % 12}"`; };
-const LAB = {kitchen: [72, 60], dining: [72, 140], bedroom: [238, 95], living: [236, 274], lobby: [90, 207], bath: [21, 272], stair_dn: [89, 241], stair_up: [89, 277], utility: [72, -12], balcony: [198, 319]};
+const LAB = {kitchen: [72, 60], dining: [80, 153], bedroom: [238, 95], living: [236, 274], lobby: [90, 207], bath: [21, 272], stair_dn: [89, 241], stair_up: [89, 277], utility: [72, -12], balcony: [198, 319]};
 const tr = [];
 for (const r of P.rooms) {
   const [x1, y1, x2, y2] = r.rects[0];
@@ -418,7 +453,7 @@ const MODES = {
   roof: {note: 'Closed up with the slab of the floor above, seen from outside. The opening over the stairs leads on to the second floor.', roof: true, detail: false, cut: 10, labels: false, view: 'vOut'},
   furnished: {note: 'Fully furnished with typical market sizes: modular kitchen, appliances, ceiling fans, lights, AC, outlets, curtains, plants and decor. Try the room cameras.', roof: false, detail: true, cut: 10, labels: false, view: 'vDoll'},
   real: {note: 'Realistic materials: porcelain and oak floors, granite, teak, fabric, ceramic, metal and glass, lit by a daylight sky with soft ambient occlusion. Slower on phones.', roof: false, detail: true, real: true, cut: 10, labels: false, view: 'vDoll'},
-  plan: {note: 'The dimensioned floor plan, with every room size listed below it.', plan: true}};
+  plan: {note: 'The dimensioned floor plan with every room size, followed by the electrical layout.', plan: true}};
 function applyFur() { grp.fur.visible = furOn; grp.detail.visible = furOn && !!(MODES[mode] || {}).detail; grp.lights.visible = grp.detail.visible; }
 const setLabels = on => grp.labels.children.forEach(o => { o.visible = on; o.element.style.display = on ? '' : 'none'; });
 tog('tLab', on => setLabels(on));
@@ -522,6 +557,7 @@ for (const side of ['In', 'Out']) {
 }
 // ---- language: English / Nepali ----
 const NE = {
+'egg swing': 'झुलुङ्गे कुर्सी', 'planter ledge · grill 1\'-0" out from slab': 'गमला राख्ने ठाउँ · ग्रिल स्ल्याबभन्दा १\'-०" बाहिर', 'Electrical layout': 'विद्युत नक्सा', 'Dashed orange lines show which switch board controls each light or fan.': 'सुन्तला धर्काले कुन स्विच बोर्डले कुन बत्ती वा पङ्खा चलाउँछ भनेर देखाउँछ।', 'Electrical points by room': 'कोठाअनुसार विद्युत बिन्दु', 'Room': 'कोठा', 'Lights': 'बत्ती', 'Fans': 'पङ्खा', '6 A': '६ A', '16 A': '१६ A', 'AC': 'एसी', 'TV / LAN': 'टिभी / LAN', 'Switch boards': 'स्विच बोर्ड', 'Dedicated points': 'विशेष बिन्दु', 'Total': 'जम्मा', 'Legend': 'सङ्केत', 'Utility': 'युटिलिटी', 'TV': 'टिभी', 'LAN': 'LAN', 'DB': 'DB', 'Socket heights: 12" low, 30" bedside,': 'सकेटको उचाइ: तल्लो १२", खाटछेउ ३०",', '36" behind TV, 42" kitchen counter,': 'टिभीपछाडि ३६", भान्सा काउन्टर ४२",', '48" fridge and switch boards,': 'फ्रिज र स्विच बोर्ड ४८",', '60" DB, 84" geyser and chimney,': 'DB ६०", गिजर र चिम्नी ८४",', '102" AC. Separate MCB circuits for': 'एसी १०२"। बत्ती, ६ A सकेट, भान्सा, एसी', 'lights, 6 A sockets, kitchen, AC': 'र गिजरका लागि छुट्टाछुट्टै MCB सर्किट;', 'and geyser; RCCB on all sockets.': 'सबै सकेटमा RCCB।', 'Sockets, switch boards, lights, fans, AC, TV and internet points, with the main distribution board on the dining wall by the bath. Dashed orange lines show which switch board controls each light or fan.': 'सकेट, स्विच बोर्ड, बत्ती, पङ्खा, एसी, टिभी र इन्टरनेट बिन्दु, मुख्य वितरण बोर्ड बाथरुम छेउको भोजन कक्षको भित्तामा। सुन्तला धर्काले कुन स्विच बोर्डले कुन बत्ती वा पङ्खा चलाउँछ भनेर देखाउँछ।', 'Electrical layout ': 'विद्युत नक्सा', 
 'First floor': 'पहिलो तल्ला', 'Hide controls': 'नियन्त्रण लुकाउनुहोस्', 'Show controls': 'नियन्त्रण देखाउनुहोस्', 'Hide controls (H)': 'नियन्त्रण लुकाउनुहोस् (H)',
 'Model': 'मोडेल', 'Roof on': 'छानासहित', 'Furnished': 'सजाइएको', 'Realistic': 'यथार्थ', 'Floor plan': 'नक्सा', 'View': 'दृश्य',
 'Camera': 'क्यामेरा', 'Top': 'माथिबाट', 'Living': 'बैठक', 'Kitchen': 'भान्सा', 'Bedroom': 'सुत्ने कोठा', 'Balcony': 'बार्दली',
@@ -535,7 +571,7 @@ const NE = {
 'Closed up with the slab of the floor above, seen from outside. The opening over the stairs leads on to the second floor.': 'माथिल्लो तल्लाको स्ल्याबले छोपिएको, बाहिरबाट हेर्दा। भर्याङमाथिको खुला भागबाट दोस्रो तल्लामा जान सकिन्छ।',
 'Fully furnished with typical market sizes: modular kitchen, appliances, ceiling fans, lights, AC, outlets, curtains, plants and decor. Try the room cameras.': 'बजारमा पाइने सामान्य नापका सामानले पूरा सजाइएको: मोड्युलर भान्सा, उपकरण, सिलिङ पङ्खा, बत्ती, एसी, प्लग, पर्दा, बिरुवा र सजावट। कोठाका क्यामेरा प्रयोग गर्नुहोस्।',
 'Realistic materials: porcelain and oak floors, granite, teak, fabric, ceramic, metal and glass, lit by a daylight sky with soft ambient occlusion. Slower on phones.': 'यथार्थ सामग्री: पोर्सिलेन र ओक काठको भुइँ, ग्रेनाइट, सागौन, कपडा, सिरामिक, धातु र सिसा, दिनको उज्यालोमा। फोनमा अलि ढिलो चल्छ।',
-'The dimensioned floor plan, with every room size listed below it.': 'नापसहितको नक्सा, तल हरेक कोठाको नापको तालिका।',
+'The dimensioned floor plan with every room size, followed by the electrical layout.': 'नापसहितको नक्सा र हरेक कोठाको नाप, त्यसपछि विद्युत नक्सा।',
 'Ivory': 'हात्तीदाँते', 'Warm grey': 'न्यानो खैरो', 'Sage': 'हल्का हरियो', 'Mist blue': 'हल्का नीलो', 'Blush': 'हल्का गुलाबी', 'Butter': 'हल्का पहेँलो',
 'Off white': 'हल्का सेतो', 'Sand': 'बालुवा रङ', 'Terracotta': 'माटो रङ', 'Slate': 'स्लेट खैरो', 'Olive': 'जैतुनी', 'Charcoal': 'गाढा खैरो',
 'Kitchen (open)': 'भान्सा (खुला)', 'Dining': 'भोजन कक्ष', 'Sitting area': 'बैठक कोठा', 'Stair lobby': 'भर्याङ लबी', 'Bath + WC': 'बाथरुम + शौचालय',
@@ -547,18 +583,18 @@ const NE = {
 'DN · from ground floor': 'तल · भुइँ तल्लाबाट', 'UP · to 2nd floor': 'माथि · दोस्रो तल्लामा', 'basin': 'बेसिन', 'drain': 'ढल', 'fridge': 'फ्रिज', 'hob': 'चुलो', 'queen bed': 'क्वीन खाट', 'sink': 'सिंक', 'wardrobe': 'दराज',
 'Top right, now running out to the edge where the bedroom balcony was. A 9 ft wide window on the outer wall, from the ceiling down to 1 ft above the floor, plus a side window. Queen bed on the kitchen wall, 8 ft wardrobe.': 'माथि दायाँ, पहिलेको बार्दली भएको किनारासम्म। बाहिरी भित्तामा ९ फिट चौडा झ्याल, सिलिङदेखि भुइँभन्दा १ फिट माथिसम्म, साथै छेउमा अर्को झ्याल। भान्साको भित्तातिर क्वीन खाट, ८ फिटको दराज।',
 'Bottom right. 3 + 2 sofa set: the 3-seater backs onto the stair landing, the 2-seater sits against the bedroom wall. 65-inch TV on the solid side wall, mounted 4 in above a 6 ft cabinet. 8 ft sliding door to the balcony.': 'तल दायाँ। ३ + २ सोफा सेट: ३ सिटे भर्याङतिर फर्केर, २ सिटे सुत्ने कोठाको भित्तामा। ६५ इन्चको टिभी झ्याल नभएको भित्तामा, ६ फिटको क्याबिनेटभन्दा ४ इन्च माथि। बार्दलीतिर ८ फिटको स्लाइडिङ ढोका।',
-'Top left. L-shaped counter, sink under the window to the grill utility, washing machine under the counter beside the hob. Its drain runs along the left wall into the bath.': 'माथि बायाँ। L आकारको काउन्टर, ग्रिल युटिलिटीतर्फको झ्यालमुनि सिंक, चुलोको छेउमा काउन्टरमुनि वाशिङ मेसिन। यसको ढल बायाँ भित्ता हुँदै बाथरुममा जान्छ।',
-'Between kitchen and lobby, open to both. Six-seat table (two each side, one at each end), window on the side wall.': 'भान्सा र लबीको बीचमा, दुवैतिर खुला। ६ जनाको टेबल (दुवै छेउमा दुई-दुई, दुवै टुप्पामा एक-एक), छेउको भित्तामा झ्याल।',
+'Top left. L-shaped counter, sink under the window to the grill utility, washing machine under the counter beside the hob, and the fridge right next to it on the left wall, so the walk to the utility door stays clear. The drain runs along the left wall into the bath.': 'माथि बायाँ। L आकारको काउन्टर, ग्रिल युटिलिटीतर्फको झ्यालमुनि सिंक, चुलोको छेउमा काउन्टरमुनि वाशिङ मेसिन, र त्यसकै छेउमा बायाँ भित्तामा फ्रिज, जसले गर्दा युटिलिटीको ढोकासम्म बाटो खुला रहन्छ। ढल बायाँ भित्ता हुँदै बाथरुममा जान्छ।',
+'Between kitchen and lobby, open to both. Six-seat table (two each side, one at each end), set 14 in toward the stairs and 8 in toward the sitting area for a clear walkway past the fridge. The side window has moved down toward the bath to make room for the fridge.': 'भान्सा र लबीको बीचमा, दुवैतिर खुला। ६ जनाको टेबल (दुवै छेउमा दुई-दुई, दुवै टुप्पामा एक-एक), फ्रिजको छेउबाट हिँड्ने बाटो खुला राख्न भर्याङतिर १४ इन्च र बैठकतिर ८ इन्च सारिएको। फ्रिजका लागि ठाउँ बनाउन छेउको झ्याल बाथरुमतिर सारिएको छ।',
 'Your option 2: a 3\'-5" leg down the left wall, turning into a 7\'-11" × 4\'-0" end on the parapet strip. Basin in the leg, WC and shower side by side at the end, vent on the outer wall. Door from the lobby.': 'तपाईंको विकल्प २: बायाँ भित्तामा ३\'-५" चौडा भाग, जुन प्यारापेटमा ७\'-११" × ४\'-०" मा मोडिन्छ। सानो भागमा बेसिन, अन्तिम भागमा शौचालय र सावर, बाहिरी भित्तामा भेन्ट। ढोका लबीबाट।',
 'Open landing above the stair from the ground floor, between dining, bath door and the stairs.': 'भुइँ तल्लाबाट आउने भर्याङमाथिको खुला ठाउँ, भोजन कक्ष, बाथरुमको ढोका र भर्याङको बीचमा।',
 'Fixed, unchanged.': 'स्थिर, परिवर्तन छैन।',
 'Now the full 8 ft, the same as the flight below, with nothing cutting it short.': 'अब पूरा ८ फिट, तलको भर्याङ जत्तिकै, कुनै अवरोध बिना।',
-'The blue strip beyond the bath, artificial turf, 3 ft parapet. Reached through the sitting-area slider.': 'बाथरुमपछिको नीलो भाग, कृत्रिम घाँस, फलामे ग्रिल। बैठक कोठाको स्लाइडिङ ढोकाबाट पुगिन्छ।',
+'The blue strip beyond the bath, artificial turf. The wrought iron grill stands 1 ft out past the slab edge on a steel tray, leaving a planter ledge for pots all along the front and side; the concrete is unchanged. Reached through the sitting-area slider.': 'बाथरुमपछिको नीलो भाग, कृत्रिम घाँस। फलामे ग्रिल स्ल्याबको किनाराभन्दा १ फिट बाहिर स्टिलको ट्रेमा राखिएको छ, जसले गर्दा अगाडि र छेउमा गमला राख्ने ठाउँ बन्छ; कंक्रिट परिवर्तन छैन। बैठक कोठाको स्लाइडिङ ढोकाबाट पुगिन्छ।',
 'Dark orange strip with grills, widened to 3 ft by moving the kitchen wall 6 in inward. Door from the kitchen.': 'ग्रिलसहितको गाढा सुन्तला भाग, भान्साको भित्ता ६ इन्च भित्र सारेर ३ फिट बनाइएको। ढोका भान्साबाट।',
 'Dimensioned first floor plan': 'नापसहितको पहिलो तल्लाको नक्सा'
 };
 // pieces inside longer strings (dimension labels, sizes)
-const NE_PART = {'Dining': 'भोजन कक्ष', 'Kitchen utility (grill)': 'भान्सा युटिलिटी (ग्रिल)', ' stairs': ' भर्याङ', ' TV': ' टिभी', ' gray slab depth (fixed)': ' खैरो स्ल्याबको गहिराइ (स्थिर)', ' gray slab (fixed)': ' खैरो स्ल्याब (स्थिर)',
+const NE_PART = {'LED ceiling light': 'LED सिलिङ बत्ती', 'Pendant light': 'झुन्डिने बत्ती', 'Wall light': 'भित्ते बत्ती', 'Ceiling fan with light kit': 'बत्तीसहितको सिलिङ पङ्खा', 'Exhaust fan': 'एक्जस्ट पङ्खा', '6 A socket (lights, TV, chargers)': '६ A सकेट (बत्ती, टिभी, चार्जर)', '16 A power socket (appliances, geyser)': '१६ A पावर सकेट (उपकरण, गिजर)', '20 A AC point': '२० A एसी बिन्दु', 'TV cable / dish point': 'टिभी केबल / डिस बिन्दु', 'Internet (LAN) point': 'इन्टरनेट (LAN) बिन्दु', 'Switch board': 'स्विच बोर्ड', 'Main distribution board': 'मुख्य वितरण बोर्ड', 'Switch to light / fan': 'स्विचदेखि बत्ती / पङ्खासम्म', 'counter': 'काउन्टर', 'water purifier': 'पानी शुद्धिकरण', 'microwave': 'माइक्रोवेभ', 'induction / hob': 'इन्डक्सन / चुलो', 'chimney': 'चिम्नी', 'washing machine': 'वाशिङ मेसिन', 'fridge': 'फ्रिज', 'utility': 'युटिलिटी', 'Main DB (MCBs + RCCB)': 'मुख्य DB (MCB + RCCB)', 'mirror light': 'ऐना बत्ती', 'shaver / dryer': 'सेभर / ड्रायर', 'geyser': 'गिजर', 'bedside': 'खाटछेउ', 'AC 1.5 ton': 'एसी १.५ टन', 'dresser / study': 'ड्रेसर / पढाइ', 'TV cable / dish': 'टिभी केबल / डिस', 'internet (LAN)': 'इन्टरनेट (LAN)', 'set-top box / sound bar': 'सेट-टप बक्स / साउन्ड बार', 'floor lamp': 'फ्लोर ल्याम्प', 'weatherproof': 'पानी नछिर्ने', ', ': ', ', 'TV': 'टिभी', 'Dining': 'भोजन कक्ष', 'Kitchen utility (grill)': 'भान्सा युटिलिटी (ग्रिल)', ' stairs': ' भर्याङ', ' TV': ' टिभी', ' gray slab depth (fixed)': ' खैरो स्ल्याबको गहिराइ (स्थिर)', ' gray slab (fixed)': ' खैरो स्ल्याब (स्थिर)',
   ' overall (walls to parapet edge)': ' जम्मा (प्यारापेटको किनारासम्म)', ' sq ft': ' वर्ग फुट', 'L-shape': 'L आकार', 'Loading real materials': 'यथार्थ सामग्री लोड हुँदै', ' of ': ' / '};
 const partRe = new RegExp(Object.keys(NE_PART).sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
 const DEV = '०१२३४५६७८९';
@@ -590,6 +626,7 @@ const start = location.hash.slice(1);
 setMode(MODES[start] ? start : 'model', true);
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (MODES[h] && h !== mode) setMode(h); });
 document.getElementById('msg').remove();
+{ const q = new URLSearchParams(location.search).get('cam'); if (q) { const [x, y, h, tx, ty, th] = q.split(',').map(Number); views.vCustom = () => [new THREE.Vector3(F(x), F(h), F(y)), new THREE.Vector3(F(tx), F(th), F(ty))]; views.vCustom.btn = false; setTimeout(() => go('vCustom', true), 300); } }
 renderer.setAnimationLoop(now => {
   if (mode === 'plan') return;
   if (anim) { const k = Math.min(1, (now - anim.s) / 900), e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;

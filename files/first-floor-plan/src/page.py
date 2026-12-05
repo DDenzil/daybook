@@ -1,16 +1,20 @@
-import re, json
+import re, json, sys
+sys.path.insert(0, '/home/user/fp')
+import elec_html
+esvg = elec_html.esvg('/mnt/project-files/floor-plan/first-floor-electrical.svg')
+etab = elec_html.etable()
 svg = open('/mnt/project-files/floor-plan/first-floor-plan.svg').read()
 svg = re.sub(r' width="\d+" height="\d+" font-family', ' role="img" aria-label="Dimensioned first floor plan" font-family', svg, count=1)
 rows = [
  ("Bedroom","13'-0\" × 15'-0\"",195,"Top right, now running out to the edge where the bedroom balcony was. A 9 ft wide window on the outer wall, from the ceiling down to 1 ft above the floor, plus a side window. Queen bed on the kitchen wall, 8 ft wardrobe."),
  ("Sitting area","13'-0\" × 12'-1\"",157,"Bottom right. 3 + 2 sofa set: the 3-seater backs onto the stair landing, the 2-seater sits against the bedroom wall. 65-inch TV on the solid side wall, mounted 4 in above a 6 ft cabinet. 8 ft sliding door to the balcony."),
- ("Kitchen (open)","12'-0\" × 7'-6\"",90,"Top left. L-shaped counter, sink under the window to the grill utility, washing machine under the counter beside the hob. Its drain runs along the left wall into the bath."),
- ("Dining","12'-0\" × 7'-10\"",94,"Between kitchen and lobby, open to both. Six-seat table (two each side, one at each end), window on the side wall."),
+ ("Kitchen (open)","12'-0\" × 7'-6\"",90,"Top left. L-shaped counter, sink under the window to the grill utility, washing machine under the counter beside the hob, and the fridge right next to it on the left wall, so the walk to the utility door stays clear. The drain runs along the left wall into the bath."),
+ ("Dining","12'-0\" × 7'-10\"",94,"Between kitchen and lobby, open to both. Six-seat table (two each side, one at each end), set 14 in toward the stairs and 8 in toward the sitting area for a clear walkway past the fridge. The side window has moved down toward the bath to make room for the fridge."),
  ("Bath + WC","L-shape",62,"Your option 2: a 3'-5\" leg down the left wall, turning into a 7'-11\" × 4'-0\" end on the parapet strip. Basin in the leg, WC and shower side by side at the end, vent on the outer wall. Door from the lobby."),
  ("Stair lobby","8'-7\" × 2'-9\"",24,"Open landing above the stair from the ground floor, between dining, bath door and the stairs."),
  ("Stair from ground","8'-0\" × 3'-0\"",24,"Fixed, unchanged."),
  ("Stair to 2nd floor","8'-0\" × 3'-0\"",24,"Now the full 8 ft, the same as the flight below, with nothing cutting it short."),
- ("Balcony","17'-1\" × 4'-0\"",68,"The blue strip beyond the bath, artificial turf, 3 ft parapet. Reached through the sitting-area slider."),
+ ("Balcony","17'-1\" × 4'-0\"",68,"The blue strip beyond the bath, artificial turf. The wrought iron grill stands 1 ft out past the slab edge on a steel tray, leaving a planter ledge for pots all along the front and side; the concrete is unchanged. Reached through the sitting-area slider."),
   ("Kitchen utility","12'-0\" × 3'-0\"",36,"Dark orange strip with grills, widened to 3 ft by moving the kitchen wall 6 in inward. Door from the kitchen."),
 ]
 tr = "".join(f'<tr><td>{a}</td><td class="num">{b}</td><td class="num">{c}</td><td>{d}</td></tr>' for a,b,c,d in rows)
@@ -54,6 +58,7 @@ td.num,th.num{{white-space:nowrap;text-align:right;font-variant-numeric:tabular-
 .cols{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,3vw,44px)}}
 .cols ul{{margin:0;padding-left:20px}}.cols li{{margin-bottom:8px}}
 .pan{{background:var(--pan)}}
+.etab td,.etab th{{padding:6px 10px 6px 0;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}}.etab .num{{text-align:right}}.etab th{{border-bottom:1.5px solid var(--ink)}}.etab .tot td{{font-weight:700;border-top:1.5px solid var(--ink)}}.etab{{border-collapse:collapse;width:100%;font-size:14px}}
 code{{overflow-wrap:anywhere;font-size:14px}}
 @media(max-width:860px){{.top,.cols{{grid-template-columns:minmax(0,1fr)}}}}
 @media(max-width:600px){{table{{font-size:13px}}.stack thead{{display:none}}.stack tr{{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}}.stack td{{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}}.stack td::before{{content:attr(data-l);color:var(--mut);text-align:left}}.stack td:last-child{{display:block;text-align:left}}.stack td:last-child::before{{display:none}}}}
@@ -85,6 +90,13 @@ code{{overflow-wrap:anywhere;font-size:14px}}
 <section class="band pan"><div class="wrap">
 <h2>Room schedule</h2>
 <div class="scroll"><table class="stack"><thead><tr><th>Space</th><th class="num">Size</th><th class="num">Sq ft</th><th>Notes</th></tr></thead><tbody>{tr}</tbody></table></div>
+</div></section>
+<section class="band"><div class="wrap">
+<h2>Electrical layout</h2>
+<p class="lede" style="max-width:70ch">Sockets, switch boards, lights, fans, AC, TV and internet points, with the main distribution board on the dining wall by the bath. Dashed orange lines show which switch board controls each light or fan.</p>
+<div class="sheet">{esvg}</div>
+<h2 style="margin-top:28px">Electrical points by room</h2>
+<div class="scroll">{etab}</div>
 </div></section>
 <section class="band"><div class="wrap cols">
 <div><h2>Why it is laid out this way</h2><ul>

@@ -30,6 +30,8 @@ CC0 "apartment" HDRI by Poly Haven (via the @pmndrs/assets package).
 ## Assets
 
 - `assets/first-floor-plan.svg` and `.png`: the dimensioned plan drawing
+- `assets/first-floor-electrical.svg` and `.png`: the electrical layout (sockets, switch boards,
+  lights, fans, AC, TV/LAN, DB) with legend. The same points drive the sockets in the 3D model.
 - `assets/first-floor-plan.json`: all geometry in inches (rooms, walls, openings, furniture).
   The origin is the outer top-left corner of the enclosed shell, with x to the right and y down.
 - `assets/original-sketch.png`: the colour-coded footprint the design started from
@@ -39,7 +41,7 @@ CC0 "apartment" HDRI by Poly Haven (via the @pmndrs/assets package).
 The `src/` folder holds the generators. `plan_data.py` is the single source of geometry.
 
 ```
-python3 src/render.py <out-dir>   # SVG, PNG and JSON plan (needs cairosvg)
+python3 src/render.py <out-dir>   # plan + electrical SVG/PNG and JSON (needs cairosvg)
 python3 src/page.py               # plan.html
 python3 src/build3d.py            # 3D page from 3d_template.html (copies textures/)
 python3 src/gen_textures.py       # regenerate the texture set (needs numpy, Pillow)

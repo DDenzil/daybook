@@ -363,8 +363,8 @@
    "type": "window",
    "axis": "v",
    "at": 4.5,
-   "from": 116,
-   "to": 164
+   "from": 132,
+   "to": 180
   },
   {
    "type": "window",
@@ -443,14 +443,38 @@
    "cls": "fix"
   },
   {
+   "id": "swing",
+   "label": "egg swing",
+   "shape": "circle",
+   "r": [
+    102,
+    298,
+    144,
+    340
+   ],
+   "cls": "fur"
+  },
+  {
+   "id": "bistro",
+   "label": "",
+   "shape": "bistro",
+   "r": [
+    220,
+    306,
+    240,
+    326
+   ],
+   "cls": "fur"
+  },
+  {
    "id": "fridge",
    "label": "fridge",
    "shape": "rect",
    "r": [
-    112,
-    68,
-    139,
-    96
+    9,
+    97,
+    37,
+    124
    ],
    "cls": "fur"
   },
@@ -459,10 +483,10 @@
    "label": "",
    "shape": "rect",
    "r": [
-    42,
-    124,
-    102,
-    154
+    50,
+    138,
+    110,
+    168
    ],
    "cls": "fur"
   },
@@ -471,10 +495,10 @@
    "label": "",
    "shape": "chairs",
    "r": [
-    42,
-    124,
-    102,
-    154
+    50,
+    138,
+    110,
+    168
    ],
    "cls": "fur"
   },
@@ -611,6 +635,551 @@
    ],
    "cls": "fix",
    "glass": "left"
+  }
+ ],
+ "electrical": [
+  {
+   "t": "sb",
+   "x": 141.75,
+   "y": 24,
+   "n": [
+    -1,
+    0
+   ],
+   "z": 48,
+   "room": "kitchen",
+   "id": "SB-K",
+   "note": "kitchen lights, fan, utility light"
+  },
+  {
+   "t": "s6",
+   "x": 20,
+   "y": 15,
+   "n": [
+    0,
+    1
+   ],
+   "z": 42,
+   "room": "kitchen",
+   "note": "counter"
+  },
+  {
+   "t": "s6",
+   "x": 40,
+   "y": 15,
+   "n": [
+    0,
+    1
+   ],
+   "z": 60,
+   "room": "kitchen",
+   "note": "water purifier"
+  },
+  {
+   "t": "s16",
+   "x": 100,
+   "y": 15,
+   "n": [
+    0,
+    1
+   ],
+   "z": 42,
+   "room": "kitchen",
+   "note": "microwave"
+  },
+  {
+   "t": "s16",
+   "x": 9,
+   "y": 36,
+   "n": [
+    1,
+    0
+   ],
+   "z": 42,
+   "room": "kitchen",
+   "note": "induction / hob"
+  },
+  {
+   "t": "s6",
+   "x": 9,
+   "y": 56,
+   "n": [
+    1,
+    0
+   ],
+   "z": 84,
+   "room": "kitchen",
+   "note": "chimney"
+  },
+  {
+   "t": "s16",
+   "x": 9,
+   "y": 84,
+   "n": [
+    1,
+    0
+   ],
+   "z": 42,
+   "room": "kitchen",
+   "note": "washing machine"
+  },
+  {
+   "t": "s16",
+   "x": 9,
+   "y": 110,
+   "n": [
+    1,
+    0
+   ],
+   "z": 60,
+   "room": "kitchen",
+   "note": "fridge"
+  },
+  {
+   "t": "fan",
+   "x": 82,
+   "y": 56,
+   "room": "kitchen",
+   "sb": "SB-K",
+   "size": 36
+  },
+  {
+   "t": "light",
+   "x": 122,
+   "y": 40,
+   "room": "kitchen",
+   "sb": "SB-K"
+  },
+  {
+   "t": "light",
+   "x": 72,
+   "y": -12,
+   "room": "utility",
+   "sb": "SB-K"
+  },
+  {
+   "t": "s6",
+   "x": 124,
+   "y": 6,
+   "n": [
+    0,
+    -1
+   ],
+   "z": 42,
+   "room": "utility",
+   "note": "utility"
+  },
+  {
+   "t": "sb",
+   "x": 141.75,
+   "y": 104,
+   "n": [
+    -1,
+    0
+   ],
+   "z": 48,
+   "room": "dining",
+   "id": "SB-D",
+   "note": "dining pendant, lobby and stair lights (2-way)"
+  },
+  {
+   "t": "db",
+   "x": 12,
+   "y": 187.75,
+   "n": [
+    0,
+    -1
+   ],
+   "z": 60,
+   "room": "dining",
+   "note": "main distribution board with MCBs and RCCB"
+  },
+  {
+   "t": "pendant",
+   "x": 80,
+   "y": 153,
+   "room": "dining",
+   "sb": "SB-D"
+  },
+  {
+   "t": "s6",
+   "x": 9,
+   "y": 184,
+   "n": [
+    1,
+    0
+   ],
+   "z": 12,
+   "room": "dining"
+  },
+  {
+   "t": "s6",
+   "x": 141.75,
+   "y": 140,
+   "n": [
+    -1,
+    0
+   ],
+   "z": 12,
+   "room": "dining"
+  },
+  {
+   "t": "light",
+   "x": 110,
+   "y": 205,
+   "room": "lobby",
+   "sb": "SB-D"
+  },
+  {
+   "t": "wlight",
+   "x": 43.25,
+   "y": 277,
+   "n": [
+    1,
+    0
+   ],
+   "z": 84,
+   "room": "stair_up",
+   "sb": "SB-D"
+  },
+  {
+   "t": "sb",
+   "x": 30,
+   "y": 187.75,
+   "n": [
+    0,
+    -1
+   ],
+   "z": 48,
+   "room": "bath",
+   "id": "SB-W",
+   "note": "bath light, mirror light, exhaust, geyser (outside the bath)"
+  },
+  {
+   "t": "light",
+   "x": 22,
+   "y": 214,
+   "room": "bath",
+   "sb": "SB-W"
+  },
+  {
+   "t": "wlight",
+   "x": 9,
+   "y": 244,
+   "n": [
+    1,
+    0
+   ],
+   "z": 72,
+   "room": "bath",
+   "sb": "SB-W",
+   "note": "mirror light"
+  },
+  {
+   "t": "exhaust",
+   "x": 32,
+   "y": 334,
+   "n": [
+    0,
+    -1
+   ],
+   "z": 96,
+   "room": "bath",
+   "sb": "SB-W"
+  },
+  {
+   "t": "s6",
+   "x": 9,
+   "y": 264,
+   "n": [
+    1,
+    0
+   ],
+   "z": 48,
+   "room": "bath",
+   "note": "shaver / dryer"
+  },
+  {
+   "t": "s16",
+   "x": 80,
+   "y": 334,
+   "n": [
+    0,
+    -1
+   ],
+   "z": 84,
+   "room": "bath",
+   "sb": "SB-W",
+   "note": "geyser"
+  },
+  {
+   "t": "sb",
+   "x": 194,
+   "y": 147.75,
+   "n": [
+    0,
+    -1
+   ],
+   "z": 48,
+   "room": "bedroom",
+   "id": "SB-B",
+   "note": "bedroom lights, fan"
+  },
+  {
+   "t": "sb",
+   "x": 146.25,
+   "y": -6,
+   "n": [
+    1,
+    0
+   ],
+   "z": 30,
+   "room": "bedroom",
+   "id": "SB-B2",
+   "note": "bedside 2-way: light and fan"
+  },
+  {
+   "t": "s6",
+   "x": 146.25,
+   "y": 5,
+   "n": [
+    1,
+    0
+   ],
+   "z": 30,
+   "room": "bedroom",
+   "note": "bedside"
+  },
+  {
+   "t": "s6",
+   "x": 146.25,
+   "y": 85,
+   "n": [
+    1,
+    0
+   ],
+   "z": 30,
+   "room": "bedroom",
+   "note": "bedside"
+  },
+  {
+   "t": "ac",
+   "x": 146.25,
+   "y": 70,
+   "n": [
+    1,
+    0
+   ],
+   "z": 102,
+   "room": "bedroom",
+   "note": "AC 1.5 ton"
+  },
+  {
+   "t": "s6",
+   "x": 291,
+   "y": 20,
+   "n": [
+    -1,
+    0
+   ],
+   "z": 12,
+   "room": "bedroom",
+   "note": "dresser / study"
+  },
+  {
+   "t": "s6",
+   "x": 291,
+   "y": 130,
+   "n": [
+    -1,
+    0
+   ],
+   "z": 12,
+   "room": "bedroom"
+  },
+  {
+   "t": "fan",
+   "x": 232,
+   "y": 70,
+   "room": "bedroom",
+   "sb": "SB-B",
+   "size": 48
+  },
+  {
+   "t": "light",
+   "x": 190,
+   "y": 100,
+   "room": "bedroom",
+   "sb": "SB-B"
+  },
+  {
+   "t": "light",
+   "x": 272,
+   "y": 20,
+   "room": "bedroom",
+   "sb": "SB-B"
+  },
+  {
+   "t": "sb",
+   "x": 205,
+   "y": 152.25,
+   "n": [
+    0,
+    1
+   ],
+   "z": 48,
+   "room": "living",
+   "id": "SB-L",
+   "note": "living lights, fan"
+  },
+  {
+   "t": "sb",
+   "x": 172,
+   "y": 286,
+   "n": [
+    0,
+    -1
+   ],
+   "z": 48,
+   "room": "living",
+   "id": "SB-P",
+   "note": "balcony light, outdoor socket"
+  },
+  {
+   "t": "fan",
+   "x": 234,
+   "y": 214,
+   "room": "living",
+   "sb": "SB-L",
+   "size": 52
+  },
+  {
+   "t": "light",
+   "x": 168,
+   "y": 170,
+   "room": "living",
+   "sb": "SB-L"
+  },
+  {
+   "t": "light",
+   "x": 272,
+   "y": 270,
+   "room": "living",
+   "sb": "SB-L"
+  },
+  {
+   "t": "s6",
+   "x": 291,
+   "y": 205,
+   "n": [
+    -1,
+    0
+   ],
+   "z": 36,
+   "room": "living",
+   "note": "TV"
+  },
+  {
+   "t": "tv",
+   "x": 291,
+   "y": 219,
+   "n": [
+    -1,
+    0
+   ],
+   "z": 36,
+   "room": "living",
+   "note": "TV cable / dish"
+  },
+  {
+   "t": "data",
+   "x": 291,
+   "y": 233,
+   "n": [
+    -1,
+    0
+   ],
+   "z": 36,
+   "room": "living",
+   "note": "internet (LAN)"
+  },
+  {
+   "t": "s6",
+   "x": 291,
+   "y": 247,
+   "n": [
+    -1,
+    0
+   ],
+   "z": 36,
+   "room": "living",
+   "note": "set-top box / sound bar"
+  },
+  {
+   "t": "ac",
+   "x": 291,
+   "y": 244,
+   "n": [
+    -1,
+    0
+   ],
+   "z": 102,
+   "room": "living",
+   "note": "AC 1.5 ton"
+  },
+  {
+   "t": "s6",
+   "x": 170,
+   "y": 152.25,
+   "n": [
+    0,
+    1
+   ],
+   "z": 12,
+   "room": "living",
+   "note": "floor lamp"
+  },
+  {
+   "t": "s6",
+   "x": 158,
+   "y": 286,
+   "n": [
+    0,
+    -1
+   ],
+   "z": 12,
+   "room": "living"
+  },
+  {
+   "t": "s6",
+   "x": 291,
+   "y": 276,
+   "n": [
+    -1,
+    0
+   ],
+   "z": 12,
+   "room": "living"
+  },
+  {
+   "t": "light",
+   "x": 200,
+   "y": 316,
+   "room": "balcony",
+   "sb": "SB-P"
+  },
+  {
+   "t": "s6",
+   "x": 286,
+   "y": 295,
+   "n": [
+    0,
+    1
+   ],
+   "z": 18,
+   "room": "balcony",
+   "note": "weatherproof",
+   "sb": "SB-P"
   }
  ]
 }
