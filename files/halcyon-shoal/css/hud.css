@@ -190,3 +190,55 @@ body.cinema #tour-bar { bottom: max(20px, calc(12px + env(safe-area-inset-bottom
   #tour-bar .tour-text { font-size: 13px; }
   body.cinema #tour-bar { bottom: calc(14px + env(safe-area-inset-bottom)); }
 }
+
+/* guided tour: start dialog (centered card on desktop, bottom sheet on phones) */
+#tour-start { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(3, 9, 14, .55); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); animation: ts-fade .18s ease-out; }
+#tour-start .ts-card { width: min(440px, 100%); max-height: min(92vh, 92dvh); display: flex; flex-direction: column; padding: 20px 20px calc(16px + env(safe-area-inset-bottom)); border-radius: 18px; background: linear-gradient(180deg, rgba(18, 36, 50, .97), rgba(9, 20, 30, .98)); border: 1px solid var(--line); box-shadow: 0 24px 70px rgba(0, 0, 0, .55); animation: ts-pop .22s ease-out; }
+#tour-start .ts-grab { display: none; }
+#tour-start h2 { margin: 0 0 4px; font-size: 20px; letter-spacing: .01em; }
+#tour-start .ts-sub { margin: 0 0 14px; color: var(--muted); font-size: 13px; line-height: 1.45; }
+#tour-start .ts-label { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+#tour-start .ts-list { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; overscroll-behavior: contain; min-height: 0; padding: 2px; margin: -2px; }
+#tour-start .tv-row { display: flex; align-items: stretch; gap: 6px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, .04); transition: background .15s, border-color .15s; }
+#tour-start .tv-row.on { background: rgba(240, 178, 58, .13); border-color: rgba(240, 178, 58, .6); }
+#tour-start .tv-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 8px 4px 8px 12px; min-height: 48px; cursor: pointer; position: relative; }
+#tour-start .tv-main input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+#tour-start .tv-dot { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(160, 200, 225, .5); position: relative; }
+#tour-start .tv-main input:checked + .tv-dot { border-color: var(--accent); }
+#tour-start .tv-main input:checked + .tv-dot::after { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: var(--accent); }
+#tour-start .tv-row:focus-within, #tour-start .ts-off:focus-within { outline: 2px solid var(--accent-2); outline-offset: 1px; }
+#tour-start .tv-row:has(.tv-play:focus-visible) { outline: none; }
+#tour-start .tv-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+#tour-start .tv-name { font-size: 15px; font-weight: 600; }
+#tour-start .tv-text small, #tour-start .ts-off small { color: var(--muted); font-size: 12px; font-weight: 400; }
+#tour-start .tv-name[dir=rtl] { align-self: flex-start; text-align: left; unicode-bidi: isolate; font-family: 'Noto Naskh Arabic', 'Geeza Pro', 'Segoe UI', Arial, sans-serif; }
+#tour-start .tv-name:lang(hi), #tour-start .tv-name:lang(ne) { font-family: 'Noto Sans Devanagari', 'Nirmala UI', 'Kohinoor Devanagari', 'Devanagari Sangam MN', sans-serif; }
+#tour-start .tv-name:lang(pa) { font-family: 'Noto Sans Gurmukhi', 'Nirmala UI', 'Gurmukhi MN', sans-serif; }
+#tour-start .tv-name:lang(ml) { font-family: 'Noto Sans Malayalam', 'Nirmala UI', 'Malayalam MN', sans-serif; }
+#tour-start .tv-play { flex: none; width: 48px; min-height: 48px; padding: 0; margin: 0; border: 0; border-left: 1px solid var(--line); border-radius: 0 12px 12px 0; background: transparent; color: var(--accent-2); font-size: 16px; }
+#tour-start .tv-play.on { color: var(--accent); background: rgba(240, 178, 58, .12); }
+#tour-start .ts-off { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 8px 12px; min-height: 48px; border-radius: 12px; border: 1px dashed var(--line); cursor: pointer; position: relative; }
+#tour-start .ts-off > span:last-child { display: flex; flex-direction: column; line-height: 1.25; }
+#tour-start .ts-off input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+#tour-start .ts-box { flex: none; width: 18px; height: 18px; border-radius: 5px; border: 2px solid rgba(160, 200, 225, .5); position: relative; }
+#tour-start .ts-off input:checked ~ .ts-box { background: var(--accent); border-color: var(--accent); }
+#tour-start .ts-off input:checked ~ .ts-box::after { content: ''; position: absolute; left: 4px; top: 0; width: 5px; height: 10px; border: solid #1a1203; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+#tour-start .ts-actions { display: flex; gap: 10px; margin-top: 14px; }
+#tour-start .ts-actions button { flex: 1; min-height: 46px; font-size: 15px; border-radius: 12px; }
+#tour-start .ts-go { flex: 1.6; font-weight: 700; }
+@keyframes ts-fade { from { opacity: 0; } }
+@keyframes ts-pop { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+@keyframes ts-up { from { transform: translateY(100%); } }
+@media (max-width: 760px) {
+  #tour-start { align-items: flex-end; padding: 0; }
+  #tour-start .ts-card { width: 100%; max-height: 92dvh; border-radius: 20px 20px 0 0; padding: 8px 14px calc(14px + env(safe-area-inset-bottom)); animation: ts-up .26s cubic-bezier(.2, .8, .2, 1); }
+  #tour-start .ts-grab { display: block; width: 40px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .25); margin: 4px auto 10px; }
+  #tour-start h2 { font-size: 19px; }
+  #tour-start .ts-sub { margin-bottom: 10px; }
+  #tour-start .tv-row { min-height: 50px; }
+  #tour-start .tv-main { min-height: 50px; padding-top: 4px; padding-bottom: 4px; }
+  #tour-start .tv-play { width: 54px; min-height: 50px; font-size: 18px; }
+  #tour-start .ts-actions button { min-height: 52px; }
+}
+@media (max-height: 560px) { #tour-start .ts-card { padding-top: 12px; } #tour-start .ts-sub { display: none; } }
+@media (prefers-reduced-motion: reduce) { #tour-start, #tour-start .ts-card { animation: none; } }

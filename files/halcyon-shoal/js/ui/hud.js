@@ -56,9 +56,9 @@ export class HUD {
       c.rig.stopTour(); c.rig.go(b.dataset.cam); c.audio.ui('ui_click');
       if (this.phone) $('sheet').classList.add('collapsed');
     }));
-    $('btn-tour').addEventListener('click', () => { c.tour.toggle(); if (this.phone) $('sheet').classList.add('collapsed'); });
-    $('btn-tour-tab').addEventListener('click', () => { c.tour.toggle(); $('sheet').classList.add('collapsed'); });
-    c.rig.addEventListener('tour', (e) => { $('btn-tour').textContent = e.detail ? '■ Stop tour' : '▶ Tour'; $('btn-tour-tab').textContent = e.detail ? '■ Stop' : '▶ Tour'; });
+    $('btn-tour').addEventListener('click', () => c.tour.toggle());   // opens the start dialog (or stops a running tour)
+    $('btn-tour-tab').addEventListener('click', () => c.tour.toggle());
+    c.rig.addEventListener('tour', (e) => { if (e.detail && (this.phone || window.matchMedia('(max-width: 760px)').matches)) $('sheet').classList.add('collapsed'); $('btn-tour').textContent = e.detail ? '■ Stop tour' : '▶ Tour'; $('btn-tour-tab').textContent = e.detail ? '■ Stop' : '▶ Tour'; });
     c.rig.addEventListener('preset', (e) => {
       document.querySelectorAll('[data-cam]').forEach((x) => x.classList.toggle('on', x.dataset.cam === e.detail.key));
       this.caption(e.detail.caption);

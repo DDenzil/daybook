@@ -125,7 +125,7 @@ export class GuidedTour {
     this.hookS = V(0, 40, -60); this.tmp3 = V(0, 0, 0); this.tmp4 = V(0, 0, 0); this.baseFov = null;
     // narration has its own switch (on by default), independent of the ambient sound button
     try { this.narrate = localStorage.getItem('hs.narration') !== 'off'; } catch (e) { this.narrate = true; }
-    this.token = 0; this.station = V(8, 0, 91);
+    this.token = 0; this.previewTok = 0; this.station = V(8, 0, 91);
     this.tmp = V(0, 0, 0); this.tmp2 = V(0, 0, 0);
     this.buildDom();
     this.onEsc = (e) => { if (e.key === 'Escape' && this.active) { e.preventDefault(); this.end('escape'); } };
@@ -204,13 +204,158 @@ export class GuidedTour {
     this.soundBtn.classList.toggle('hidden', this.dead.has(this.voiceId) && this.dead.has('charon'));
   }
 
-  toggle() { if (this.active) this.end('button'); else this.start(); }
+  // The Tour button: stops a running tour at once, otherwise opens the start dialog (voice choice).
+  toggle() { if (this.active) this.end('button'); else if (this.dlg && !this.dlg.classList.contains('hidden')) this.closeDialog(); else this.openDialog(); }
+
+  // script.json (segments + narrator list) is fetched once, by the dialog or by start()
+  loadScript() {
+    if (this.segments) return Promise.resolve();
+    if (!this.scriptP) this.scriptP = (async () => {
+      try {
+        const j = await (await fetch('audio/tour/script.json', { cache: 'no-cache' })).json();
+        this.segments = j.segments || []; this.available = Array.isArray(j.available) ? new Set(j.available) : null;
+        if (Array.isArray(j.voices) && j.voices.length) { this.voices = j.voices.map((v) => ({ id: v.id, label: v.label || v.id, lang: v.lang || 'en', dir: v.dir })); this.fillVoices(); }
+      } catch (e) { this.segments = []; }
+    })();
+    return this.scriptP;
+  }
+
+  // rough running time: every scene lasts at least its minimum or its narration, whichever is longer
+  estimateMinutes() {
+    let sec = 0;
+    for (const g of this.segments || []) { const sp = SCENES[g.scene]; if (!sp) continue; sec += Math.max(sp.min, g.text.split(/\s+/).length / 2.6 + 1.5); }
+    return Math.max(1, Math.round(sec / 60));
+  }
+
+  // ------------------------------------------------------------ start dialog
+  async openDialog() {
+    if (this.active || this.opening) return;
+    this.opening = true;
+    await this.loadScript();
+    this.opening = false;
+    if (this.active) return;
+    if (!this.dlg) this.buildDialog();
+    this.fillDialog();
+    this.returnFocus = document.activeElement;
+    this.dlg.classList.remove('hidden');
+    document.body.classList.add('tour-dialog-open');
+    const on = this.dlg.querySelector('input[name="tour-voice"]:checked') || this.dlg.querySelector('input');
+    if (on) on.focus({ preventScroll: true });
+    const row = on && on.closest('.tv-row'); if (row && row.scrollIntoView) row.scrollIntoView({ block: 'nearest' });
+  }
+
+  closeDialog(refocus = true) {
+    if (!this.dlg || this.dlg.classList.contains('hidden')) return;
+    this.stopPreview();
+    this.dlg.classList.add('hidden'); document.body.classList.remove('tour-dialog-open');
+    if (refocus && this.returnFocus && this.returnFocus.focus) { try { this.returnFocus.focus({ preventScroll: true }); } catch (e) { /* gone */ } }
+  }
+
+  buildDialog() {
+    const d = document.createElement('div');
+    d.id = 'tour-start'; d.className = 'hidden';
+    d.innerHTML = '<div class="ts-card" role="dialog" aria-modal="true" aria-labelledby="ts-title" aria-describedby="ts-sub">' +
+      '<div class="ts-grab" aria-hidden="true"></div>' +
+      '<h2 id="ts-title">Guided tour</h2>' +
+      '<p id="ts-sub" class="ts-sub"></p>' +
+      '<div class="ts-label" id="ts-lbl">Narrator voice</div>' +
+      '<div class="ts-list" role="radiogroup" aria-labelledby="ts-lbl"></div>' +
+      '<label class="ts-off"><input type="checkbox" class="ts-off-box"><span class="ts-box" aria-hidden="true"></span><span><b>Narration off (captions only)</b><small>Captions use the language selected above</small></span></label>' +
+      '<div class="ts-actions"><button type="button" class="ts-cancel">Cancel</button><button type="button" class="accent ts-go">▶ Start tour</button></div></div>';
+    document.body.appendChild(d);
+    this.dlg = d; this.dlgList = d.querySelector('.ts-list');
+    d.addEventListener('mousedown', (e) => { if (e.target === d) this.closeDialog(); });
+    d.addEventListener('click', (e) => { if (e.target === d) this.closeDialog(); });
+    d.querySelector('.ts-cancel').addEventListener('click', () => this.closeDialog());
+    d.querySelector('.ts-go').addEventListener('click', () => this.startFromDialog());
+    d.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.closeDialog(); return; }
+      if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') { e.preventDefault(); this.startFromDialog(); return; }
+      if (e.key === 'Tab') {   // focus trap: one tab stop for the radio group, then the rest
+        const f = [...d.querySelectorAll('input:not([type=radio]), button, input[type=radio]:checked')].filter((x) => !x.disabled && x.offsetParent !== null);
+        if (!f.length) return;
+        const i = f.indexOf(document.activeElement);
+        if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && (i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
+      }
+    });
+  }
+
+  fillDialog() {
+    const d = this.dlg, mins = this.estimateMinutes();
+    d.querySelector('#ts-sub').textContent = `A narrated drone flight over the whole field, about ${mins} minute${mins === 1 ? '' : 's'}. Tap anything to take over at any time.`;
+    const list = this.dlgList; list.textContent = '';
+    const DESC = { charon: 'deep, calm', sulafat: 'warm, friendly', iapetus: 'steady, authoritative', aoede: 'bright, clear' };
+    const LANG = { hi: 'Hindi', ne: 'Nepali', ar: 'Arabic', pa: 'Punjabi', ml: 'Malayalam' };
+    for (const v of this.voices) {
+      const en = v.lang === 'en';
+      const row = document.createElement('div'); row.className = 'tv-row';
+      const lab = document.createElement('label'); lab.className = 'tv-main';
+      const inp = document.createElement('input'); inp.type = 'radio'; inp.name = 'tour-voice'; inp.value = v.id; inp.checked = v.id === this.voiceId;
+      const dot = document.createElement('span'); dot.className = 'tv-dot'; dot.setAttribute('aria-hidden', 'true');
+      const tx = document.createElement('span'); tx.className = 'tv-text';
+      const nm = document.createElement('b'); nm.className = 'tv-name';
+      const ds = document.createElement('small');
+      if (en) { nm.textContent = v.label.replace(/^English\s*·\s*/, ''); ds.textContent = `English — ${DESC[v.id] || 'narration'}`; }
+      else { nm.textContent = v.label.replace(/\s*\(.*\)\s*$/, ''); nm.lang = v.lang; if (v.dir === 'rtl') nm.dir = 'rtl'; ds.textContent = `${LANG[v.lang] || v.lang} — narration and captions`; }
+      tx.append(nm, ds); lab.append(inp, dot, tx);
+      const pv = document.createElement('button'); pv.type = 'button'; pv.className = 'tv-play'; pv.dataset.voice = v.id;
+      pv.textContent = '▶'; pv.setAttribute('aria-label', `Preview ${en ? nm.textContent : (LANG[v.lang] || v.lang)} voice`);
+      pv.addEventListener('click', (e) => { e.stopPropagation(); this.preview(v.id); });
+      inp.addEventListener('change', () => { row.parentNode.querySelectorAll('.tv-row').forEach((r) => r.classList.toggle('on', r === row)); });
+      row.classList.toggle('on', inp.checked);
+      row.append(lab, pv); list.appendChild(row);
+    }
+    d.querySelector('.ts-off-box').checked = !this.narrate;
+  }
+
+  startFromDialog() {
+    const sel = this.dlg.querySelector('input[name="tour-voice"]:checked');
+    const off = this.dlg.querySelector('.ts-off-box').checked;
+    this.narrate = !off;
+    try { localStorage.setItem('hs.narration', off ? 'off' : 'on'); } catch (e) { /* private mode */ }
+    if (sel) { this.voiceId = sel.value; this.savedVoice = sel.value; this.voiceSel.value = sel.value; try { localStorage.setItem('hs.voice', sel.value); } catch (e) { /* private mode */ } }
+    this.closeDialog(false);
+    this.start();   // still inside the click: start() unlocks the audio context
+  }
+
+  // ▶ in the list: the first ~4 s of that voice's opening clip. Stops the previous preview; closing the dialog stops it too.
+  async preview(id) {
+    const again = this.previewId === id;
+    this.stopPreview();
+    if (again) return;   // second tap on the same button just stops it
+    this.unlockAudio();   // inside the tap: resumes the AudioContext for iOS
+    const ac = this.ac; if (!ac) return;
+    const tok = ++this.previewTok; this.previewId = id; this.markPreview(id);
+    try {
+      this.previews = this.previews || new Map();
+      if (!this.previews.has(id)) this.previews.set(id, fetch(`audio/tour/${id}/tour_01.mp3`).then((r) => { if (!r.ok) throw new Error('missing'); return r.arrayBuffer(); }).then((b) => ac.decodeAudioData(b)));
+      const buf = await this.previews.get(id);
+      if (tok !== this.previewTok) return;
+      ac.resume();
+      const src = ac.createBufferSource(), g = ac.createGain(), now = ac.currentTime, len = Math.min(4, buf.duration);
+      src.buffer = buf; src.connect(g); g.connect(ac.destination);
+      g.gain.setValueAtTime(1, now); g.gain.setValueAtTime(1, now + len - 0.4); g.gain.linearRampToValueAtTime(0, now + len);
+      src.onended = () => { if (this.previewSrc === src) { this.previewSrc = null; this.previewId = null; this.markPreview(null); } };
+      src.start(now, 0, len); this.previewSrc = src;
+      this.duck(true);
+    } catch (e) { if (tok === this.previewTok) { this.previewId = null; this.markPreview(null); } this.previews && this.previews.delete(id); }
+  }
+  stopPreview() {
+    this.previewTok = (this.previewTok || 0) + 1;
+    if (this.previewSrc) { const s = this.previewSrc; this.previewSrc = null; try { s.onended = null; s.stop(); } catch (e) { /* done */ } }
+    this.previewId = null; this.markPreview(null);
+    if (!this.active) this.duck(false);
+  }
+  markPreview(id) {
+    if (!this.dlg) return;
+    this.dlg.querySelectorAll('.tv-play').forEach((b) => { const on = b.dataset.voice === id; b.textContent = on ? '■' : '▶'; b.classList.toggle('on', on); });
+  }
 
   // ------------------------------------------------------------ lifecycle
   async start(from = 0) {
     if (this.active) return;
     const c = this.ctx;
-    this.active = true; this.token++;
+    this.stopPreview(); this.active = true; this.token++;
     c.rig.dispatchEvent(new CustomEvent('tour', { detail: true }));
     this.origTod = c.state.timeOfDay;
     try { c.audio.start(); } catch (e) { /* audio is optional */ }   // runs inside the user's tap: unlocks iOS audio
@@ -221,14 +366,8 @@ export class GuidedTour {
     for (const o of [c.heli, c.vessel]) if (o && o.state === 'IDLE') { this.held.push([o, o.timer]); o.timer = 1e9; }
     if (c.rig.scene !== 'field') c.rig.go('overview', 0.01);
     c.rig.stopFollow(); c.rig.flight = null;
-    if (!this.segments) {
-      try {
-        const j = await (await fetch('audio/tour/script.json', { cache: 'no-cache' })).json();
-        this.segments = j.segments || []; this.available = Array.isArray(j.available) ? new Set(j.available) : null;
-        if (Array.isArray(j.voices) && j.voices.length) { this.voices = j.voices.map((v) => ({ id: v.id, label: v.label || v.id, lang: v.lang || 'en', dir: v.dir })); this.fillVoices(); }
-      } catch (e) { this.segments = []; }
-      if (!this.active) return;
-    }
+    await this.loadScript();
+    if (!this.active) return;
     if (!this.segments.length) { this.end('error'); return; }
     // the tour is a daytime flight until the golden hour; night and dusk are visited on the way
     if (this.origTod !== 'midday') c.setTimeOfDay('midday');   // start in daylight; golden hour and night come later
@@ -238,6 +377,9 @@ export class GuidedTour {
     this.syncSoundBtn();
     this.begin(from);
   }
+
+  // debug / test helper: jump straight to segment i
+  async jump(i) { if (this.active) this.end('jump'); await this.start(i); }
 
   end(reason) {
     if (!this.active) return;
