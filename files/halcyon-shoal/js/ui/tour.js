@@ -179,12 +179,18 @@ export class GuidedTour {
       '<button class="small ghost tour-cc" type="button" aria-pressed="true" aria-label="Captions" title="Captions on/off (C)"><span aria-hidden="true">CC</span></button>' +
       '<button class="small ghost tour-fs" type="button" aria-pressed="false" aria-label="Full screen"></button>' +
       '<button class="small ghost tour-sound" type="button" title="Turn the narration on">🔇</button>' +
-      '<button class="small ghost tour-end" type="button">End tour ✕</button></div>';
+      '<button class="small ghost tour-end" type="button">End tour ✕</button></div>' +
+      // compact phone UI (shown by CSS on small screens): a thin overall-progress strip plus two round buttons
+      '<div class="tour-strip" aria-hidden="true"><i></i></div>' +
+      '<div class="tour-fab"><button class="tour-x" type="button" aria-label="End tour" title="End tour (Esc)"><span aria-hidden="true">✕</span></button>' +
+      '<button class="tour-cc2" type="button" aria-pressed="true" aria-label="Captions on" title="Captions (C)"><span aria-hidden="true">CC</span></button></div>';
     document.body.appendChild(bar);
     this.bar = bar; this.textEl = bar.querySelector('.tour-text'); this.progEl = bar.querySelector('.tour-prog');
     this.fillEl = bar.querySelector('.tour-track i'); this.soundBtn = bar.querySelector('.tour-sound');
     bar.querySelector('.tour-end').addEventListener('click', () => this.end('button'));
-    this.ccBtn = bar.querySelector('.tour-cc');
+    this.ccBtn = bar.querySelector('.tour-cc'); this.cc2Btn = bar.querySelector('.tour-cc2'); this.stripEl = bar.querySelector('.tour-strip i');
+    bar.querySelector('.tour-x').addEventListener('click', () => this.end('button'));
+    this.cc2Btn.addEventListener('click', () => this.setCaptions(!this.captions));
     this.ccBtn.addEventListener('click', () => this.setCaptions(!this.captions));
     FS.bind(bar.querySelector('.tour-fs'));
     this.syncCaptions();
@@ -207,6 +213,7 @@ export class GuidedTour {
     this.ccBtn.title = on ? 'Captions on (C)' : 'Captions off (C)';
     this.ccBtn.setAttribute('aria-label', on ? 'Captions on' : 'Captions off');
     this.ccBtn.classList.toggle('on', on);
+    this.cc2Btn.setAttribute('aria-pressed', on ? 'true' : 'false'); this.cc2Btn.setAttribute('aria-label', on ? 'Captions on' : 'Captions off'); this.cc2Btn.classList.toggle('on', on);
     if (this.dlg) { const b = this.dlg.querySelector('.ts-cc-box'); if (b) b.checked = on; }
   }
 
@@ -500,7 +507,7 @@ export class GuidedTour {
     this.scene.far = first.distanceTo(this.scene.startPos);
     this.showCaption(seg);
     this.progEl.textContent = `${i + 1} / ${this.segments.length}`;
-    this.fillEl.style.width = '0%';
+    this.fillEl.style.width = '0%'; this.stripEl.style.width = (i / this.segments.length * 100).toFixed(2) + '%';
     this.bar.classList.remove('out');
     if (plan.onStart) { this.selfFollow = true; plan.onStart(); this.selfFollow = false; }
     this.scene.until = plan.until || null; this.scene.cap = plan.cap || 0; this.scene.voiceEnd = clip ? clip.duration + 1.2 : 0;
@@ -530,7 +537,7 @@ export class GuidedTour {
     // glide in from wherever the camera was
     if (p.tick) p.tick(dt);
     this.easeFov(p.fov, dt);
-    if (p.follow) { c.rig.flight = null; this.look = this.look || V(0, 0, 0); this.look.copy(c.rig.controls.target); this.fillEl.style.width = (t * 100).toFixed(1) + '%'; if (this.sceneOver(s)) { this.scene = null; this.begin(this.idx + 1); } return; }
+    if (p.follow) { c.rig.flight = null; this.look = this.look || V(0, 0, 0); this.look.copy(c.rig.controls.target); this.fillEl.style.width = (t * 100).toFixed(1) + '%'; this.stripEl.style.width = ((this.idx + t) / this.segments.length * 100).toFixed(2) + '%'; if (this.sceneOver(s)) { this.scene = null; this.begin(this.idx + 1); } return; }
     if (p.lookFn) { const lw = p.lookFn(s); if (lw) { const T = p.lookFnT, k = T ? smooth(clamp((s.t - T[0]) / (T[1] - T[0]), 0, 1)) : 1; look.lerp(lw, k); } }
     const w = smooth(clamp(s.t / s.blend, 0, 1));
     const wl = smooth(clamp(s.t / (s.blend * 0.4), 0, 1));   // the lens turns to the subject first
@@ -542,7 +549,7 @@ export class GuidedTour {
     c.rig.flight = null;
     c.camera.position.copy(pos); c.rig.controls.target.copy(look);
     this.look = this.look || V(0, 0, 0); this.look.copy(look);
-    this.fillEl.style.width = (t * 100).toFixed(1) + '%';
+    this.fillEl.style.width = (t * 100).toFixed(1) + '%'; this.stripEl.style.width = ((this.idx + t) / this.segments.length * 100).toFixed(2) + '%';
     if (this.sceneOver(s)) { this.scene = null; this.begin(this.idx + 1); }
   }
 
