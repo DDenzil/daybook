@@ -11,4 +11,6 @@ out=t.replace('__SVG__',svg).replace('__TABLE__',table).replace('__PLAN__',json.
 os.makedirs(OUT+'3d/',exist_ok=True)
 open(OUT+'3d/index.html','w').write(out)
 json.dump(PLAN, open(OUT+'first-floor-plan.json','w'), indent=1)
+import shutil
+shutil.copytree('/home/user/fp/tex', OUT+'3d/textures', dirs_exist_ok=True)
 print(len(out))

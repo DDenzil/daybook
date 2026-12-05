@@ -49,7 +49,7 @@ gx1, gy1, gx2, gy2 = PLAN["fixed"]["gray_slab"]
 for f in PLAN["furniture"]:
     x1, y1, x2, y2 = f["r"]
     if f["shape"] == "chairs":
-        for cx in (52, 72, 92):
+        for cx in (57, 87):
             for cy in (y1 - 10, y2 + 2):
                 a(f'<rect class="fur" x="{px(cx-7)}" y="{py(cy)}" width="{14*S}" height="{8*S}" rx="3"/>')
         for cx in (x1 - 10, x2 + 2):

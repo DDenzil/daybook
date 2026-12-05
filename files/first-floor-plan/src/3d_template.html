@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>First Floor 3D</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Archivo:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Archivo:wght@700&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday: a homeowner turning a model on the table
    IDEA an architect's card model that can be roofed, furnished or flattened back to the drawing
@@ -15,14 +15,14 @@ html,body{height:100%;margin:0}
 body{background:#ece9e2;color:var(--ink);font:15px/1.5 Inter,Helvetica,Arial,sans-serif;overflow:hidden}
 #view{position:fixed;inset:0}
 #view canvas{display:block;touch-action:none}
-.panel{position:fixed;top:16px;left:16px;width:316px;max-height:calc(100% - 32px);overflow:auto;background:#fff;border:1.5px solid var(--ink);padding:14px 16px 12px;z-index:5}
+.panel{position:fixed;top:16px;left:16px;width:340px;max-height:calc(100% - 32px);overflow:auto;background:#fff;border:1.5px solid var(--ink);padding:14px 16px 12px;z-index:5}
 .hide-ui .panel,.hide-ui .lab{display:none!important}
 #showUi{position:fixed;right:14px;bottom:14px;z-index:6;display:none;opacity:.85}
 .hide-ui #showUi{display:block}
 .top{display:flex;justify-content:space-between;gap:8px;align-items:start}
 h1{font:700 24px/1.08 Archivo,Inter,sans-serif;letter-spacing:-.02em;margin:0 0 8px}
-.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1.5px solid var(--ink);margin-bottom:10px}
-.tabs button{border:0;border-right:1px solid var(--ink);min-height:42px;padding:0 4px;font-size:13px}
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1.5px solid var(--ink);margin-bottom:10px}
+.tabs button{border:0;border-right:1px solid var(--ink);min-height:42px;padding:0 2px;font-size:12.5px}
 .tabs button:last-child{border-right:0}
 .sub{margin:0 0 10px;color:var(--mut);font-size:13.5px}
 .row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
@@ -41,9 +41,19 @@ td,th{padding:5px 8px 5px 0;border-bottom:1px solid var(--rule);text-align:left;
 th{border-bottom:1.5px solid var(--ink)}
 td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .hint{font-size:12.5px;color:var(--mut);margin:6px 0 0}
+.litonly{display:none}.lit .litonly{display:block}
+.paint{display:grid;grid-template-columns:92px minmax(0,1fr) 54px;align-items:center;gap:6px;margin-bottom:6px;font-size:13px;font-weight:600}
+.sw{display:flex;flex-wrap:wrap;gap:4px}
+.sw button{width:30px;min-height:30px;padding:0;border:1.5px solid rgba(0,0,0,.25)}
+.sw button[aria-pressed=true]{outline:2.5px solid var(--ink);outline-offset:1px}
+input[type=color]{width:44px;height:36px;padding:2px;border:0;border-radius:6px;background:conic-gradient(#e33,#eb3,#3b5,#3be,#53e,#e3b,#e33);cursor:pointer}
+.pick{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:10.5px;font-weight:600;color:var(--mut);cursor:pointer;text-align:center;line-height:1.15}
+.langrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;font-size:13px;font-weight:600;color:var(--mut)}
+.langsw{display:flex}.langsw button{min-height:32px}.langsw button+button{border-left:0}
+html[lang=ne] body,html[lang=ne] button{font-family:'Noto Sans Devanagari',Inter,sans-serif}
 .lab{font:600 13px Inter,sans-serif;color:var(--ink);background:rgba(255,255,255,.88);padding:2px 7px;border:1px solid rgba(0,0,0,.18);white-space:nowrap;pointer-events:none}
 .lab small{display:block;font-weight:400;color:var(--mut);font-size:11.5px}
-#plan{position:fixed;inset:0;overflow:auto;background:#fff;display:none;padding:24px 24px 48px 356px}
+#plan{position:fixed;inset:0;overflow:auto;background:#fff;display:none;padding:24px 24px 48px 380px}
 .hide-ui #plan{padding-left:24px}
 #plan .sheet{max-width:860px;margin:0 auto}
 #plan h2{font:700 30px/1.1 Archivo,Inter,sans-serif;letter-spacing:-.02em;margin:0 0 6px}
@@ -71,8 +81,9 @@ __TABLE__
 <button id="showUi" aria-label="Show controls">Show controls</button>
 <div class="panel" id="panel">
 <div class="top"><h1>First floor</h1><button class="ghost" id="hideUi" title="Hide controls (H)">Hide controls</button></div>
+<div class="langrow"><span>Language</span><div class="langsw" role="group" aria-label="Language / भाषा"><button data-l="en" aria-pressed="true" lang="en">English</button><button data-l="ne" aria-pressed="false" lang="ne">नेपाली</button></div></div>
 <div class="tabs" role="tablist" aria-label="View">
-<button role="tab" id="m-model" data-m="model">Model</button><button role="tab" id="m-roof" data-m="roof">Roof on</button><button role="tab" id="m-furnished" data-m="furnished">Furnished</button><button role="tab" id="m-plan" data-m="plan">Floor plan</button>
+<button role="tab" id="m-model" data-m="model">Model</button><button role="tab" id="m-roof" data-m="roof">Roof on</button><button role="tab" id="m-furnished" data-m="furnished">Furnished</button><button role="tab" id="m-real" data-m="real">Realistic</button><button role="tab" id="m-plan" data-m="plan">Floor plan</button>
 </div>
 <p class="sub" id="modeNote"></p>
 <div class="only3d">
@@ -84,6 +95,11 @@ __TABLE__
 <div class="row" role="group" aria-label="Show">
 <button id="tLab" aria-pressed="true">Labels</button><button id="tFur" aria-pressed="true">Furniture</button><button id="tSpin" aria-pressed="false">Turntable</button>
 </div>
+<div class="litonly"><div class="grp">Time of day</div>
+<div class="row" role="group" aria-label="Time of day"><button id="tDay" aria-pressed="true">Day</button><button id="tNight" aria-pressed="false">Night, lights on</button></div></div>
+<div class="grp">Paint</div>
+<div class="paint"><label for="pIn">Inside walls</label><div class="sw" id="swIn"></div><label class="pick"><input type="color" id="pIn" value="#f5f2ec" aria-label="Pick any inside colour"><span>Any colour</span></label></div>
+<div class="paint"><label for="pOut">Outside walls</label><div class="sw" id="swOut"></div><label class="pick"><input type="color" id="pOut" value="#efece6" aria-label="Pick any outside colour"><span>Any colour</span></label></div>
 <label class="sl" for="wallH">Cut walls at <span id="wallV">5'-0"</span></label>
 <input id="wallH" type="range" min="2" max="10" step="0.5" value="5">
 <details><summary>Rooms and sizes</summary><table id="rooms"></table></details>
@@ -95,6 +111,10 @@ __TABLE__
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {CSS2DRenderer, CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 {
 const P = JSON.parse(document.getElementById('data').textContent);
 const F = v => v / 12, WH = 120;
@@ -116,7 +136,7 @@ sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.
 Object.assign(sun.shadow.camera, {left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 120}); scene.add(sun, sun.target);
 const cut = new THREE.Plane(new THREE.Vector3(0, -1, 0), 5);
 const M = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({color: c, roughness: .85}, o));
-const mat = {wall: M('#f5f2ec', {side: THREE.DoubleSide}), slab: M('#cfcac0'), roof: M('#bdb6aa'), wood: M('#a8774f', {roughness: .6}), light: M('#d8b893'), fabric: M('#5f7d8c'), fabric2: M('#7f9aa6'),
+const mat = {wall: M('#f5f2ec', {side: THREE.DoubleSide}), wallOut: M('#efece6'), slab: M('#cfcac0'), roof: M('#bdb6aa'), wood: M('#a8774f', {roughness: .6}), light: M('#d8b893'), fabric: M('#5f7d8c'), fabric2: M('#7f9aa6'),
   white: M('#fbfbfb', {roughness: .3}), steel: M('#2b2d31', {roughness: .4, metalness: .5}), chrome: M('#d4d7db', {roughness: .3, metalness: .35}), dark: M('#2e2e30', {roughness: .35}), granite: M('#6f6a64', {roughness: .3}),
   cab: M('#e9e2d6'), cabUp: M('#7d8b7a'), stone: M('#d9d3c6'), linen: M('#eef0f3'), throw: M('#c96f4a'), fridge: M('#d9dee3', {roughness: .3, metalness: .2}),
   terra: M('#b8673f'), soil: M('#4a3426'), leaf: M('#3f7a3a'), leaf2: M('#5c9a45'), leaf3: M('#2f5f35'), rug: M('#b9a58a'), rug2: M('#8e6f55'), curtain: M('#e6dccb', {side: THREE.DoubleSide}),
@@ -127,7 +147,9 @@ const ART = ['#d26b4b', '#3e6c8f', '#e2b54a', '#6c8f5a', '#9a5a7a', '#2f4858'].m
 const grp = {ceil: new THREE.Group(), base: new THREE.Group(), walls: new THREE.Group(), fur: new THREE.Group(), detail: new THREE.Group(), roof: new THREE.Group(), labels: new THREE.Group(), lights: new THREE.Group()};
 Object.values(grp).forEach(g => scene.add(g));
 function box(x1, y1, x2, y2, z0, z1, m, parent = grp.base, edges = false) {
-  const g = new THREE.BoxGeometry(F(Math.abs(x2 - x1)), F(z1 - z0), F(Math.abs(y2 - y1)));
+  const W = F(Math.abs(x2 - x1)), Hh = F(z1 - z0), Dd = F(Math.abs(y2 - y1));
+  const g = new THREE.BoxGeometry(W, Hh, Dd), uv = g.attributes.uv, dims = [[Dd, Hh], [Dd, Hh], [W, Dd], [W, Dd], [W, Hh], [W, Hh]];
+  for (let i = 0; i < uv.count; i++) { const [a, c] = dims[Math.floor(i / 4)]; uv.setXY(i, uv.getX(i) * a, uv.getY(i) * c); }
   const mesh = new THREE.Mesh(g, m); mesh.position.set(F((x1 + x2) / 2), F((z0 + z1) / 2), F((y1 + y2) / 2));
   mesh.castShadow = mesh.receiveShadow = true; parent.add(mesh);
   if (edges) mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), mat.edge));
@@ -158,19 +180,22 @@ function slab(z0, depth, holes, m, parent) {
   const m2 = new THREE.Mesh(g, m); m2.receiveShadow = m2.castShadow = true; parent.add(m2); return m2;
 }
 slab(0, 6, [P.fixed.stair_from_ground], mat.slab, grp.base);
-{ const gp = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), M('#e4e0d7')); gp.rotation.x = -Math.PI / 2; gp.position.set(C.x, -6, C.z); gp.receiveShadow = true; scene.add(gp); }
+{ const gp = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), M('#e4e0d7')); gp.rotation.x = -Math.PI / 2; gp.position.set(C.x, -6, C.z); gp.receiveShadow = true; gp.userData.realKey = 'ground'; scene.add(gp); }
 for (const r of P.rooms) {
   if (r.kind.startsWith('stair')) continue;
   for (const [x1, y1, x2, y2] of r.rects) {
-    const [tk, sz] = FLOOR[r.kind] || ['tile', 24]; const t = T[tk].clone(); t.needsUpdate = true; t.repeat.set((x2 - x1) / sz, (y2 - y1) / sz);
-    const f = box(x1, y1, x2, y2, 0, 0.6, M('#ffffff', {map: t, roughness: tk === 'wood' ? .55 : .8})); f.castShadow = false;
+    const [tk, sz] = FLOOR[r.kind] || ['tile', 24]; const t = T[tk].clone(); t.needsUpdate = true; t.repeat.set(12 / sz, 12 / sz);
+    const f = box(x1, y1, x2, y2, 0, 0.6, M('#ffffff', {map: t, roughness: tk === 'wood' ? .55 : .8})); f.castShadow = false; f.userData.realKey = {kitchen: 'porcelain', living: 'porcelain', bed: 'oak', wet: 'bathtile', utility: 'bathtile', turf: 'turf'}[r.kind];
   }
 }
 function wallPieces(w) {
   const [x1, y1, x2, y2, t] = w; const hz = y1 === y2;
   const a0 = hz ? Math.min(x1, x2) : Math.min(y1, y2), a1 = hz ? Math.max(x1, x2) : Math.max(y1, y2), at = hz ? y1 : x1;
   const ops = P.openings.filter(o => o.axis === (hz ? 'h' : 'v') && Math.abs(o.at - at) < .01 && o.from >= a0 - .01 && o.to <= a1 + .01).sort((p, q) => p.from - q.from);
-  const seg = (s, e, z0, z1) => { if (e - s < .01 || z1 - z0 < .01) return; hz ? box(s, at - t / 2, e, at + t / 2, z0, z1, mat.wall, grp.walls, true) : box(at - t / 2, s, at + t / 2, e, z0, z1, mat.wall, grp.walls, true); };
+  // outward-facing side of exterior walls gets the outside paint (box faces: +x, -x, +y, -y, +z, -z)
+  const outIdx = w[5] === 'external' ? (hz ? (at < 150 ? 5 : 4) : (at < 150 ? 1 : 0)) : (w[0] === 95 && w[2] === 95 ? 0 : -1);
+  const wm = outIdx < 0 ? mat.wall : [0, 1, 2, 3, 4, 5].map(i => i === outIdx ? mat.wallOut : mat.wall);
+  const seg = (s, e, z0, z1) => { if (e - s < .01 || z1 - z0 < .01) return; hz ? box(s, at - t / 2, e, at + t / 2, z0, z1, wm, grp.walls, true) : box(at - t / 2, s, at + t / 2, e, z0, z1, wm, grp.walls, true); };
   let cur = a0;
   for (const o of ops) {
     seg(cur, o.from, 0, WH);
@@ -197,7 +222,19 @@ function wallPieces(w) {
 }
 P.walls.forEach(wallPieces);
 const par = (x1, y1, x2, y2) => box(x1, y1, x2, y2, 0, 36, mat.wall, grp.walls, true);
-par(97.25, 337, 300, 343); par(294, 295, 300, 337);
+// balcony: wrought iron grill instead of a parapet wall
+{ const iron = M('#1d1d1f', {roughness: .5, metalness: .6}); mat.iron = iron;
+  const runs = [[97.25, 340, 300, 340], [297, 295, 297, 340]];
+  for (const [x1, y1, x2, y2] of runs) {
+    for (const z of [2, 34, 36]) box(x1 - .8, y1 - .8, x2 + .8, y2 + .8, z - 1, z + .6, iron, grp.walls);
+    const len = Math.hypot(x2 - x1, y2 - y1), n = Math.round(len / 4.5);
+    for (let i = 0; i <= n; i++) { const x = x1 + (x2 - x1) * i / n, y = y1 + (y2 - y1) * i / n; box(x - .35, y - .35, x + .35, y + .35, 1, 34, iron, grp.walls); }
+    const m = Math.round(len / 18);
+    for (let i = 0; i < m; i++) { const x = x1 + (x2 - x1) * (i + .5) / m, y = y1 + (y2 - y1) * (i + .5) / m;
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(F(3.4), F(.35), 6, 24), iron); ring.position.set(F(x), F(18), F(y)); if (x1 === x2) ring.rotation.y = Math.PI / 2; ring.castShadow = true; grp.walls.add(ring);
+      for (const dz of [-7.5, 7.5]) { const s = new THREE.Mesh(new THREE.TorusGeometry(F(2.2), F(.3), 6, 18, Math.PI), iron); s.position.set(F(x), F(18 + dz), F(y)); s.rotation.z = dz > 0 ? 0 : Math.PI; if (x1 === x2) s.rotation.y = Math.PI / 2; grp.walls.add(s); } }
+  }
+  box(294, 295, 300, 299, 0, 36, mat.wall, grp.walls); }
 par(0, -30, 144, -24); par(0, -24, 6, 6);
 { const bar = new THREE.CylinderGeometry(F(.4), F(.4), F(WH - 36), 6); const pts = [];
   for (let x = 4; x < 144; x += 5) pts.push([x, -27]); for (let y = -21; y < 6; y += 5) pts.push([3, y]);
@@ -230,7 +267,7 @@ const fb = (r, z0, z1, m, p = grp.fur) => box(r[0], r[1], r[2], r[3], z0, z1, m,
   const tb = FU.table; fb(tb, 28.5, 30, mat.wood); for (const [x, y] of [[tb[0] + 2, tb[1] + 2], [tb[2] - 2, tb[1] + 2], [tb[0] + 2, tb[3] - 2], [tb[2] - 2, tb[3] - 2]]) box(x - 1, y - 1, x + 1, y + 1, 0, 28.5, mat.wood, grp.fur);
   const chair = (cx, cy, bx, by) => { box(cx - 8, cy - 8, cx + 8, cy + 8, 16, 18, mat.light, grp.fur); box(cx - 7, cy - 7, cx + 7, cy + 7, 0, 16, mat.wood, grp.fur);
     const xa = bx ? cx + (bx > 0 ? 6 : -8) : cx - 8, xb = bx ? xa + 2 : cx + 8, ya = by ? cy + (by > 0 ? 6 : -8) : cy - 8, yb = by ? ya + 2 : cy + 8; box(xa, ya, xb, yb, 18, 34, mat.wood, grp.fur); };
-  for (const cx of [52, 72, 92]) { chair(cx, tb[1] - 9, 0, -1); chair(cx, tb[3] + 9, 0, 1); }
+  for (const cx of [57, 87]) { chair(cx, tb[1] - 9, 0, -1); chair(cx, tb[3] + 9, 0, 1); }
   chair(tb[0] - 9, (tb[1] + tb[3]) / 2, -1, 0); chair(tb[2] + 9, (tb[1] + tb[3]) / 2, 1, 0);
   const bd = FU.bed; fb(bd, 0, 13, mat.wood); fb([bd[0] + 2, bd[1] + 1, bd[2] - 1, bd[3] - 1], 13, 21, mat.linen); fb([bd[0] + 28, bd[1] + 1, bd[2] - 1, bd[3] - 1], 21, 22.5, mat.throw);
   fb([bd[0], bd[1], bd[0] + 3, bd[3]], 0, 42, mat.wood); fb([bd[0] + 5, bd[1] + 6, bd[0] + 17, bd[1] + 28], 21, 26, mat.white); fb([bd[0] + 5, bd[3] - 28, bd[0] + 17, bd[3] - 6], 21, 26, mat.white);
@@ -269,7 +306,7 @@ const fb = (r, z0, z1, m, p = grp.fur) => box(r[0], r[1], r[2], r[3], z0, z1, m,
   const place = (x, y, ax) => { cyl(x, y, 30, 30.4, 4.8, 4.8, mat.plate, D, 24);
     if (ax === 'y') { b(x - 6.6, y - 3.5, x - 6, y + 3.5, 30, 30.25, mat.chrome); b(x + 6, y - 3.5, x + 6.6, y + 3.5, 30, 30.25, mat.chrome); cyl(x + 6.3, y + (y < tcy ? 6 : -6), 30, 34.5, 1.2, 1.4, mat.glass, D, 12); }
     else { b(x - 3.5, y - 6.6, x + 3.5, y - 6, 30, 30.25, mat.chrome); b(x - 3.5, y + 6, x + 3.5, y + 6.6, 30, 30.25, mat.chrome); } };
-  for (const x of [52, 72, 92]) { place(x, tb[1] + 6, 'y'); place(x, tb[3] - 6, 'y'); }
+  for (const x of [57, 87]) { place(x, tb[1] + 6, 'y'); place(x, tb[3] - 6, 'y'); }
   place(tb[0] + 6, tcy, 'x'); place(tb[2] - 6, tcy, 'x');
   cyl(72, tcy, 30, 38, 2, 2.6, mat.glass); for (let i = 0; i < 6; i++) sph(72 + (rnd() - .5) * 5, tcy + (rnd() - .5) * 5, 38 + rnd() * 5, 1.6, ART[i % 6]);
   cyl(72, tcy, 84, 120, .2, .2, mat.steel, D, 6); cyl(72, tcy, 78, 86, 9, 3, mat.dark, D, 28); cyl(72, tcy, 77.6, 78.2, 8.6, 8.6, mat.glow, D, 28);
@@ -310,8 +347,9 @@ const fb = (r, z0, z1, m, p = grp.fur) => box(r[0], r[1], r[2], r[3], z0, z1, m,
   cyl(124, -14, 0, 12, 5, 6, ART[1]);
 }
 {
-  const spots = [[72, 50], [72, 140], [228, 205], [220, 60], [21, 245], [110, 205], [190, 316]];
-  for (const [x, y] of spots) { cyl(x, y, 118.8, 119.4, 3, 3, mat.glow, grp.ceil, 20); const L = new THREE.PointLight('#ffd9a8', 9, 0, 1.6); L.position.set(F(x), F(110), F(y)); grp.lights.add(L); }
+  // LED panel lights stay everywhere except where a fan now hangs (those spots light from the fan's light kit)
+  const spots = [[72, 140, 1], [21, 245, 1], [110, 205, 1], [190, 316, 1], [82, 56, 0], [234, 214, 0], [232, 70, 0]];
+  for (const [x, y, disc] of spots) { if (disc) cyl(x, y, 118.8, 119.4, 3, 3, mat.glow, grp.ceil, 20); const L = new THREE.PointLight('#ffd9a8', 9, 0, 1.6); L.position.set(F(x), F(disc ? 110 : 96), F(y)); grp.lights.add(L); }
   for (const [x, y] of [[40, 40], [104, 40], [40, 120], [104, 160], [180, 180], [270, 180], [180, 270], [270, 270], [180, 20], [270, 20], [180, 110], [270, 110]]) cyl(x, y, 119, 119.4, 2, 2, mat.glow, grp.ceil, 16);
 }
 // ceiling fans: bedroom 48 in, living 52 in, kitchen 36 in sweep
@@ -321,6 +359,21 @@ for (const [x, y, sweep] of [[232, 70, 48], [234, 214, 52], [82, 56, 36]]) {
   const rot = new THREE.Group(); rot.position.set(F(x), F(102), F(y)); grp.detail.add(rot);
   for (let i = 0; i < 3; i++) { const bl = new THREE.Mesh(new THREE.BoxGeometry(F(sweep / 2 - 3), F(.4), F(sweep > 40 ? 5 : 4)), mat.white); bl.position.x = F((sweep / 2 - 3) / 2 + 3); bl.castShadow = true; const arm = new THREE.Group(); arm.rotation.y = i * Math.PI * 2 / 3; arm.add(bl); rot.add(arm); }
   fans.push(rot);
+}
+for (const [x, y, z] of [[155, 5, 32], [155, 85, 32], [200, 166, 62], [96, 320, 72]]) { const L = new THREE.PointLight('#ffcf8f', 4, 0, 1.8); L.position.set(F(x), F(z), F(y)); grp.lights.add(L); }
+// day / night
+let night = false;
+function applyLight() {
+  const o = MODES[mode] || {}, lit = !!o.detail, n = night && lit;
+  sun.intensity = n ? 0 : o.real ? 2.8 : 2.2;
+  hemi.intensity = n ? (o.real ? .03 : .08) : o.real ? .3 : lit ? .85 : 1.1;
+  const ei = n ? .04 : .55; // r160 has no scene.environmentIntensity, so scale each material
+  if (REAL) for (const m of new Set([...Object.values(REAL).filter(v => v && v.isMaterial), ...REAL._by.values()])) { if (m.userData.ei0 === undefined) m.userData.ei0 = m.envMapIntensity; m.envMapIntensity = m.userData.ei0 * ei; }
+  scene.background = new THREE.Color(n ? '#0c1322' : o.real ? '#dfe6ea' : '#ece9e2');
+  renderer.toneMappingExposure = n ? 1.1 : o.real ? .95 : 1.05;
+  grp.lights.children.forEach(L => L.intensity = n ? (L.position.y > 7 ? 26 : 10) : (L.position.y > 7 ? (o.real ? 5 : 9) : 1.5));
+  mat.glow.emissiveIntensity = n ? 3 : 1.4; mat.lampShade.emissiveIntensity = n ? 2.4 : .6;
+  setPressed('tDay', !n); setPressed('tNight', n);
 }
 const fi = v => { const i = Math.round(v); return `${Math.floor(i / 12)}'-${i % 12}"`; };
 const LAB = {kitchen: [72, 60], dining: [72, 140], bedroom: [238, 95], living: [236, 274], lobby: [90, 207], bath: [21, 272], stair_dn: [89, 241], stair_up: [89, 277], utility: [72, -12], balcony: [198, 319]};
@@ -358,38 +411,180 @@ const tog = (id, fn) => { const b = document.getElementById(id); b.onclick = () 
 const setPressed = (id, on) => document.getElementById(id).setAttribute('aria-pressed', on);
 let furOn = true, mode = 'model';
 const wh = document.getElementById('wallH'), wv = document.getElementById('wallV');
-function setCut(v) { wh.value = v; wv.textContent = v >= 10 ? 'full height' : fi(v * 12); cut.constant = v; renderer.clippingPlanes = v >= 10 ? [] : [cut]; }
+function setCut(v) { wh.value = v; setText(wv, v >= 10 ? 'full height' : fi(v * 12)); cut.constant = v; renderer.clippingPlanes = v >= 10 ? [] : [cut]; }
 wh.oninput = () => setCut(+wh.value);
 const MODES = {
   model: {note: 'Simple massing model. Walls are cut at 5 ft so you can see the layout.', roof: false, detail: false, cut: 5, labels: true, view: 'vIso'},
   roof: {note: 'Closed up with the slab of the floor above, seen from outside. The opening over the stairs leads on to the second floor.', roof: true, detail: false, cut: 10, labels: false, view: 'vOut'},
   furnished: {note: 'Fully furnished with typical market sizes: modular kitchen, appliances, ceiling fans, lights, AC, outlets, curtains, plants and decor. Try the room cameras.', roof: false, detail: true, cut: 10, labels: false, view: 'vDoll'},
+  real: {note: 'Realistic materials: porcelain and oak floors, granite, teak, fabric, ceramic, metal and glass, lit by a daylight sky with soft ambient occlusion. Slower on phones.', roof: false, detail: true, real: true, cut: 10, labels: false, view: 'vDoll'},
   plan: {note: 'The dimensioned floor plan, with every room size listed below it.', plan: true}};
-function applyFur() { grp.fur.visible = furOn; grp.detail.visible = furOn && !!MODES[mode].detail; grp.lights.visible = grp.detail.visible; }
+function applyFur() { grp.fur.visible = furOn; grp.detail.visible = furOn && !!(MODES[mode] || {}).detail; grp.lights.visible = grp.detail.visible; }
 const setLabels = on => grp.labels.children.forEach(o => { o.visible = on; o.element.style.display = on ? '' : 'none'; });
 tog('tLab', on => setLabels(on));
 tog('tFur', on => { furOn = on; applyFur(); });
 tog('tSpin', on => ctr.autoRotate = on); ctr.autoRotateSpeed = 0.8;
+// ---------- realistic materials ----------
+let REAL = null, composer = null, realOn = false, envTex = null;
+const swapped = [];
+function loadReal() {
+  if (REAL) return Promise.resolve();
+  const note = document.getElementById('modeNote'), keep = MODES.real.note;
+  const mgr = new THREE.LoadingManager(); mgr.onProgress = (u, n, total) => { setText(note, `Loading real materials ${n} of ${total}…`); };
+  const tl = new THREE.TextureLoader(mgr), base = 'textures/';
+  const tx = (name, ft, srgb) => { const t = tl.load(base + name + (srgb ? '_col.jpg' : '_nrm.jpg')); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / ft, 1 / ft); t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const PM = (o) => new THREE.MeshPhysicalMaterial(o);
+  const tm = (name, ft, o = {}) => PM(Object.assign({map: tx(name, ft, true), normalMap: tx(name, ft, false), roughness: .8}, o));
+  REAL = {
+    paint: tm('plaster', 4, {color: mat.wall.color.clone(), roughness: .93, normalScale: new THREE.Vector2(.35, .35), side: THREE.DoubleSide}),
+    paintOut: tm('plaster', 3, {color: mat.wallOut.color.clone(), roughness: .95, normalScale: new THREE.Vector2(.8, .8)}),
+    concrete: tm('concrete', 6, {roughness: .95}), ground: tm('concrete', 10, {roughness: 1, color: '#d8d4cc'}),
+    teak: tm('teak', 2, {roughness: .42, clearcoat: .25}), lightoak: tm('lightoak', 2, {roughness: .5}),
+    fabricBlue: tm('fabric', 1, {color: '#6d8794', roughness: 1, sheen: .6, sheenColor: new THREE.Color('#a9c0ca')}), fabricLight: tm('fabric', 1, {color: '#9bb2bb', roughness: 1, sheen: .5}),
+    linen: tm('fabric', 1, {color: '#f2efe8', roughness: 1, sheen: .4}), throw: tm('fabric', .8, {color: '#c4683f', roughness: 1, sheen: .5}),
+    curtain: tm('fabric', 1, {color: '#efe7da', roughness: 1, side: THREE.DoubleSide, sheen: .4}),
+    granite: tm('granite', 2, {roughness: .12, clearcoat: .6}), stone: tm('stone', 3, {roughness: .45}), subway: tm('subway', 1, {roughness: .15, clearcoat: .4}),
+    rug: tm('rug', 8, {roughness: 1}), rug2: tm('rug', 8, {roughness: 1, color: '#b39a84'}), terracotta: tm('terracotta', 1, {roughness: .9}),
+    brushed: tm('brushed', 1, {metalness: .9, roughness: .32, color: '#d6dade'}),
+    porcelain: tm('porcelain', 2, {roughness: .14, clearcoat: .35}), oak: tm('oak', 4, {roughness: .32, clearcoat: .2}), bathtile: tm('bathtile', 1, {roughness: .55}), turf: tm('turf', 1, {roughness: 1}),
+    lacquer: PM({color: '#efe8dc', roughness: .3, clearcoat: .5}), sage: PM({color: '#76876f', roughness: .35, clearcoat: .5}),
+    ceramic: PM({color: '#fdfdfb', roughness: .06, clearcoat: 1}), chrome: PM({color: '#e8eaee', metalness: 1, roughness: .12}),
+    steel: PM({color: '#2c2d31', metalness: .85, roughness: .35}), gloss: PM({color: '#1a1a1c', roughness: .08, clearcoat: 1}),
+    glass: PM({color: '#e6f2f8', metalness: 0, roughness: 0, transparent: true, opacity: .14, envMapIntensity: 1.6, side: THREE.DoubleSide}),
+    leaf: PM({color: '#3c7536', roughness: .55, sheen: .3}), leaf2: PM({color: '#5a9642', roughness: .55}), leaf3: PM({color: '#2c5a31', roughness: .55}),
+    soil: PM({color: '#3e2b1f', roughness: 1})};
+  const BY = {wall: 'paint', wallOut: 'paintOut', slab: 'concrete', roof: 'concrete', wood: 'teak', light: 'lightoak', fabric: 'fabricBlue', fabric2: 'fabricLight', white: 'ceramic', plate: 'ceramic', steel: 'steel', chrome: 'chrome', dark: 'gloss',
+    granite: 'granite', cab: 'lacquer', cabUp: 'sage', stone: 'stone', linen: 'linen', throw: 'throw', fridge: 'brushed', terra: 'terracotta', rug: 'rug', rug2: 'rug2', curtain: 'curtain', tile: 'subway', glass: 'glass',
+    leaf: 'leaf', leaf2: 'leaf2', leaf3: 'leaf3', soil: 'soil'};
+  REAL._by = new Map(Object.entries(BY).map(([k, v]) => [mat[k], REAL[v]]));
+  // HDR sky stored as RGBE in a PNG (left half mantissa, right half exponent), decoded to a float texture
+  const envP = new Promise(res => { const im = new Image(); im.onload = () => {
+      const w = im.width / 2, h = im.height, cv = document.createElement('canvas'); cv.width = im.width; cv.height = h;
+      const cx = cv.getContext('2d'); cx.drawImage(im, 0, 0); const px = cx.getImageData(0, 0, im.width, h).data, out = new Float32Array(w * h * 4);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * im.width + x) * 4, f = Math.pow(2, px[i + w * 4] - 128) / 255, o = ((h - 1 - y) * w + x) * 4;
+        out[o] = px[i] * f; out[o + 1] = px[i + 1] * f; out[o + 2] = px[i + 2] * f; out[o + 3] = 1; }
+      const t = new THREE.DataTexture(out, w, h, THREE.RGBAFormat, THREE.FloatType); t.mapping = THREE.EquirectangularReflectionMapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; envTex = t; res(); };
+    im.onerror = () => res(); im.src = base + 'apartment_env.png'; });
+  return new Promise(res => { mgr.onLoad = () => { setText(note, mode === 'real' ? keep : MODES[mode].note || ''); res(); }; mgr.onError = () => {}; }).then(() => envP);
+}
+function applyReal(on) {
+  realOn = on;
+  if (on && !REAL) { loadReal().then(() => { if (mode === 'real') { applyReal(true); applyLight(); } }); return; }
+  if (!REAL) return;
+  if (on) {
+    scene.traverse(o => {
+      if (o.isLineSegments) { o.visible = false; return; }
+      if (!o.isMesh) return;
+      if (o.userData.orig) return;
+      const r = o.userData.realKey ? REAL[o.userData.realKey] : Array.isArray(o.material) ? o.material.map(x => REAL._by.get(x) || x) : REAL._by.get(o.material);
+      if (r) { o.userData.orig = o.material; o.material = r; swapped.push(o); }
+    });
+    scene.environment = envTex;
+    if (!composer) { composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, camera)); const ao = new GTAOPass(scene, camera, el.clientWidth, el.clientHeight); ao.blendIntensity = .9; composer.addPass(ao); composer.addPass(new OutputPass()); }
+    size();
+  } else {
+    while (swapped.length) { const o = swapped.pop(); o.material = o.userData.orig; delete o.userData.orig; }
+    scene.traverse(o => { if (o.isLineSegments) o.visible = true; });
+    scene.environment = null;
+  }
+}
 function setMode(m, instant) {
   mode = m; const o = MODES[m];
   for (const k in MODES) { const b = document.getElementById('m-' + k); b.setAttribute('aria-pressed', k === m); b.setAttribute('aria-selected', k === m); }
-  document.getElementById('modeNote').textContent = o.note;
+  setText(document.getElementById('modeNote'), o.note);
   document.body.classList.toggle('planmode', !!o.plan);
   try { history.replaceState(null, '', '#' + m); } catch (e) {}
   if (o.plan) return;
   grp.roof.visible = o.roof; wh.disabled = o.roof; setCut(o.cut);
   setLabels(o.labels); setPressed('tLab', o.labels);
-  hemi.intensity = o.detail ? .85 : 1.1; applyFur(); size();
+  applyReal(!!o.real); document.body.classList.toggle('lit', !!o.detail); applyLight(); applyFur(); size();
   go(o.view, instant);
 }
 // views not on the camera row (doll's house, outside)
 views.vDoll.btn = views.vOut.btn = false;
 for (const k in MODES) document.getElementById('m-' + k).onclick = () => setMode(k);
+document.getElementById('tDay').onclick = () => { night = false; applyLight(); };
+document.getElementById('tNight').onclick = () => { night = true; applyLight(); };
+const PAINT = {In: [['Ivory', '#f5f2ec'], ['Warm grey', '#d9d3c9'], ['Sage', '#c8d2bd'], ['Mist blue', '#cddbe4'], ['Blush', '#ecd8cf'], ['Butter', '#f1e4b8']],
+  Out: [['Off white', '#efece6'], ['Sand', '#d9c6a3'], ['Terracotta', '#c27e5c'], ['Slate', '#8e979e'], ['Olive', '#a2a07c'], ['Charcoal', '#4a4d52']]};
+function setPaint(side, hex) {
+  (side === 'In' ? mat.wall : mat.wallOut).color.set(hex);
+  if (REAL) (side === 'In' ? REAL.paint : REAL.paintOut).color.set(hex);
+  document.getElementById('p' + side).value = hex;
+  document.querySelectorAll('#sw' + side + ' button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === hex));
+}
+for (const side of ['In', 'Out']) {
+  const box = document.getElementById('sw' + side);
+  box.innerHTML = PAINT[side].map(([n, c]) => `<button data-c="${c}" title="${n}" aria-label="${n}" aria-pressed="false" style="background:${c}"></button>`).join('');
+  box.onclick = e => { const b = e.target.closest('button'); if (b) setPaint(side, b.dataset.c); };
+  document.getElementById('p' + side).oninput = e => setPaint(side, e.target.value);
+  setPaint(side, PAINT[side][0][1]);
+}
+// ---- language: English / Nepali ----
+const NE = {
+'First floor': 'पहिलो तल्ला', 'Hide controls': 'नियन्त्रण लुकाउनुहोस्', 'Show controls': 'नियन्त्रण देखाउनुहोस्', 'Hide controls (H)': 'नियन्त्रण लुकाउनुहोस् (H)',
+'Model': 'मोडेल', 'Roof on': 'छानासहित', 'Furnished': 'सजाइएको', 'Realistic': 'यथार्थ', 'Floor plan': 'नक्सा', 'View': 'दृश्य',
+'Camera': 'क्यामेरा', 'Top': 'माथिबाट', 'Living': 'बैठक', 'Kitchen': 'भान्सा', 'Bedroom': 'सुत्ने कोठा', 'Balcony': 'बार्दली',
+'Show': 'देखाउनुहोस्', 'Labels': 'नाम', 'Furniture': 'फर्निचर', 'Turntable': 'घुमाउनुहोस्',
+'Time of day': 'दिनको समय', 'Day': 'दिन', 'Night, lights on': 'रात, बत्ती बालेर', 'Paint': 'रङ', 'Inside walls': 'भित्री भित्ता', 'Outside walls': 'बाहिरी भित्ता',
+'Any colour': 'जुनसुकै रङ', 'Pick any inside colour': 'भित्री भित्ताको जुनसुकै रङ छान्नुहोस्', 'Pick any outside colour': 'बाहिरी भित्ताको जुनसुकै रङ छान्नुहोस्',
+'Cut walls at': 'भित्ता काट्ने उचाइ:', '3D': '3D', 'English': 'English', 'नेपाली': 'नेपाली', 'full height': 'पूरा', 'Rooms and sizes': 'कोठा र नाप', 'Language': 'भाषा',
+'Drag to orbit, scroll or pinch to zoom, right-drag to pan. Press H to hide or show the controls.': 'घुमाउन तान्नुहोस्, ठूलो-सानो गर्न स्क्रोल वा पिन्च गर्नुहोस्, सार्न दायाँ बटनले तान्नुहोस्। नियन्त्रण लुकाउन वा देखाउन H थिच्नुहोस्।',
+'Loading the 3D model…': '3D मोडेल लोड हुँदै…',
+'Simple massing model. Walls are cut at 5 ft so you can see the layout.': 'साधारण मोडेल। कोठाको बनावट देखियोस् भनेर भित्ता ५ फिटमा काटिएको छ।',
+'Closed up with the slab of the floor above, seen from outside. The opening over the stairs leads on to the second floor.': 'माथिल्लो तल्लाको स्ल्याबले छोपिएको, बाहिरबाट हेर्दा। भर्याङमाथिको खुला भागबाट दोस्रो तल्लामा जान सकिन्छ।',
+'Fully furnished with typical market sizes: modular kitchen, appliances, ceiling fans, lights, AC, outlets, curtains, plants and decor. Try the room cameras.': 'बजारमा पाइने सामान्य नापका सामानले पूरा सजाइएको: मोड्युलर भान्सा, उपकरण, सिलिङ पङ्खा, बत्ती, एसी, प्लग, पर्दा, बिरुवा र सजावट। कोठाका क्यामेरा प्रयोग गर्नुहोस्।',
+'Realistic materials: porcelain and oak floors, granite, teak, fabric, ceramic, metal and glass, lit by a daylight sky with soft ambient occlusion. Slower on phones.': 'यथार्थ सामग्री: पोर्सिलेन र ओक काठको भुइँ, ग्रेनाइट, सागौन, कपडा, सिरामिक, धातु र सिसा, दिनको उज्यालोमा। फोनमा अलि ढिलो चल्छ।',
+'The dimensioned floor plan, with every room size listed below it.': 'नापसहितको नक्सा, तल हरेक कोठाको नापको तालिका।',
+'Ivory': 'हात्तीदाँते', 'Warm grey': 'न्यानो खैरो', 'Sage': 'हल्का हरियो', 'Mist blue': 'हल्का नीलो', 'Blush': 'हल्का गुलाबी', 'Butter': 'हल्का पहेँलो',
+'Off white': 'हल्का सेतो', 'Sand': 'बालुवा रङ', 'Terracotta': 'माटो रङ', 'Slate': 'स्लेट खैरो', 'Olive': 'जैतुनी', 'Charcoal': 'गाढा खैरो',
+'Kitchen (open)': 'भान्सा (खुला)', 'Dining': 'भोजन कक्ष', 'Sitting area': 'बैठक कोठा', 'Stair lobby': 'भर्याङ लबी', 'Bath + WC': 'बाथरुम + शौचालय',
+'Stair from ground (fixed)': 'भुइँ तल्लाबाट भर्याङ (स्थिर)', 'Stair up (fixed)': 'माथि जाने भर्याङ (स्थिर)', 'Stair from ground': 'भुइँ तल्लाबाट भर्याङ', 'Stair up': 'माथि जाने भर्याङ', 'Stair to 2nd floor': 'दोस्रो तल्ला जाने भर्याङ',
+'Kitchen utility (grill)': 'भान्सा युटिलिटी (ग्रिल)', 'Kitchen utility': 'भान्सा युटिलिटी', 'Balcony (artificial turf)': 'बार्दली (कृत्रिम घाँस)',
+'First floor plan': 'पहिलो तल्लाको नक्सा', 'Room sizes': 'कोठाको नाप', 'Space': 'कोठा', 'Size': 'नाप', 'Sq ft': 'वर्ग फुट', 'Notes': 'टिप्पणी',
+'Dimensions are wall centre to centre. Walls 9" outside, 4½" inside. The dashed orange line is the original 22\'-6" × 24\'-7" gray slab.': 'नाप भित्ताको बीचदेखि बीचसम्म हो। बाहिरी भित्ता ९", भित्री भित्ता ४½"। सुन्तला रङको धर्का मूल २२\'-६" × २४\'-७" खैरो स्ल्याब हो।',
+'+ WC': '+ शौचालय', '2-seat sofa': '२ सिटे सोफा', '3-seat sofa': '३ सिटे सोफा', 'Bath': 'बाथरुम', 'Lobby': 'लबी', 'WC': 'शौचालय', 'WM': 'वा.मे.',
+'DN · from ground floor': 'तल · भुइँ तल्लाबाट', 'UP · to 2nd floor': 'माथि · दोस्रो तल्लामा', 'basin': 'बेसिन', 'drain': 'ढल', 'fridge': 'फ्रिज', 'hob': 'चुलो', 'queen bed': 'क्वीन खाट', 'sink': 'सिंक', 'wardrobe': 'दराज',
+'Top right, now running out to the edge where the bedroom balcony was. A 9 ft wide window on the outer wall, from the ceiling down to 1 ft above the floor, plus a side window. Queen bed on the kitchen wall, 8 ft wardrobe.': 'माथि दायाँ, पहिलेको बार्दली भएको किनारासम्म। बाहिरी भित्तामा ९ फिट चौडा झ्याल, सिलिङदेखि भुइँभन्दा १ फिट माथिसम्म, साथै छेउमा अर्को झ्याल। भान्साको भित्तातिर क्वीन खाट, ८ फिटको दराज।',
+'Bottom right. 3 + 2 sofa set: the 3-seater backs onto the stair landing, the 2-seater sits against the bedroom wall. 65-inch TV on the solid side wall, mounted 4 in above a 6 ft cabinet. 8 ft sliding door to the balcony.': 'तल दायाँ। ३ + २ सोफा सेट: ३ सिटे भर्याङतिर फर्केर, २ सिटे सुत्ने कोठाको भित्तामा। ६५ इन्चको टिभी झ्याल नभएको भित्तामा, ६ फिटको क्याबिनेटभन्दा ४ इन्च माथि। बार्दलीतिर ८ फिटको स्लाइडिङ ढोका।',
+'Top left. L-shaped counter, sink under the window to the grill utility, washing machine under the counter beside the hob. Its drain runs along the left wall into the bath.': 'माथि बायाँ। L आकारको काउन्टर, ग्रिल युटिलिटीतर्फको झ्यालमुनि सिंक, चुलोको छेउमा काउन्टरमुनि वाशिङ मेसिन। यसको ढल बायाँ भित्ता हुँदै बाथरुममा जान्छ।',
+'Between kitchen and lobby, open to both. Six-seat table (two each side, one at each end), window on the side wall.': 'भान्सा र लबीको बीचमा, दुवैतिर खुला। ६ जनाको टेबल (दुवै छेउमा दुई-दुई, दुवै टुप्पामा एक-एक), छेउको भित्तामा झ्याल।',
+'Your option 2: a 3\'-5" leg down the left wall, turning into a 7\'-11" × 4\'-0" end on the parapet strip. Basin in the leg, WC and shower side by side at the end, vent on the outer wall. Door from the lobby.': 'तपाईंको विकल्प २: बायाँ भित्तामा ३\'-५" चौडा भाग, जुन प्यारापेटमा ७\'-११" × ४\'-०" मा मोडिन्छ। सानो भागमा बेसिन, अन्तिम भागमा शौचालय र सावर, बाहिरी भित्तामा भेन्ट। ढोका लबीबाट।',
+'Open landing above the stair from the ground floor, between dining, bath door and the stairs.': 'भुइँ तल्लाबाट आउने भर्याङमाथिको खुला ठाउँ, भोजन कक्ष, बाथरुमको ढोका र भर्याङको बीचमा।',
+'Fixed, unchanged.': 'स्थिर, परिवर्तन छैन।',
+'Now the full 8 ft, the same as the flight below, with nothing cutting it short.': 'अब पूरा ८ फिट, तलको भर्याङ जत्तिकै, कुनै अवरोध बिना।',
+'The blue strip beyond the bath, artificial turf, 3 ft parapet. Reached through the sitting-area slider.': 'बाथरुमपछिको नीलो भाग, कृत्रिम घाँस, फलामे ग्रिल। बैठक कोठाको स्लाइडिङ ढोकाबाट पुगिन्छ।',
+'Dark orange strip with grills, widened to 3 ft by moving the kitchen wall 6 in inward. Door from the kitchen.': 'ग्रिलसहितको गाढा सुन्तला भाग, भान्साको भित्ता ६ इन्च भित्र सारेर ३ फिट बनाइएको। ढोका भान्साबाट।',
+'Dimensioned first floor plan': 'नापसहितको पहिलो तल्लाको नक्सा'
+};
+// pieces inside longer strings (dimension labels, sizes)
+const NE_PART = {'Dining': 'भोजन कक्ष', 'Kitchen utility (grill)': 'भान्सा युटिलिटी (ग्रिल)', ' stairs': ' भर्याङ', ' TV': ' टिभी', ' gray slab depth (fixed)': ' खैरो स्ल्याबको गहिराइ (स्थिर)', ' gray slab (fixed)': ' खैरो स्ल्याब (स्थिर)',
+  ' overall (walls to parapet edge)': ' जम्मा (प्यारापेटको किनारासम्म)', ' sq ft': ' वर्ग फुट', 'L-shape': 'L आकार', 'Loading real materials': 'यथार्थ सामग्री लोड हुँदै', ' of ': ' / '};
+const partRe = new RegExp(Object.keys(NE_PART).sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
+const DEV = '०१२३४५६७८९';
+let lang = 'en';
+try { lang = localStorage.getItem('ff-lang') === 'ne' ? 'ne' : 'en'; } catch (e) {}
+if (new URLSearchParams(location.search).get('lang') === 'ne') lang = 'ne';
+const toNe = s => { const k = s.trim(); if (!k) return s; if (NE[k] !== undefined) return s.replace(k, NE[k]); return s.replace(partRe, m => NE_PART[m]).replace(/\d/g, d => DEV[d]); };
+const trL = s => lang === 'ne' ? toNe(s) : s;
+function langNode(n) { if (n.__en === undefined) n.__en = n.nodeValue; n.nodeValue = lang === 'ne' ? toNe(n.__en) : n.__en; }
+function applyLang(root = document.body) {
+  document.documentElement.lang = lang === 'ne' ? 'ne' : 'en';
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {acceptNode: n => n.parentNode.closest('script,style,.langsw') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT});
+  while (w.nextNode()) langNode(w.currentNode);
+  root.querySelectorAll('[title],[aria-label]').forEach(e => { for (const a of ['title', 'aria-label']) { if (!e.hasAttribute(a)) continue; const k = '__en_' + a; if (e[k] === undefined) e[k] = e.getAttribute(a); e.setAttribute(a, trL(e[k])); } });
+  document.querySelectorAll('.langsw button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === lang));
+}
+// set a dynamic text in English and translate it if needed
+const setText = (node, en) => { node.textContent = en; const t = node.firstChild; if (t) { t.__en = en; langNode(t); } };
+document.querySelectorAll('.langsw button').forEach(b => b.onclick = () => { lang = b.dataset.l; try { localStorage.setItem('ff-lang', lang); } catch (e) {} applyLang(); });
+
+applyLang();
 const setUi = show => { document.body.classList.toggle('hide-ui', !show); (show ? document.getElementById('hideUi') : document.getElementById('showUi')).focus(); };
 document.getElementById('hideUi').onclick = () => setUi(false);
 document.getElementById('showUi').onclick = () => setUi(true);
 addEventListener('keydown', e => { if ((e.key === 'h' || e.key === 'H') && !e.target.closest('input,textarea')) setUi(document.body.classList.contains('hide-ui')); });
-function size() { const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return; renderer.setSize(w, h); lr.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+function size() { const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return; renderer.setSize(w, h); lr.setSize(w, h); if (composer) composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 const ro = new ResizeObserver(size); ro.observe(el);
 const start = location.hash.slice(1);
 setMode(MODES[start] ? start : 'model', true);
@@ -399,9 +594,9 @@ renderer.setAnimationLoop(now => {
   if (mode === 'plan') return;
   if (anim) { const k = Math.min(1, (now - anim.s) / 900), e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
     camera.position.lerpVectors(anim.p0, anim.p, e); ctr.target.lerpVectors(anim.t0, anim.t, e); if (k === 1) anim = null; }
-  grp.ceil.visible = grp.detail.visible && camera.position.y < 9.5;
+  grp.ceil.visible = grp.detail.visible;
   if (grp.detail.visible && !matchMedia('(prefers-reduced-motion: reduce)').matches) fans.forEach(f => f.rotation.y -= 0.06);
-  ctr.update(); renderer.render(scene, camera); lr.render(scene, camera);
+  ctr.update(); if (realOn && composer && REAL) composer.render(); else renderer.render(scene, camera); lr.render(scene, camera);
 });
 }
 </script>

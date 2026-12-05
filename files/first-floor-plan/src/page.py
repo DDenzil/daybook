@@ -5,7 +5,7 @@ rows = [
  ("Bedroom","13'-0\" × 15'-0\"",195,"Top right, now running out to the edge where the bedroom balcony was. A 9 ft wide window on the outer wall, from the ceiling down to 1 ft above the floor, plus a side window. Queen bed on the kitchen wall, 8 ft wardrobe."),
  ("Sitting area","13'-0\" × 12'-1\"",157,"Bottom right. 3 + 2 sofa set: the 3-seater backs onto the stair landing, the 2-seater sits against the bedroom wall. 65-inch TV on the solid side wall, mounted 4 in above a 6 ft cabinet. 8 ft sliding door to the balcony."),
  ("Kitchen (open)","12'-0\" × 7'-6\"",90,"Top left. L-shaped counter, sink under the window to the grill utility, washing machine under the counter beside the hob. Its drain runs along the left wall into the bath."),
- ("Dining","12'-0\" × 7'-10\"",94,"Between kitchen and lobby, open to both. Six-seat table, window on the side wall."),
+ ("Dining","12'-0\" × 7'-10\"",94,"Between kitchen and lobby, open to both. Six-seat table (two each side, one at each end), window on the side wall."),
  ("Bath + WC","L-shape",62,"Your option 2: a 3'-5\" leg down the left wall, turning into a 7'-11\" × 4'-0\" end on the parapet strip. Basin in the leg, WC and shower side by side at the end, vent on the outer wall. Door from the lobby."),
  ("Stair lobby","8'-7\" × 2'-9\"",24,"Open landing above the stair from the ground floor, between dining, bath door and the stairs."),
  ("Stair from ground","8'-0\" × 3'-0\"",24,"Fixed, unchanged."),
