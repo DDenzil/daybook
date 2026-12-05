@@ -193,12 +193,12 @@ body.cinema #tour-bar { bottom: max(20px, calc(12px + env(safe-area-inset-bottom
 
 /* guided tour: start dialog (centered card on desktop, bottom sheet on phones) */
 #tour-start { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(3, 9, 14, .55); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); animation: ts-fade .18s ease-out; }
-#tour-start .ts-card { width: min(440px, 100%); max-height: min(92vh, 92dvh); display: flex; flex-direction: column; padding: 20px 20px calc(16px + env(safe-area-inset-bottom)); border-radius: 18px; background: linear-gradient(180deg, rgba(18, 36, 50, .97), rgba(9, 20, 30, .98)); border: 1px solid var(--line); box-shadow: 0 24px 70px rgba(0, 0, 0, .55); animation: ts-pop .22s ease-out; }
+#tour-start .ts-card { width: min(740px, 100%); max-height: min(94vh, 94dvh); display: flex; flex-direction: column; padding: 20px 20px calc(16px + env(safe-area-inset-bottom)); border-radius: 18px; background: linear-gradient(180deg, rgba(18, 36, 50, .97), rgba(9, 20, 30, .98)); border: 1px solid var(--line); box-shadow: 0 24px 70px rgba(0, 0, 0, .55); animation: ts-pop .22s ease-out; }
 #tour-start .ts-grab { display: none; }
 #tour-start h2 { margin: 0 0 4px; font-size: 20px; letter-spacing: .01em; }
 #tour-start .ts-sub { margin: 0 0 14px; color: var(--muted); font-size: 13px; line-height: 1.45; }
 #tour-start .ts-label { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
-#tour-start .ts-list { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; overscroll-behavior: contain; min-height: 0; padding: 2px; margin: -2px; }
+#tour-start .ts-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; overflow-y: auto; overscroll-behavior: contain; min-height: 0; padding: 2px; margin: -2px; }
 #tour-start .tv-row { display: flex; align-items: stretch; gap: 6px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, .04); transition: background .15s, border-color .15s; }
 #tour-start .tv-row.on { background: rgba(240, 178, 58, .13); border-color: rgba(240, 178, 58, .6); }
 #tour-start .tv-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 8px 4px 8px 12px; min-height: 48px; cursor: pointer; position: relative; }
