@@ -87,9 +87,34 @@ export class Flare {
     this.light.position.set(0, 8, 0);
     this.group.add(this.light);
     this.height = 20;
+    // Some GPUs (seen on Intel HD 630 via ANGLE/D3D11) mis-compare the sea's log depth with these transparent cards, so the
+    // flame vanished wherever the sea was behind it. The tip is ~94 m up and can never really be behind the water, so the
+    // flame skips the depth test unless steel actually stands between it and the camera (checked by a ray a few times a second).
+    this.parts = [...this.cards, this.glow, ...this.smoke];
+    this.ray = new THREE.Raycaster(); this.ray.firstHitOnly = true;
+    this.occT = 0; this.occluded = null; this._c = new THREE.Vector3(); this._d = new THREE.Vector3();
+  }
+
+  setOccluded(occ) {
+    if (occ === this.occluded) return;
+    this.occluded = occ;
+    for (const o of this.parts) { o.material.depthTest = occ; o.renderOrder = occ ? 2 : 50; }
+  }
+
+  checkOcclusion(dt) {
+    this.occT -= dt; if (this.occT > 0) return;
+    this.occT = 0.2;
+    const ctx = this.ctx, cam = ctx.camera.position, f = ctx.field;
+    if ((ctx.underwater && ctx.underwater.active) || cam.y < 0 || !f) { this.setOccluded(true); return; }
+    const c = this.group.getWorldPosition(this._c); c.y += this.height * 0.4;
+    const d = this._d.subVectors(c, cam); const dist = d.length(); d.multiplyScalar(1 / dist);
+    this.ray.set(cam, d); this.ray.near = 0.5; this.ray.far = Math.max(0, dist - 4);
+    const blockers = [f.cpp, f.lq, f.bridge, ctx.vessel && ctx.vessel.root, ctx.heli && ctx.heli.root].filter(Boolean);
+    this.setOccluded(this.ray.intersectObjects(blockers, true).length > 0);
   }
 
   update(dt, t, wind, exportRate) {
+    this.checkOcclusion(dt);
     const target = 14 + (exportRate / 1400) * 10;
     this.height += (target - this.height) * Math.min(1, dt * 0.5);
     const flick = 1 + Math.sin(t * 13.1) * 0.06 + Math.sin(t * 7.3) * 0.08 + Math.sin(t * 23.7) * 0.04;
