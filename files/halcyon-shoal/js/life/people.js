@@ -71,13 +71,14 @@ export function turnYaw(yaw, want, k, maxStep) {         // damped, rate-limited
 }
 // the steering state every agent carries (same shape for all, so the JIT stays monomorphic)
 export function agentFields(id, r) {
-  return { id, r, vx: 0, vz: 0, mv: false, side: 1, sideT: 0, wait: 0, sx: 0, sz: 1, sInit: false, blk: null, sf: 1, dx: 0, dz: 1, prio: 0, gid: -2, gt: 0, stx: 0, stz: 0, stT: 0, rp: 0, ucd: 0 };
+  return { id, r, vx: 0, vz: 0, mv: false, side: 1, sideT: 0, wait: 0, sx: 0, sz: 1, sInit: false, blk: null, sf: 1, dx: 0, dz: 1, prio: 0, gid: -2, gt: 0, stx: 0, stz: 0, stT: 0, rp: 0, ucd: 0, file: false };
 }
 
 // who goes first when two people meet: someone on a job, then the lower id (deterministic, so the pair never both yield)
-const wins = (a, n) => a.prio !== n.prio ? a.prio > n.prio : a.id < n.id;
+// a `file` agent (helicopter passengers walking a fixed lane) has absolute right of way: it never steers, and everybody else gives way
+const wins = (a, n) => a.file !== n.file ? a.file : a.prio !== n.prio ? a.prio > n.prio : a.id < n.id;
 // soft "shoulder brush": a has stopped caring about n (or about everybody, gid -1) for a moment
-const brush = (a, n) => (a.gt > 0 && (a.gid === -1 || a.gid === n.id)) || (n.gt > 0 && (n.gid === -1 || n.gid === a.id));
+const brush = (a, n) => !a.file && !n.file && ((a.gt > 0 && (a.gid === -1 || a.gid === n.id)) || (n.gt > 0 && (n.gid === -1 || n.gid === a.id)));
 
 export class CrewSpace {
   constructor(x0, z0, w, d, cell = 2) {
@@ -137,14 +138,14 @@ export class CrewSpace {
     for (let k = 0; k < this.nn; k++) {
       const n = this.nb[k]; if (n === a.partner || brush(a, n)) continue;
       const rx = n.x - a.x, rz = n.z - a.z, d = Math.sqrt(rx * rx + rz * rz) || 1e-3, sum = a.r + n.r;
-      const soft = sum + 0.22;
-      if (d < soft) { const w = (soft - d) / soft * (n.mv ? 1 : 1.6); sepx -= rx / d * w; sepz -= rz / d * w; }   // personal space
+      const fl = n.file, soft = sum + (fl ? 0.9 : 0.22);                // a file of passengers gets a wide berth
+      if (d < soft) { const w = (soft - d) / soft * (fl ? 2.2 : n.mv ? 1 : 1.6); sepx -= rx / d * w; sepz -= rz / d * w; }   // personal space
       const ahead = rx * dx + rz * dz;
-      if (ahead < 0 || ahead > 2.4) continue;
+      if (ahead < 0 || ahead > (fl ? 3.2 : 2.4)) continue;
       const lat = rx * px + rz * pz;
-      if (Math.abs(lat) >= sum + 0.18) continue;                       // not in my way
+      if (Math.abs(lat) >= sum + (fl ? 0.7 : 0.18)) continue;          // not in my way
       const nv = n.vx * dx + n.vz * dz;
-      if (n.mv && nv > 0.25) { const g = (ahead - sum - 0.3) / 1.0; if (g < sf) sf = g < 0 ? 0 : g; continue; }   // same way: keep a gap
+      if (n.mv && nv > 0.25 && !fl) { const g = (ahead - sum - 0.3) / 1.0; if (g < sf) sf = g < 0 ? 0 : g; continue; }   // same way: keep a gap
       const head = n.mv && nv < -0.25;                                  // coming towards me
       const str = 1 - ahead / 2.4;
       if (a.sideT <= 0) a.side = head ? 1 : lat > 0 ? -1 : lat < 0 ? 1 : (a.id & 1) ? 1 : -1;   // head-on: both pass on the same hand; else away from it
@@ -169,7 +170,7 @@ export class CrewSpace {
     else { const k = dt * 6 > 1 ? 1 : dt * 6; a.sx += (ax - a.sx) * k; a.sz += (az - a.sz) * k; l = Math.hypot(a.sx, a.sz) || 1; a.sx /= l; a.sz /= l; }
     a.dx = a.sx; a.dz = a.sz; a.sf = sf; a.blk = blk; a.sideT -= dt;
     if (a.gt > 0) a.gt -= dt;
-    if (stopped || sf < 0.12) a.wait += dt; else a.wait = a.wait > dt * 1.5 ? a.wait - dt * 1.5 : 0;
+    if ((stopped || sf < 0.12) && !(blk && blk.file)) a.wait += dt; else a.wait = a.wait > dt * 1.5 ? a.wait - dt * 1.5 : 0;
     // blocked for too long: brush past the blocker (small temporary overlap) rather than freeze for good
     if (a.wait > 1.8 && a.gt <= 0) { a.gid = blk && a.wait < 3.5 ? blk.id : -1; a.gt = 2.5; a.wait = 0.5; }
   }
@@ -190,13 +191,13 @@ export class CrewSpace {
   resolve(a, dt) {
     this.gather(a, a.x, a.z, 1.3);
     for (let k = 0; k < this.nn; k++) {
-      const n = this.nb[k]; if (n === a.partner || brush(a, n)) continue;
+      const n = this.nb[k]; if (n === a.partner || a.file || brush(a, n)) continue;
       const rx = n.x - a.x, rz = n.z - a.z, d = Math.sqrt(rx * rx + rz * rz), sum = (a.r + n.r) * 0.97;
       if (d >= sum) continue;
       const ov = sum - d;
       let ux, uz; if (d > 1e-4) { ux = -rx / d; uz = -rz / d; } else { ux = Math.cos(a.id * 2.4); uz = Math.sin(a.id * 2.4); }
       let push;
-      if (a.mv && n.mv) push = ov * (wins(a, n) ? 0.25 : 0.75); else if (a.mv) push = ov; else if (n.mv) continue; else push = Math.min(ov * 0.5, 0.5 * dt);   // two standers drift apart slowly
+      if (n.file) push = ov; else if (a.mv && n.mv) push = ov * (wins(a, n) ? 0.25 : 0.75); else if (a.mv) push = ov; else if (n.mv) continue; else push = Math.min(ov * 0.5, 0.5 * dt);   // two standers drift apart slowly
       if (!this.tryMove(a, a.x + ux * push, a.z + uz * push) && !n.mv && a.mv) this.tryMove(n, n.x - ux * ov * 0.5, n.z - uz * ov * 0.5);
     }
   }
