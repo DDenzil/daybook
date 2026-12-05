@@ -242,3 +242,42 @@ body.cinema #tour-bar { bottom: max(20px, calc(12px + env(safe-area-inset-bottom
 }
 @media (max-height: 560px) { #tour-start .ts-card { padding-top: 12px; } #tour-start .ts-sub { display: none; } }
 @media (prefers-reduced-motion: reduce) { #tour-start, #tour-start .ts-card { animation: none; } }
+
+/* captions switch: the caption text hides, the bar keeps its controls and progress */
+#tour-bar.cc-off .tour-text { display: none; }
+#tour-bar.cc-off .tour-row { margin-top: 0; }
+#tour-bar .tour-cc, #tour-bar .tour-fs { min-width: 40px; min-height: 36px; padding: 0 8px; font-weight: 700; letter-spacing: .04em; display: inline-flex; align-items: center; justify-content: center; }
+#tour-bar .tour-cc { border-radius: 8px; border: 2px solid rgba(160, 200, 225, .5); font-size: 13px; color: #cfe0ea; }
+#tour-bar .tour-cc.on { background: rgba(240, 178, 58, .22); border-color: var(--accent); color: #ffe1a6; }
+#tour-bar .tour-cc:not(.on) { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 2px; }
+#tour-bar .tour-cc:focus-visible, #tour-bar .tour-fs:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+#tour-start .ts-opt { margin-top: 8px; border-style: solid; }
+@media (pointer: coarse) { #tour-bar .tour-cc, #tour-bar .tour-fs, #tour-bar .tour-end, #tour-bar .tour-sound { min-width: 44px; min-height: 44px; } }
+
+/* full screen hint (iPhone Safari has no Fullscreen API) */
+#fs-hint { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; padding: 16px 16px max(16px, env(safe-area-inset-bottom)); background: rgba(3, 9, 14, .55); }
+#fs-hint .fh-card { width: min(420px, 100%); padding: 18px 18px 16px; border-radius: 18px; background: linear-gradient(180deg, rgba(18, 36, 50, .98), rgba(9, 20, 30, .99)); border: 1px solid var(--line); box-shadow: 0 24px 70px rgba(0, 0, 0, .55); }
+#fs-hint h2 { margin: 0 0 6px; font-size: 18px; }
+#fs-hint p { margin: 0 0 14px; font-size: 14px; line-height: 1.5; color: #dbe7ee; }
+#fs-hint button { width: 100%; min-height: 48px; font-size: 15px; border-radius: 12px; }
+
+/* safe areas (notch / home indicator, landscape) and dynamic viewport height */
+@supports (height: 100dvh) { #sheet { max-height: calc(100dvh - 160px); } #tour-start .ts-card { max-height: 92dvh; } }
+@media (max-width: 760px), (max-height: 520px) and (max-width: 1000px) {
+  header.top { left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); }
+  #sheet { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+  #tour-bar { width: calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)); }
+  .popover { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
+}
+@supports (height: 100dvh) { @media (max-width: 760px), (max-height: 520px) and (max-width: 1000px) { #sheet { max-height: 52dvh; } } }
+#btn-show { top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); }
+#tour-start { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+/* phones: progress on its own line so the controls (voice, CC, full screen, sound, end) never overflow */
+@media (max-width: 760px) {
+  #tour-bar .tour-row { flex-wrap: wrap; gap: 8px; }
+  #tour-bar .tour-prog { order: 0; min-width: 0; }
+  #tour-bar .tour-track { order: 1; flex: 1 1 0; min-width: 60px; }
+  #tour-bar .tour-voice { order: 2; flex: 1 1 100px; max-width: none; height: 44px; }
+  #tour-bar .tour-cc, #tour-bar .tour-fs, #tour-bar .tour-sound, #tour-bar .tour-end { order: 3; }
+  #tour-bar .tour-end { flex: 1 1 auto; }
+}

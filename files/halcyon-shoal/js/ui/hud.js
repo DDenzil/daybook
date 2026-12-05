@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { safeGet, safeSet } from '../core/quality.js';
+import { FS } from './fullscreen.js';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
@@ -108,6 +109,7 @@ export class HUD {
     $('set-vol').addEventListener('input', (e) => c.audio.setVolume(+e.target.value));
     $('btn-shot').addEventListener('click', () => c.screenshot());
     $('btn-sound').addEventListener('click', () => this.toggleSound());
+    FS.bind($('btn-fs'));
     $('btn-cinema').addEventListener('click', () => this.setCinema(true));
     $('btn-show').addEventListener('click', () => this.setCinema(false));
     window.addEventListener('keydown', (e) => {

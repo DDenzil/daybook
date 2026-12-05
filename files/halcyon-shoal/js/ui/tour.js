@@ -3,6 +3,7 @@
 // fixed point or to a moving animal / vessel) plus scene actions (spawn a sighting, time of day, ...).
 // Narration clips are optional: audio/tour/<id>.mp3, then .wav. Without them the caption is shown on its own.
 import * as THREE from 'three';
+import { FS } from './fullscreen.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const smooth = (x) => x * x * (3 - 2 * x);
@@ -143,10 +144,20 @@ export class GuidedTour {
     this.hookS = V(0, 40, -60); this.tmp3 = V(0, 0, 0); this.tmp4 = V(0, 0, 0); this.baseFov = null;
     // narration has its own switch (on by default), independent of the ambient sound button
     try { this.narrate = localStorage.getItem('hs.narration') !== 'off'; } catch (e) { this.narrate = true; }
+    // captions have their own switch (on by default); narration audio is not affected by it
+    try { this.captions = localStorage.getItem('hs.captions') !== 'off'; } catch (e) { this.captions = true; }
     this.token = 0; this.previewTok = 0; this.station = V(8, 0, 91);
     this.tmp = V(0, 0, 0); this.tmp2 = V(0, 0, 0);
     this.buildDom();
-    this.onEsc = (e) => { if (e.key === 'Escape' && this.active) { e.preventDefault(); this.end('escape'); } };
+    this.onEsc = (e) => {
+      if (!this.active) return;
+      if (e.key === 'Escape') { e.preventDefault(); this.end('escape'); return; }
+      if ((e.key === 'c' || e.key === 'C') && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) {
+        const t = e.target, tag = t && t.tagName;
+        if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || (t && t.isContentEditable)) return;
+        e.preventDefault(); this.setCaptions(!this.captions);
+      }
+    };
     this.onUser = () => { if (this.active) this.end('user'); };
     this.onLeave = () => { if (this.active) this.end('view'); };
     // a follow shot started by the tour (or re-targeted by the HUD while the scene runs) is not the viewer taking over
@@ -165,15 +176,38 @@ export class GuidedTour {
     bar.innerHTML = '<div class="tour-text" aria-live="polite"></div>' +
       '<div class="tour-row"><span class="tour-prog"></span><div class="tour-track"><i></i></div>' +
       '<select class="tour-voice" aria-label="Narrator voice and language" title="Narrator"></select>' +
+      '<button class="small ghost tour-cc" type="button" aria-pressed="true" aria-label="Captions" title="Captions on/off (C)"><span aria-hidden="true">CC</span></button>' +
+      '<button class="small ghost tour-fs" type="button" aria-pressed="false" aria-label="Full screen"></button>' +
       '<button class="small ghost tour-sound" type="button" title="Turn the narration on">🔇</button>' +
       '<button class="small ghost tour-end" type="button">End tour ✕</button></div>';
     document.body.appendChild(bar);
     this.bar = bar; this.textEl = bar.querySelector('.tour-text'); this.progEl = bar.querySelector('.tour-prog');
     this.fillEl = bar.querySelector('.tour-track i'); this.soundBtn = bar.querySelector('.tour-sound');
     bar.querySelector('.tour-end').addEventListener('click', () => this.end('button'));
+    this.ccBtn = bar.querySelector('.tour-cc');
+    this.ccBtn.addEventListener('click', () => this.setCaptions(!this.captions));
+    FS.bind(bar.querySelector('.tour-fs'));
+    this.syncCaptions();
     this.voiceSel = bar.querySelector('.tour-voice'); this.fillVoices();
     this.voiceSel.addEventListener('change', () => this.setVoice(this.voiceSel.value));
     this.soundBtn.addEventListener('click', () => { this.narrate = !this.narrate; try { localStorage.setItem('hs.narration', this.narrate ? 'on' : 'off'); } catch (e) { /* private mode */ } if (!this.narrate) this.stopVoice(); this.syncSoundBtn(); });
+  }
+
+  // Captions on/off: remembered, instant, and independent of the narration audio. The caption text is always kept
+  // up to date underneath, so turning them on shows the current line at once.
+  setCaptions(on) {
+    this.captions = !!on;
+    try { localStorage.setItem('hs.captions', this.captions ? 'on' : 'off'); } catch (e) { /* private mode */ }
+    this.syncCaptions();
+  }
+  syncCaptions() {
+    const on = this.captions;
+    this.bar.classList.toggle('cc-off', !on);
+    this.ccBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    this.ccBtn.title = on ? 'Captions on (C)' : 'Captions off (C)';
+    this.ccBtn.setAttribute('aria-label', on ? 'Captions on' : 'Captions off');
+    this.ccBtn.classList.toggle('on', on);
+    if (this.dlg) { const b = this.dlg.querySelector('.ts-cc-box'); if (b) b.checked = on; }
   }
 
   get voice_() { return this.voices.find((v) => v.id === this.voiceId) || this.voices[0]; }
@@ -278,7 +312,9 @@ export class GuidedTour {
       '<p id="ts-sub" class="ts-sub"></p>' +
       '<div class="ts-label" id="ts-lbl">Narrator voice</div>' +
       '<div class="ts-list" role="radiogroup" aria-labelledby="ts-lbl"></div>' +
-      '<label class="ts-off"><input type="checkbox" class="ts-off-box"><span class="ts-box" aria-hidden="true"></span><span><b>Narration off (captions only)</b><small>Captions use the language selected above</small></span></label>' +
+      '<label class="ts-off"><input type="checkbox" class="ts-off-box"><span class="ts-box" aria-hidden="true"></span><span><b>Narration off</b><small>Captions use the language selected above</small></span></label>' +
+      '<label class="ts-off ts-opt"><input type="checkbox" class="ts-cc-box"><span class="ts-box" aria-hidden="true"></span><span><b>Captions</b><small>Show the narration text on screen (press C during the tour)</small></span></label>' +
+      '<label class="ts-off ts-opt ts-fs"><input type="checkbox" class="ts-fs-box"><span class="ts-box" aria-hidden="true"></span><span><b>Play full screen</b><small>Hides the browser bars</small></span></label>' +
       '<div class="ts-actions"><button type="button" class="ts-cancel">Cancel</button><button type="button" class="accent ts-go">▶ Start tour</button></div></div>';
     document.body.appendChild(d);
     this.dlg = d; this.dlgList = d.querySelector('.ts-list');
@@ -324,6 +360,11 @@ export class GuidedTour {
       row.append(lab, pv); list.appendChild(row);
     }
     d.querySelector('.ts-off-box').checked = !this.narrate;
+    d.querySelector('.ts-cc-box').checked = this.captions;
+    const fsRow = d.querySelector('.ts-fs'), fsOk = FS.available();
+    fsRow.classList.toggle('hidden', !fsOk);
+    let pref = null; try { pref = localStorage.getItem('hs.tourfs'); } catch (e) { /* private mode */ }
+    d.querySelector('.ts-fs-box').checked = fsOk && (pref ? pref === 'on' : FS.touch());
   }
 
   startFromDialog() {
@@ -332,6 +373,12 @@ export class GuidedTour {
     this.narrate = !off;
     try { localStorage.setItem('hs.narration', off ? 'off' : 'on'); } catch (e) { /* private mode */ }
     if (sel) { this.voiceId = sel.value; this.savedVoice = sel.value; this.voiceSel.value = sel.value; try { localStorage.setItem('hs.voice', sel.value); } catch (e) { /* private mode */ } }
+    this.setCaptions(this.dlg.querySelector('.ts-cc-box').checked);
+    if (FS.available()) {
+      const fs = this.dlg.querySelector('.ts-fs-box').checked;
+      try { localStorage.setItem('hs.tourfs', fs ? 'on' : 'off'); } catch (e) { /* private mode */ }
+      if (fs && !FS.isFull()) FS.enter({ lock: true });   // inside the tap; errors are caught inside
+    }
     this.closeDialog(false);
     this.start();   // still inside the click: start() unlocks the audio context
   }
