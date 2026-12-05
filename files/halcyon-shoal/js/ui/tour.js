@@ -301,6 +301,7 @@ export class GuidedTour {
     const on = this.dlg.querySelector('input[name="tour-voice"]:checked') || this.dlg.querySelector('input');
     if (on) on.focus({ preventScroll: true });
     const row = on && on.closest('.tv-row'); if (row && row.scrollIntoView) row.scrollIntoView({ block: 'nearest' });
+    this.dlgCue();
   }
 
   closeDialog(refocus = true) {
@@ -315,16 +316,19 @@ export class GuidedTour {
     d.id = 'tour-start'; d.className = 'hidden';
     d.innerHTML = '<div class="ts-card" role="dialog" aria-modal="true" aria-labelledby="ts-title" aria-describedby="ts-sub">' +
       '<div class="ts-grab" aria-hidden="true"></div>' +
-      '<h2 id="ts-title">Guided tour</h2>' +
-      '<p id="ts-sub" class="ts-sub"></p>' +
-      '<div class="ts-label" id="ts-lbl">Narrator voice</div>' +
-      '<div class="ts-list" role="radiogroup" aria-labelledby="ts-lbl"></div>' +
-      '<label class="ts-off"><input type="checkbox" class="ts-off-box"><span class="ts-box" aria-hidden="true"></span><span><b>Narration off</b><small>Captions use the language selected above</small></span></label>' +
+      '<div class="ts-head"><h2 id="ts-title">Guided tour</h2>' +
+      '<p id="ts-sub" class="ts-sub"><span class="ts-long"></span><span class="ts-short"></span></p></div>' +
+      '<div class="ts-voices"><div class="ts-label" id="ts-lbl">Narrator voice</div>' +
+      '<div class="ts-listwrap"><div class="ts-list" role="radiogroup" aria-labelledby="ts-lbl"></div></div></div>' +
+      '<div class="ts-opts">' +
       '<label class="ts-off ts-opt"><input type="checkbox" class="ts-cc-box"><span class="ts-box" aria-hidden="true"></span><span><b>Captions</b><small>Show the narration text on screen (press C during the tour)</small></span></label>' +
       '<label class="ts-off ts-opt ts-fs"><input type="checkbox" class="ts-fs-box"><span class="ts-box" aria-hidden="true"></span><span><b>Play full screen</b><small>Hides the browser bars</small></span></label>' +
+      '<label class="ts-off"><input type="checkbox" class="ts-off-box"><span class="ts-box" aria-hidden="true"></span><span><b>Narration off</b><small>Captions use the language selected above</small></span></label></div>' +
       '<div class="ts-actions"><button type="button" class="ts-cancel">Cancel</button><button type="button" class="accent ts-go">▶ Start tour</button></div></div>';
     document.body.appendChild(d);
     this.dlg = d; this.dlgList = d.querySelector('.ts-list');
+    const wrap = d.querySelector('.ts-listwrap'), cue = () => { const l = this.dlgList; wrap.classList.toggle('more', l.scrollHeight - l.scrollTop - l.clientHeight > 4); wrap.classList.toggle('less', l.scrollTop > 4); };
+    this.dlgList.addEventListener('scroll', cue, { passive: true }); this.dlgCue = cue; window.addEventListener('resize', cue);
     d.addEventListener('mousedown', (e) => { if (e.target === d) this.closeDialog(); });
     d.addEventListener('click', (e) => { if (e.target === d) this.closeDialog(); });
     d.querySelector('.ts-cancel').addEventListener('click', () => this.closeDialog());
@@ -343,7 +347,8 @@ export class GuidedTour {
 
   fillDialog() {
     const d = this.dlg, mins = this.estimateMinutes();
-    d.querySelector('#ts-sub').textContent = `A narrated drone flight over the whole field, about ${mins} minute${mins === 1 ? '' : 's'}. Tap anything to take over at any time.`;
+    d.querySelector('.ts-long').textContent = `A narrated drone flight over the whole field, about ${mins} minute${mins === 1 ? '' : 's'}. Tap anything to take over at any time.`;
+    d.querySelector('.ts-short').textContent = `Narrated drone flight · about ${mins} min`;
     const list = this.dlgList; list.textContent = '';
     const DESC = { charon: 'deep, calm', sulafat: 'warm, friendly', iapetus: 'steady, authoritative', aoede: 'bright, clear' };
     const LANG = { hi: 'Hindi', ne: 'Nepali', ar: 'Arabic', pa: 'Punjabi', ml: 'Malayalam' };
@@ -356,8 +361,8 @@ export class GuidedTour {
       const tx = document.createElement('span'); tx.className = 'tv-text';
       const nm = document.createElement('b'); nm.className = 'tv-name';
       const ds = document.createElement('small');
-      if (en) { nm.textContent = v.label.replace(/^English\s*·\s*/, ''); ds.textContent = `English — ${DESC[v.id] || 'narration'}`; }
-      else { nm.textContent = v.label.replace(/\s*\(.*\)\s*$/, ''); nm.lang = v.lang; if (v.dir === 'rtl') nm.dir = 'rtl'; ds.textContent = `${LANG[v.lang] || v.lang} — narration and captions`; }
+      if (en) { nm.textContent = v.label.replace(/^English\s*·\s*/, ''); ds.innerHTML = `English<i class="tv-x"> — ${DESC[v.id] || 'narration'}</i>`; }
+      else { nm.textContent = v.label.replace(/\s*\(.*\)\s*$/, ''); nm.lang = v.lang; if (v.dir === 'rtl') nm.dir = 'rtl'; ds.innerHTML = `${LANG[v.lang] || v.lang}<i class="tv-x"> — narration and captions</i>`; }
       tx.append(nm, ds); lab.append(inp, dot, tx);
       const pv = document.createElement('button'); pv.type = 'button'; pv.className = 'tv-play'; pv.dataset.voice = v.id;
       pv.textContent = '▶'; pv.setAttribute('aria-label', `Preview ${en ? nm.textContent : (LANG[v.lang] || v.lang)} voice`);

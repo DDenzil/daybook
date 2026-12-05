@@ -223,6 +223,14 @@ body.cinema #tour-bar { bottom: max(20px, calc(12px + env(safe-area-inset-bottom
 #tour-start .ts-box { flex: none; width: 18px; height: 18px; border-radius: 5px; border: 2px solid rgba(160, 200, 225, .5); position: relative; }
 #tour-start .ts-off input:checked ~ .ts-box { background: var(--accent); border-color: var(--accent); }
 #tour-start .ts-off input:checked ~ .ts-box::after { content: ''; position: absolute; left: 4px; top: 0; width: 5px; height: 10px; border: solid #1a1203; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+#tour-start .ts-short { display: none; }
+#tour-start .tv-text small i { font-style: normal; }
+#tour-start .ts-listwrap::before, #tour-start .ts-listwrap::after { content: ''; position: absolute; left: 0; right: 0; height: 22px; pointer-events: none; z-index: 1; opacity: 0; transition: opacity .15s; }
+#tour-start .ts-listwrap::before { top: 0; background: linear-gradient(rgba(14, 29, 41, .98), transparent); }
+#tour-start .ts-listwrap::after { bottom: 0; background: linear-gradient(transparent, rgba(11, 24, 34, .98)); }
+#tour-start .ts-listwrap.more::after, #tour-start .ts-listwrap.less::before { opacity: 1; }
+#tour-start .ts-voices { display: flex; flex-direction: column; min-height: 0; }
+#tour-start .ts-listwrap { position: relative; display: flex; flex-direction: column; min-height: 0; }
 #tour-start .ts-actions { display: flex; gap: 10px; margin-top: 14px; }
 #tour-start .ts-actions button { flex: 1; min-height: 46px; font-size: 15px; border-radius: 12px; }
 #tour-start .ts-go { flex: 1.6; font-weight: 700; }
@@ -240,7 +248,55 @@ body.cinema #tour-bar { bottom: max(20px, calc(12px + env(safe-area-inset-bottom
   #tour-start .tv-play { width: 54px; min-height: 50px; font-size: 18px; }
   #tour-start .ts-actions button { min-height: 52px; }
 }
-@media (max-height: 560px) { #tour-start .ts-card { padding-top: 12px; } #tour-start .ts-sub { display: none; } }
+@media (max-height: 560px) { #tour-start .ts-card { padding-top: 12px; } }
+/* compact layouts: portrait phones (sheet, 2-column voice chips, sticky footer) and landscape phones (two columns) */
+@media (max-width: 760px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px) {
+  #tour-start .ts-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); gap: 6px; padding: 2px 4px 2px 2px; margin: -2px; scrollbar-width: thin; scrollbar-color: rgba(240, 178, 58, .55) transparent; }
+  #tour-start .ts-list::-webkit-scrollbar { width: 5px; } #tour-start .ts-list::-webkit-scrollbar-thumb { background: rgba(240, 178, 58, .55); border-radius: 3px; }
+  #tour-start .tv-row, #tour-start .tv-main { min-height: 44px; }
+  #tour-start .tv-row { border-radius: 10px; }
+  #tour-start .tv-main { gap: 8px; padding: 4px 2px 4px 9px; }
+  #tour-start .tv-dot { width: 15px; height: 15px; }
+  #tour-start .tv-main input:checked + .tv-dot::after { inset: 2px; }
+  #tour-start .tv-name { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #tour-start .tv-text small { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #tour-start .tv-text { flex: 1; }
+  #tour-start .tv-x { display: none; }
+  #tour-start .tv-text small i { font-style: normal; }
+  #tour-start .tv-play { width: 42px; min-height: 44px; font-size: 15px; border-radius: 0 10px 10px 0; }
+  #tour-start .tv-row.on { box-shadow: inset 3px 0 0 var(--accent); }
+  #tour-start .ts-label { margin-bottom: 5px; }
+  #tour-start .ts-listwrap::before, #tour-start .ts-listwrap::after { content: ''; position: absolute; left: 0; right: 6px; height: 22px; pointer-events: none; z-index: 1; opacity: 0; transition: opacity .15s; }
+  #tour-start .ts-listwrap::before { top: 0; background: linear-gradient(rgba(14, 29, 41, .98), transparent); }
+  #tour-start .ts-listwrap::after { bottom: 0; background: linear-gradient(transparent, rgba(11, 24, 34, .98)); }
+  #tour-start .ts-listwrap.more::after, #tour-start .ts-listwrap.less::before { opacity: 1; }
+  #tour-start .ts-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+  #tour-start .ts-off, #tour-start .ts-opt { margin: 0; min-height: 40px; padding: 4px 10px; gap: 8px; border-style: solid; flex: 1 1 auto; }
+  #tour-start .ts-off small { display: none; }
+  #tour-start .ts-off b { font-size: 13px; font-weight: 600; white-space: nowrap; }
+  #tour-start .ts-actions { margin-top: 10px; }
+  #tour-start .ts-actions button { min-height: 46px; white-space: nowrap; padding: 0 8px; }
+  #tour-start .ts-long { display: none; } #tour-start .ts-short { display: inline; }
+  #tour-start .ts-sub { display: block; margin-bottom: 8px; font-size: 12px; }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  #tour-start .ts-card { max-height: 94dvh; }
+  #tour-start .ts-voices { flex: 0 1 auto; margin-bottom: 8px; }
+  #tour-start .ts-list { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #tour-start { align-items: center; justify-content: center; padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
+  #tour-start .ts-card { width: min(100%, 900px); height: 100%; max-height: 100%; border-radius: 16px; padding: 12px 14px; display: grid; grid-template-columns: minmax(170px, 230px) 1fr; grid-template-rows: auto 1fr auto; grid-template-areas: "head voices" "opts voices" "actions voices"; column-gap: 14px; animation: ts-pop .22s ease-out; }
+  #tour-start .ts-grab { display: none; }
+  #tour-start .ts-head { grid-area: head; } #tour-start .ts-voices { grid-area: voices; } #tour-start .ts-opts { grid-area: opts; flex-direction: column; flex-wrap: nowrap; align-content: flex-start; gap: 5px; overflow-y: auto; min-height: 0; }
+  #tour-start .ts-opts .ts-off { flex: 0 0 auto; }
+  #tour-start .ts-actions { grid-area: actions; margin-top: 8px; align-self: end; }
+  #tour-start h2 { font-size: 18px; margin-bottom: 2px; }
+  #tour-start .ts-listwrap { flex: 1; }
+  #tour-start .ts-list { overflow-y: auto; flex: 1; align-content: start; }
+  #tour-start .ts-list { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+}
+@media (orientation: landscape) and (max-height: 360px) { #tour-start .tv-dot { display: none; } #tour-start .tv-main { padding-left: 10px; } #tour-start .tv-play { width: 38px; } #tour-start .ts-card { padding: 8px 12px; } #tour-start .ts-off, #tour-start .ts-opt { min-height: 36px; } #tour-start .ts-actions button { min-height: 42px; } #tour-start .tv-row, #tour-start .tv-main, #tour-start .tv-play { min-height: 40px; } #tour-start h2 { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { #tour-start, #tour-start .ts-card { animation: none; } }
 
 /* captions switch: the caption text hides, the bar keeps its controls and progress */
