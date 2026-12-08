@@ -49,7 +49,7 @@ function bodyWave(mat, opts) {
         transformed.x += 0.5 * (2.0 * wp1 + (wp2 - wp0) * wt + (2.0 * wp0 - 5.0 * wp1 + 4.0 * wp2 - wp3) * wt * wt + (3.0 * wp1 - wp0 - 3.0 * wp2 + wp3) * wt * wt * wt);` : `
         float wPh = ${opts.instanced ? 'aPhase' : '0.0'};
         float wT = clamp((transformed.z - (${opts.head.toFixed(3)})) / (${len.toFixed(3)}), 0.0, 1.0);
-        float wAmp = uWaveAmp * (0.15 + wT * wT * 1.6);
+        float wAmp = uWaveAmp * (${opts.bend ? '0.02 + wT * wT * 1.75' : '0.15 + wT * wT * 1.6'});
         float wS = sin(transformed.z * uWaveK - uWaveT * uWaveSpeed * 6.0 + wPh * 6.2831);
         transformed.${opts.axis} += wS * wAmp;` + (opts.bend ? `
         float wBz = transformed.z - (${zc.toFixed(3)});
@@ -715,25 +715,85 @@ export class Marine {
     this.ctx.events.emit('log', '[MARINE] Blue whale re-entered the water: splash column ~20 m.');
   }
 
+  // Hammerhead school. The PathAgent is only a guide: what is drawn is a critically damped spring follower of it (position),
+  // with yaw taken from the smoothed velocity (itself spring-limited), banking and curvature from the smoothed yaw rate,
+  // tail-beat phase integrated from speed/acceleration, and a soft separation offset between school members. No allocations.
   updateHammers(dt, t, waves) {
-    for (const h of this.hammers) h.traverse((o) => { if (o.isMesh) o.material.userData.wave.uWaveT.value = t + h.userData.ph; });
     const s = this.sightings.hammerheads; if (!s) return;
-    let alive = 0;
-    for (const m of s.members) {
-      if (!m.sh.visible) continue;
-      const a = m.agent, y0 = a.pos.y;
-      a.update(dt, m.speed, true);
-      const dh = ((a.heading - (m.pH ?? a.heading) + Math.PI * 3) % (Math.PI * 2) - Math.PI) / Math.max(dt, 1e-3); m.pH = a.heading;
-      m.kap = (m.kap || 0) + (THREE.MathUtils.clamp(dh / m.speed, -0.25, 0.25) - (m.kap || 0)) * Math.min(1, dt * 1.5);
-      setU(m.sh, 'uBend', m.kap * m.sh.scale.x);
-      a.pos.y = Math.max(a.pos.y, this.floorAt(a.pos.x, a.pos.z) + 1.5);
-      a.pos.y = Math.min(a.pos.y, waves.heightAt(a.pos.x, a.pos.z, t) - 2.5);
-      m.sh.position.copy(a.pos);
-      const pitch = THREE.MathUtils.clamp((a.pos.y - y0) / Math.max(dt, 1e-3) / m.speed, -0.4, 0.4);
-      m.sh.rotation.set(pitch * 0.6, a.heading + Math.sin(t * 0.9 + m.sh.userData.ph * 4) * 0.12, 0, 'YXZ');   // the side-to-side head sweep
-      if (a.done) m.sh.visible = false; else alive++;
+    dt = Math.min(dt, 0.05); if (dt <= 0) return;
+    const M = THREE.MathUtils, TAU = Math.PI * 2, mem = s.members, n = mem.length;
+    // pass 1: guide agents + school-wide glide
+    for (let i = 0; i < n; i++) {
+      const m = mem[i], a = m.agent;
+      let st = m.st;
+      if (!st) { st = m.st = { px: a.pos.x, py: a.pos.y, pz: a.pos.z, vx: -a.dir.x * m.speed, vy: 0, vz: -a.dir.z * m.speed, yaw: a.heading, w: 0, roll: 0, pitch: 0, kap: 0, ph: m.sh.userData.ph * 5, f: 0.7, amp: 1, sp: m.speed, spP: m.speed, sx: 0, sy: 0, sz: 0, g: 1, ax: 0, az: 0, ay: 0, init: false };
+        st.vx = a.dir.x * m.speed; st.vz = a.dir.z * m.speed; }   // dir is the travel direction (heading = atan2(-dx,-dz))
+      if (m.done) continue;
+      // occasional slow glides, shared by the school with a small per-fish offset, so the group eases together
+      const gl = 0.5 + 0.5 * Math.sin(t * 0.11 + 0.35 * i + 1.3 * Math.sin(t * 0.037));
+      const gt = 1 - 0.28 * M.smoothstep(gl, 0.55, 0.95);
+      st.g += (gt - st.g) * Math.min(1, dt * 0.8);
+      a.update(dt, m.speed * st.g, true);
+      st.sx = st.sy = st.sz = 0;
     }
-    if (!alive || !this.hammers[0].visible) { this.sightings.hammerheads = null; for (const h of this.hammers) h.visible = false; }
+    // pass 2: soft separation (continuous in distance): offsets the spring targets of close members
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      const A = mem[i].st, B = mem[j].st; if (mem[i].done || mem[j].done) continue;
+      const dx = A.px - B.px, dy = (A.py - B.py) * 1.6, dz = A.pz - B.pz, d2 = dx * dx + dy * dy + dz * dz, R = 6;
+      if (d2 >= R * R) continue;
+      const d = Math.sqrt(d2), k = (1 - d / R) * 3.2;
+      let ux, uy, uz;
+      if (d > 0.05) { ux = dx / d; uy = dy / d; uz = dz / d; } else { ux = ((i + j) & 1) ? 1 : -1; uy = 0; uz = 0.5; }
+      A.sx += ux * k; A.sy += uy * k * 0.5; A.sz += uz * k; B.sx -= ux * k; B.sy -= uy * k * 0.5; B.sz -= uz * k;
+    }
+    // pass 3: render state
+    let alive = 0;
+    for (let i = 0; i < n; i++) {
+      const m = mem[i], h = m.sh, a = m.agent, st = m.st;
+      if (m.done) continue;
+      let ty = a.pos.y;
+      ty = Math.max(ty, this.floorAt(st.px, st.pz) + 1.5);
+      ty = Math.min(ty, waves.heightAt(st.px, st.pz, t) - 2.5);
+      // smoothed target (the offsets low-pass through the same spring, so separation never pops)
+      const kf = Math.min(1, dt * 1.5);
+      st.fx = (st.fx || 0) + (st.sx - (st.fx || 0)) * kf; st.fy = (st.fy || 0) + (st.sy - (st.fy || 0)) * kf; st.fz = (st.fz || 0) + (st.sz - (st.fz || 0)) * kf;
+      const tx = a.pos.x + st.fx, tz = a.pos.z + st.fz; ty += st.fy;
+      const om = 3.2, om2 = om * om;
+      st.vx += (om2 * (tx - st.px) - 2 * om * st.vx) * dt; st.vy += (om2 * (ty - st.py) - 2 * om * st.vy) * dt; st.vz += (om2 * (tz - st.pz) - 2 * om * st.vz) * dt;
+      const v2 = st.vx * st.vx + st.vy * st.vy + st.vz * st.vz, vm = m.speed * 1.35;   // shoves from obstacle resolve cannot make it dart
+      if (v2 > vm * vm) { const q = vm / Math.sqrt(v2); st.vx *= q; st.vy *= q; st.vz *= q; }
+      st.px += st.vx * dt; st.py += st.vy * dt; st.pz += st.vz * dt;
+      const hv = Math.hypot(st.vx, st.vz), sp = Math.hypot(hv, st.vy);
+      // yaw: spring toward the velocity heading, rate- and acceleration-limited (turning radius a few body lengths)
+      if (hv > 0.3) {
+        let err = Math.atan2(-st.vx, -st.vz) - st.yaw; err -= TAU * Math.round(err / TAU);
+        const oy = 2.6;
+        st.w += (oy * oy * err - 2 * oy * st.w) * dt;
+        st.w = M.clamp(st.w, -0.42, 0.42);
+      } else st.w -= st.w * Math.min(1, dt * 3);
+      st.yaw += st.w * dt;
+      // curvature, bank and pitch from smoothed quantities
+      const kt = M.clamp(st.w / Math.max(hv, 0.8), -0.25, 0.25);
+      st.kap += (kt - st.kap) * Math.min(1, dt * 2.2);
+      st.roll += (M.clamp(-st.w * 0.55, -0.3, 0.3) * -1 - st.roll) * Math.min(1, dt * 2);
+      const pt = M.clamp(Math.atan2(st.vy, Math.max(hv, 0.3)), -0.35, 0.35);
+      st.pitch += (pt - st.pitch) * Math.min(1, dt * 2);
+      // tail beat: frequency 0.5..1 Hz rising with speed and acceleration, amplitude tracks speed (reduced glide)
+      const acc = Math.abs(sp - st.spP) / dt; st.spP = sp;
+      st.accS = (st.accS || 0) + (acc - (st.accS || 0)) * Math.min(1, dt * 1.5);
+      const vn = M.clamp(sp / m.speed, 0, 1.3), ft = 0.5 + 0.38 * M.clamp(vn, 0, 1.1) + Math.min(0.25, st.accS * 0.6);
+      st.f += (ft - st.f) * Math.min(1, dt * 1.2);
+      st.ph += st.f * TAU * dt; if (st.ph > 1e4) st.ph -= 1e4 * 0 + TAU * Math.floor(st.ph / TAU);
+      const at = 0.45 + 0.65 * M.smoothstep(vn, 0.55, 1.05) + Math.min(0.2, Math.abs(st.kap) * 1.2);
+      st.amp += (at - st.amp) * Math.min(1, dt * 1.5);
+      const U = h.userData.U || (h.userData.U = (() => { const o = []; h.traverse((q) => { if (q.isMesh) o.push(q.material.userData.wave); }); return o; })());
+      for (let k = 0; k < U.length; k++) { U[k].uWaveT.value = st.ph / 4.5; U[k].uWaveAmp.value = 0.1 * st.amp; U[k].uBend.value = st.kap * h.scale.x; }
+      h.position.set(st.px, st.py, st.pz);
+      // cephalofoil sweeps against the tail beat; amplitude small and smooth
+      h.rotation.set(st.pitch, st.yaw - Math.sin(st.ph + 0.6) * 0.07 * st.amp, st.roll, 'YXZ');
+      if (a.done) { m.done = true; h.visible = false; } else alive++;
+    }
+    if (!alive) { this.sightings.hammerheads = null; for (const h of this.hammers) h.visible = false; }
   }
 
   // ================================================================ perched and rafting gulls
