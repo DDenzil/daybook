@@ -13,6 +13,7 @@ const BOX_HX = 1.3, BOX_HZ = 3.0;       // a 20 ft container: half width / half 
 const Z0 = -6, Z1 = 40;                 // open deck runs from aft of the superstructure to the stern
 const rnd = (a, b) => a + Math.random() * (b - a);
 const headingOf = (dx, dz) => Math.atan2(-dx, -dz);
+const nav_y = (sc, p) => (sc.nav && sc.nav.ready ? p.y : DECK);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 
@@ -21,7 +22,7 @@ const pick = (a) => a[Math.floor(Math.random() * a.length)];
 // containers that move (the one the crane lands / lifts) tested live. Grid cells keep a body's width clear of obstacles.
 class ShipNav {
   constructor(hull, model, skip) {
-    this.floor = new Uint8Array(NX * NZ); this.blocked = new Uint8Array(NX * NZ); this.clear = new Uint8Array(NX * NZ); this.pen = new Uint8Array(NX * NZ);
+    this.floor = new Uint8Array(NX * NZ); this.blocked = new Uint8Array(NX * NZ); this.clear = new Uint8Array(NX * NZ); this.pen = new Uint8Array(NX * NZ); this.hgt = new Float32Array(NX * NZ);
     this.ready = false; this.spots = [];
     this.hull = hull; this.inv = new THREE.Matrix4();
     this.meshes = []; model.traverse((o) => { if (o.isMesh && o.geometry && o.geometry.attributes.position) { for (let p = o; p; p = p.parent) if (skip(p)) return; this.meshes.push(o); } });
@@ -53,7 +54,7 @@ class ShipNav {
     const xa = Math.min(T[0], T[3], T[6]), xb = Math.max(T[0], T[3], T[6]), za = Math.min(T[2], T[5], T[8]), zb = Math.max(T[2], T[5], T[8]);
     const i0 = Math.max(0, Math.floor((xa - 0.1 - GX0) / CELL)), i1 = Math.min(NX - 1, Math.floor((xb + 0.1 - GX0) / CELL)), j0 = Math.max(0, Math.floor((za - 0.1 - GZ0) / CELL)), j1 = Math.min(NZ - 1, Math.floor((zb + 0.1 - GZ0) / CELL));
     const arr = isFloor ? this.floor : this.blocked, m = isFloor ? CELL * 0.5 : CELL * 0.5 + 0.08;
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const c = j * NX + i; if (!arr[c] && triBox(T, 0, GX0 + (i + 0.5) * CELL, GZ0 + (j + 0.5) * CELL, m)) arr[c] = 1; }
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const c = j * NX + i; if (!arr[c] && triBox(T, 0, GX0 + (i + 0.5) * CELL, GZ0 + (j + 0.5) * CELL, m)) { arr[c] = 1; if (isFloor) this.hgt[c] = (T[1] + T[4] + T[7]) / 3; } }
   }
   finish() {
     for (let j = 1; j < NZ - 1; j++) for (let i = 1; i < NX - 1; i++) {
@@ -68,6 +69,27 @@ class ShipNav {
     for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const z = GZ0 + (j + 0.5) * CELL; if (this.clear[j * NX + i] && z > Z0 + 1 && z < Z1) this.spots.push(j * NX + i); }
     this.ready = true; this.meshes = null;
   }
+  // hard walkability: a floor cell with nothing standing on it (the final say on where anybody may be, whatever the avoidance did)
+  walk(c) { return c >= 0 && this.floor[c] === 1 && this.blocked[c] === 0; }
+  // nearest point on the walkable deck to (x, z): the point itself, else the closest walkable cell's nearest edge point (hull space)
+  snap(x, z, out) {
+    let c = this.cell(x, z);
+    if (this.walk(c)) { out[0] = x; out[1] = z; return true; }
+    const ci = Math.floor((x - GX0) / CELL), cj = Math.floor((z - GZ0) / CELL), e = 0.04;
+    let best = 1e9;
+    for (let R = 0; R <= Math.max(NX, NZ); R++) {
+      for (let dj = -R; dj <= R; dj++) for (let di = -R; di <= R; di++) {
+        if (Math.max(Math.abs(di), Math.abs(dj)) !== R) continue;
+        const i = ci + di, j = cj + dj; if (i < 0 || j < 0 || i >= NX || j >= NZ || !this.walk(j * NX + i)) continue;
+        const qx = Math.min(Math.max(x, GX0 + i * CELL + e), GX0 + (i + 1) * CELL - e), qz = Math.min(Math.max(z, GZ0 + j * CELL + e), GZ0 + (j + 1) * CELL - e);
+        const d = (qx - x) ** 2 + (qz - z) ** 2; if (d < best) { best = d; out[0] = qx; out[1] = qz; }
+      }
+      if (best < 1e9 && R * CELL * R * CELL > best) return true;      // nothing nearer can be in a farther ring
+    }
+    return best < 1e9;
+  }
+  // deck height at (x, z) in hull space, from the plates the grid was built from
+  height(x, z) { const c = this.cell(x, z); return c >= 0 && this.floor[c] && this.hgt[c] ? this.hgt[c] : DECK; }
   // moving containers (hull space); only ones whose underside is near deck level count as obstacles
   setDyn(hull, v) {
     this.nd = 0;
@@ -102,7 +124,7 @@ class ShipNav {
   // A* over free cells (8-connected, prefers open floor), then straightened by line of sight. Returns [[x, z], ...].
   plan(sx, sz, gx, gz, r) {
     const s = [0, 0], g = [0, 0];
-    if (!this.nearestFree(sx, sz, r, s) || !this.nearestFree(gx, gz, r, g)) return [[gx, gz]];
+    if (!this.nearestFree(sx, sz, r, s) || !this.nearestFree(gx, gz, r, g)) return [];
     const sc = this.cell(s[0], s[1]), gc = this.cell(g[0], g[1]);
     const stamp = ++this.stampN, open = this.open, G = this.g, F = this.f, P = this.par, ST = this.stamp, CL = this.closed;
     let n = 0;
@@ -125,7 +147,7 @@ class ShipNav {
         if (ST[nc] !== stamp || ng < G[nc]) { ST[nc] = stamp; G[nc] = ng; F[nc] = ng + hx(nc); P[nc] = c; push(nc); }
       }
     }
-    if (!found) return [[g[0], g[1]]];
+    if (!found) return [];
     const cells = []; for (let c = gc; c >= 0; c = P[c]) cells.push(c); cells.reverse();
     // string-pull
     const out = []; let ax = s[0], az = s[1], k = 0;
@@ -170,7 +192,12 @@ export class ShipCrew {
     this.hookLocal = new THREE.Vector3(); this.slotLocal = new THREE.Vector3();
   }
 
-  place(p) { p.c.obj.position.set(p.x, DECK, p.z); p.c.obj.rotation.y = p.yaw; }
+  // hard final clamp: whatever avoidance / soft mode / pushes did, nobody is ever off the deck plates, and they stand at plate height
+  clamp(p) {
+    const nav = this.nav, q = this.tmpA;
+    if (nav && nav.ready) { if (!nav.walk(nav.cell(p.x, p.z)) && nav.snap(p.x, p.z, q)) { p.x = q[0]; p.z = q[1]; } p.y = nav.height(p.x, p.z); }
+  }
+  place(p) { this.clamp(p); p.c.obj.position.set(p.x, nav_y(this, p), p.z); p.c.obj.rotation.y = p.yaw; }
 
   // a random open spot on the deck for a stroll (not under a container)
   spot() {
@@ -179,13 +206,13 @@ export class ShipCrew {
       const c = nav.spots[Math.floor(Math.random() * nav.spots.length)], x = GX0 + ((c % NX) + 0.5) * CELL, z = GZ0 + (((c / NX) | 0) + 0.5) * CELL;
       if (!nav.inDyn(x, z, 1.0)) return [x, z];
     }
-    return [0, rnd(Z0 + 2, Z1 - 4)];
+    const q = [0, 0]; return nav.snap(0, rnd(Z0 + 2, Z1 - 4), q) ? q : [0, 0];
   }
 
   // walk to (tx, tz): path planned over the free deck cells, round the containers and deck gear
   route(p, tx, tz) {
     p.goal = [tx, tz];
-    p.path = this.nav.ready ? this.nav.plan(p.x, p.z, tx, tz, p.r) : [[tx, tz]];
+    p.path = this.nav.ready ? this.nav.plan(p.x, p.z, tx, tz, p.r) : [];
     p.state = 'walk'; p.sInit = false;
   }
 
@@ -206,13 +233,16 @@ export class ShipCrew {
     if (!this.list.length) return;
     const v = this.v, cam = this.ctx.camera.position;
     const vis = v.root.visible && !this.ctx.underwater.active;
-    for (const p of this.list) p.c.obj.visible = vis;
+    for (const p of this.list) p.c.obj.visible = vis && this.nav.ready;     // nobody is shown before the deck grid exists
     if (!vis) return;
     const wp = this.hull.getWorldPosition(this.wp);
     if (wp.distanceToSquared(cam) > 900 * 900) return;      // too far to see anyone
     const nav = this.nav;
     if (!nav.ready) {
-      if (nav.work(5)) for (const p of this.list) if (p.role !== 'officer' && nav.nearestFree(p.x, p.z, p.r, this.tmpA)) { p.x = this.tmpA[0]; p.z = this.tmpA[1]; this.place(p); }
+      if (nav.work(5)) for (const p of this.list) {
+        if (p.role !== 'officer' && nav.nearestFree(p.x, p.z, p.r, this.tmpA)) { p.x = this.tmpA[0]; p.z = this.tmpA[1]; }
+        this.place(p); p.c.obj.visible = true;
+      }
       return;
     }
     nav.setDyn(this.hull, v);
@@ -327,6 +357,7 @@ export class ShipCrew {
       this.outOfBoxes(p);
     }
     sp.resolve(p, dt);
+    this.clamp(p);
     if (dt > 1e-4) { p.vx = (p.x - ox) / dt; p.vz = (p.z - oz) / dt; }
   }
 
